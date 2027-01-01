@@ -41,8 +41,8 @@ const Broadcast = (() => {
     const batter = type==='hr' ? e.id : ['k','bk','go','dp'].includes(type) ? e.v : null;
     const hitter = s.G.ps[batter], thrower = s.G.ps[pitcher];
     const host=kit(home ? 0 : op), visitor=kit(home ? op : 0);
-    // Keep dark navy and red alternates apart from similar road jerseys.
-    const clash = {T:'G',W:'G',G:'TWOER',N:'H'}[host]?.includes(visitor);
+    // Keep similarly coloured road and alternate tops apart.
+    const clash = {T:'F',W:'F',G:'FB',N:'FHR',H:'FNBR',L:'SK'}[host]?.includes(visitor);
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
       pitcherNo: thrower?.no, batterNo: hitter?.no,
@@ -355,7 +355,7 @@ const Broadcast = (() => {
       c.beginPath(); c.ellipse(0,-28,35,33,0,0,2*Math.PI); c.clip();
       cloth(c,k,-35,-53,70,59);
       for(const d of [-1,1]){
-        stroke(24*d,-39,24*d,-9,2.3,k.trim);
+        if(!k.classic) stroke(24*d,-39,24*d,-9,2.3,k.trim);
         stroke(22*d,-39,22*d,-9,1,'#fff5');
       }
       oval(0,-28,35,33,ramp(-35,0,35,0,'#10173099','#fff1','#17122a99'));
@@ -363,8 +363,8 @@ const Broadcast = (() => {
       shape('M-30 -10Q0 -4 30 -10',null,'#10182f',5);
       for(const d of [-1,1]){
         gloss(d*32,-25,10,12,k.sleeve);
-        stroke(d*25,-17,d*37,-16,3,k.trim);
-        stroke(d*24,-7,d*21,8,2,k.trim);
+        stroke(d*25,-17,d*37,-16,k.classic?1.4:3,k.trim);
+        stroke(d*24,-7,d*21,8,k.classic?1:2,k.classic?k.base:k.trim);
       }
       oval(0,-45,34,10,'#0b102453');
       if(!back && !mask) shape('M-12 -43L0 -35L12 -43',null,k.trim,2.5);
@@ -409,16 +409,17 @@ const Broadcast = (() => {
       }
       const cap='M-59 -79C-60 -118 -36 -136 0 -136S60 -118 59 -79Q0 -69 -59 -79';
       shape(cap,color,'#091632',1);
-      shape(cap,ramp(0,-136,0,-75,'#c8edff47','#fff0','#050920ae'));
+      shape(cap,k.classic ? ramp(0,-136,0,-75,'#f7edd936','#fff0','#09090d90') :
+        ramp(0,-136,0,-75,'#c8edff47','#fff0','#050920ae'));
       shape(cap,ramp(-59,-95,59,-95,'#060f2699','#fff0','#050c2580'));
       shape('M0 -136Q-29 -120 -24 -76M0 -136Q29 -120 24 -76',null,'#06132e61',1);
-      oval(0,-136,5,2,color);
-      haze(-20,-115,26,'#fffad671');
-      if(!helmet) oval(-24,-121,10,2,'#fffee24f',-.38);
+      if(!helmet) oval(0,-136,5,2,color);
+      haze(-20,-115,k.classic?37:26,k.classic?'#fff5df44':'#fffad671');
+      if(!helmet && !k.classic) oval(-24,-121,10,2,'#fffee24f',-.38);
       shape('M-57 -78Q0 -69 57 -78',null,'#ffffff66',1.4);
       if(helmet){
         shape(cap,ramp(-30,-131,15,-70,'#fff4ce44','#24293911','#080b22aa'));
-        oval(-31,-121,10,2.5,'#fffde679',-.45);
+        if(!k.classic) oval(-31,-121,10,2.5,'#fffde679',-.45);
         if(back) shape('M-55 -78L-81 -72Q-74 -67 -44 -72Z',color,'#091632',1.4);
         gloss(back?-50:49,-70,11,19,color);
         oval(back?-53:52,-70,4,7,'#101426');

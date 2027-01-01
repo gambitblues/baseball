@@ -98,7 +98,7 @@ for (const n of names) {
 }
 assert.equal(wardrobe.size,144);
 for (const mine of [false,true]) {
-  for (const [day,op,expected] of [[4,1,'home'],[5,1,'alt'],[5,8,'home']]) {
+  for (const [day,op,expected] of [[4,1,'home'],[5,1,'alt'],[5,2,'home'],[5,8,'alt']]) {
     const play={t:'hr',home:1,mine,op,fin:[3,1],v:'pitcher'};
     s.G.ps.pitcher={no:21};
     s.se.today={d:day,clip:Year.CLIP(play),play};
@@ -119,12 +119,6 @@ for(const type of ['hr','k','dp','go','sb']){
   assert.equal(m.pitcherName,['go','sb'].includes(type)?undefined:'강유진');
 }
 
-// 유니폼에 찍힌 번호는 옷감 색과 견준다(design.cjs는 옷 뒤의 판만 볼 수 있다). 큰 글자라 어두운 테두리까지 쳐서 2.8
-{
-  const L = h => { const v = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(x => x<=.03928 ? x/12.92 : ((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
-  for (const t in ART.clubs) for (const k of ['home','road','alt']) { const {body,ink} = ART.kit(t,k), a = L(body), b = L(ink); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 2.8, t+' '+k); }
-}
-console.log('유니폼 번호 48벌 읽힘');
 // One scalable contour per club, including the counters of B, P and R.
 const contours = new Set();
 for (const name of names) {
@@ -135,3 +129,15 @@ for (const name of names) {
 }
 assert.equal(contours.size,16);
 console.log('16 distinct helmet monograms passed');
+// 유니폼에 찍힌 번호는 옷감 색과 견준다(design.cjs는 옷 뒤의 판만 볼 수 있다). 큰 글자라 어두운 테두리까지 쳐서 2.8
+{
+  const L = h => { const v = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(x => x<=.03928 ? x/12.92 : ((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+  for (const t of ART.classic) {
+    const {base,body,sleeve} = ART.kit(t,"road");
+    assert.equal(body,base);
+    assert.equal(sleeve,base);
+    assert.ok((L("#"+ART.monograms[t][0])+.05)/(L(base)+.05) >= 4.5, t+" helmet");
+  }
+  for (const t in ART.clubs) for (const k of ['home','road','alt']) { const {body,ink} = ART.kit(t,k), a = L(body), b = L(ink); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 2.8, t+' '+k); }
+}
+console.log('유니폼 번호 48벌 읽힘');

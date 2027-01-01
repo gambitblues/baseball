@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const license=fs.readFileSync(path.resolve(path.dirname(require.resolve('three')),'../LICENSE'),'utf8');
 require('esbuild').buildSync({
-  entryPoints:['parks/FieldingReplay.js'],nodePaths:require.resolve.paths('three'),
+  entryPoints:['parks/ReplayDirector.js'],nodePaths:require.resolve.paths('three'),
   outfile:'parks/players.min.js',bundle:true,minify:true,format:'iife',globalName:'Player3D',
   banner:{js:'/*!\n'+license.trim()+'\n*/'}
 });

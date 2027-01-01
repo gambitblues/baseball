@@ -55,7 +55,7 @@ const Broadcast = (() => {
       night:fall || !!venue.dome || venue.look==='science',
       batSeed:equipmentSeed(kit(offense),batter??hitter?.n),
       fieldSeed:equipmentSeed(kit(defense),pitcher??thrower?.n), inning:e.inn||1,
-      type, park: ART.location(venue.park), turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
+      type, look:venue.look, park: ART.location(venue.park), turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
       visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
@@ -206,21 +206,6 @@ const Broadcast = (() => {
     const club=ART.clubs[m.host][0].toUpperCase();
     for(const x of [107,853])label(club,x,337,17,'#c8dfec');
     for(const x of [290,670])label('◆   '+m.park,x,337,14,'#bbdbef');
-    rect(369,190,222,120,'#16263a');
-    for(let i=0;i<5;i++)rect(376,285+4*i,208,2,'#0a1925');
-    rect(374,194,212,85,'#405874');
-    rect(378,198,204,77,'#081f30');
-    rect(369,183,222,20,'#edeeea');
-    label(m.park,480,198,15,'#1a3754');
-    g.save();g.shadowColor='#ffcd65';g.shadowBlur=8;
-    label(club,480,251,25,'#fff4bd');
-    g.restore();
-    for(const x of [389,545]){
-      for(let i=0;i<5;i++)rect(x,209+4*i,23+i,1,'#8cc6e37a');
-    }
-    label('BASEBALL    •    '+m.stamp,480,267,11,'#8ae0ff');
-    const badge=badges.get(m.host);
-    if(badge?.naturalWidth)g.drawImage(badge,461,200,38,38);
     rect(0,350,960,98,'#647f42');
     // Short perspective strips, sampled away from the mound and foul lines.
     for(let y=0;y<94;y+=2){
@@ -247,6 +232,7 @@ const Broadcast = (() => {
     line('M151 460H418L376 524H8ZM542 460H809L952 524H584Z',6,lime);
     g.fillStyle=lime; g.fill(new Path2D('M435 473H525V482L480 493L435 482Z'));
     if(m.stadium.includes('-rain'))rect(0,0,960,540,'#29436147');
+    rect(386,270,188,86,'#183254');
     return surface;
   }
   // The mark shares the head transform. Keep the brim and highlights clear.
@@ -301,7 +287,7 @@ const Broadcast = (() => {
     ctx.putImageData(pixels,0,0);highlights.set(roughness,tile);
     return tile;
   }
-  function action(c, bg, m, time, reverse) {
+  function action(c, bg, m, time, reverse, moundView) {
     const {type,field,bat} = m;
     const arc = n => Math.sin(Math.PI*n);
     c.lineJoin='round';
@@ -615,6 +601,7 @@ const Broadcast = (() => {
     if(reverse && time>=.94 && ['hr','k','go','dp','e'].includes(type) &&
        (type==='hr'||type==='k'||time<=1.68)){
       c.drawImage(reverse,0,0);
+      globalThis.Stadium3D?.drawAmbient(c,m.look,time,false);
       const travel=unit((time-.94)/.42), after=unit((time-1.36)/.58);
       for(const [x,y,z] of [[54,387,.36],[288,373,.31],[606,371,.31],[916,383,.36]]){
         player(field,x+after*15,y,z,-.12,5,0,false,()=>glove(-42,-21));
@@ -703,9 +690,15 @@ const Broadcast = (() => {
       }
       return;
     }
-    c.drawImage(bg,0,0,960,540);
-    c.drawImage(seats(bg),0,0,960,126);
-    haze(164,66,499,'#ffeca62e');
+    if(moundView){
+      c.drawImage(moundView,0,0);
+      globalThis.Stadium3D?.drawAmbient(c,m.look,time,true);
+    }else{
+      c.drawImage(bg,0,0,960,540);
+      c.drawImage(seats(bg),0,0,960,126);
+      haze(164,66,499,'#ffeca62e');
+      c.fillStyle='#183254';c.fillRect(387,111,186,106);
+    }
     const wind=unit(time/.58), fire=unit((time-.58)/.36), pitch=unit((time-.94)/.42);
     const hit=unit((time-1.36)/.48), swing=['hr','k','go','dp','e'].includes(type);
     const turn=swing?unit((time-(type==='k'?1.31:1.19))/.36):0;
@@ -757,6 +750,57 @@ const Broadcast = (() => {
       ball(485+(homer?405:480)*hit,189+(homer?-310:172)*hit-85*arc(hit),8+10*hit,38,((homer?-310:172)-85*Math.PI*Math.cos(Math.PI*hit))*.08);
     }
   }
+  // One venue and two fixed camera plates. Use the shipped renders on ordinary days
+  // and on devices where WebGL2 would fall back to a software rasterizer.
+  let engine, frames;
+  function stadiumEngine(){
+    return engine ||= new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='parks/stadium.min.js';
+      script.onload=()=>resolve(globalThis.Stadium3D);
+      script.onerror=()=>resolve(null);
+      document.head.append(script);
+    });
+  }
+  async function prepareStadium(m){
+    const weather=m.stadium.includes('-rain')?'rain':m.night&&!m.dome&&m.look!=="science"?'night':'game';
+    const key=m.look+weather;
+    if(frames?.key===key)return;
+    const pair=frames={key};
+    const api=stadiumEngine();
+    const views=['bat','pitch'];
+    await Promise.all(views.map(async view=>{
+      const img=pic('parks/'+m.look+'-'+view+'.webp');
+      try{
+        await img.decode();
+        const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
+        const g=canvas.getContext('2d');g.drawImage(img,0,0);
+        if(weather!=='game'){
+          g.fillStyle=weather==='rain'?'#29436147':'#07193970';g.fillRect(0,0,960,540);
+        }
+        pair[view]=canvas;
+      }catch{} // The original 2D camera remains available for old offline packs.
+    }));
+    const lib=await api;
+    if(!lib||frames!==pair)return;
+    const cfg=lib.STADIUM_CONFIGS[m.look];
+    if(!cfg)return;
+    // Restore exact sRGB after lossy WebP decoding and any weather tint.
+    for(const view of views){
+      const g=pair[view]?.getContext('2d');
+      if(!g)continue;
+      g.fillStyle=cfg.palette.batterEyeColor;
+      if(view==='bat')g.fillRect(394,275,172,80);
+      else g.fillRect(388,111,184,105);
+    }
+    if(pair.bat&&pair.pitch&&(weather==='game'||weather===cfg.timeOfDay))return;
+    let rig;
+    try{
+      rig=new lib.BroadcastRig(true);
+      rig.loadStadium(m.look,weather);
+      pair.bat=rig.frame('bat');pair.pitch=rig.frame('pitch');
+    }catch{}finally{rig?.dispose()}
+  }
   let raf, backdrop;
   function stopMotion() {
     if (raf) cancelAnimationFrame(raf);
@@ -774,7 +818,8 @@ const Broadcast = (() => {
     get('tv').append(canvas);
     const m = current;
     const park=get('camera')?.firstElementChild;
-    const reverse=park?.naturalWidth && ['hr','k','go','dp','e'].includes(m.type) ? diamond(park,backdrop,m) : null;
+    const moundView=frames?.pitch;
+    const reverse=frames?.bat || (park?.naturalWidth && ['hr','k','go','dp','e'].includes(m.type) ? diamond(park,backdrop,m) : null);
     const bar=document.createElement('div');
     bar.id='matchup';
     const number=m.batterNo==null?'':('#'+m.batterNo+' ');
@@ -785,14 +830,14 @@ const Broadcast = (() => {
     }
     get('tv').append(bar);
     const start = performance.now();
-    let last = -100;
+    let last = start-1000/60;
     function next(now) {
       if (current !== m || manual()) return stopMotion();
-      if (now-last >= 32) {
+      if (now-last >= 1000/60-.5) {
         const elapsed=(now-start)/1000;
         if(elapsed>=1.45 && bar.isConnected) bar.remove();
-        action(c,backdrop,m,elapsed-1.45,reverse);
-        last = now;
+        action(c,backdrop,m,elapsed-1.45,reverse,moundView);
+        last += Math.max(1,Math.floor((now-last+.5)*60/1000))*1000/60;
       }
       raf = requestAnimationFrame(next);
     }
@@ -836,6 +881,7 @@ const Broadcast = (() => {
       clearTimeout(timer);
       stopMotion();
       current = null;
+      frames = null;
       get('camera')?.remove();
       clip.replaceChildren();
       return;
@@ -864,7 +910,7 @@ const Broadcast = (() => {
       call.append(line);
     }
     const shots = m.cuts.map(pair => game(...pair));
-    const frames=shots.map((image,i)=>{
+    const stills=shots.map((image,i)=>{
       const frame=document.createElement('div');
       frame.className='still';
       frame.append(image);
@@ -872,12 +918,15 @@ const Broadcast = (() => {
       if(layer) frame.append(layer);
       return frame;
     });
-    clip.replaceChildren(...frames,call);
+    clip.replaceChildren(...stills,call);
     get('camera')?.remove();
     const camera = document.createElement('div');
     camera.id = 'camera';
-    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field'), sign = game(m.host, 'field');
-    sign.className = 'sign';
+    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field');
+    const sign=document.createElement('canvas');
+    sign.width=1000;sign.height=563;sign.className='fabric sign';
+    const eye=sign.getContext('2d');
+    eye.fillStyle=getComputedStyle(tv).getPropertyValue('--sign').trim() || '#183254';eye.fillRect(402,210,194,90);
     const venue = document.createElement('b');
     venue.textContent = m.park;
     const duel = document.createElement('b');
@@ -891,9 +940,10 @@ const Broadcast = (() => {
     cut(manual() ? 3 : 0);
     if (!manual()) {
       clearTimeout(timer);
+      prepareStadium(m);
       backdrop ||= pic('photos/rooms/live.webp');
       // Don't spend the first cut waiting for cold images. Skip failed cameras.
-      Promise.all([park,plate,turf,field,sign,...shots].map(img => img.decode())).then(() => {
+      Promise.all([park,plate,turf,field,...shots].map(img => img.decode())).then(() => {
         if (current === m && frame === 0) cut(0);
       }).catch(() => { if (current === m && frame === 0) cut(3); });
     }

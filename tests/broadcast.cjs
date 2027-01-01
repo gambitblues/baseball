@@ -67,6 +67,7 @@ for (const [i, name] of names.entries()) {
     }
     assert.ok(Number.isInteger(m.batSeed) && Number.isInteger(m.fieldSeed));
     assert.equal(m.batSeed,match(s).batSeed);
+    assert.equal(m.look,venue.look);
     assert.equal(m.turf, 'parks/' + venue.look + '-turf.webp');
     assert.equal(m.stadium, 'parks/' + venue.look + '-game.webp');
     const data = fs.readFileSync(__dirname + '/../' + m.turf);
@@ -154,3 +155,26 @@ console.log('16 distinct helmet monograms passed');
   for (const t in ART.clubs) for (const k of ['home','road','alt']) { const {body,ink} = ART.kit(t,k), a = L(body), b = L(ink); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 2.8, t+' '+k); }
 }
 console.log('유니폼 번호 48벌 읽힘');
+
+// The standalone replay bundle must follow the simulation's host park, including asymmetric gaps.
+const stadium = vm.runInNewContext(fs.readFileSync(__dirname+'/../parks/stadium.min.js','utf8')+'\nStadium3D',{});
+const configs=stadium.STADIUM_CONFIGS;
+assert.equal(Object.keys(configs).length,16);
+const cameraFiles=new Set();
+for(const venue of Object.values(Lg.T)){
+  const cfg=configs[venue.look],d=cfg.dimensions;
+  assert.equal(cfg.name,ART.location(venue.park));
+  assert.equal(cfg.type,venue.dome?'dome':'outdoor');
+  assert.deepEqual([d.left,d.leftCenter,d.center,d.rightCenter,d.right,d.wallHeight],[...venue.d,venue.w]);
+  assert.ok(['#183254','#1B4332'].includes(cfg.palette.batterEyeColor));
+  assert.ok(['stripes','checker','radial','artificial'].includes(cfg.ground.turfType));
+  assert.ok(cfg.backdrops.length);
+  for(const key of cfg.backdrops)assert.equal(typeof stadium.BACKDROP_MODULES[key],'function');
+  for(const view of ['bat','pitch']){
+    const data=fs.readFileSync(__dirname+'/../parks/'+venue.look+'-'+view+'.webp');
+    assert.equal(data.toString('ascii',8,12),'WEBP');
+    cameraFiles.add(data.toString('base64'));
+  }
+}
+assert.equal(cameraFiles.size,32);
+console.log('16 stadium profiles, two broadcast angles per park passed');

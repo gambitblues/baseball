@@ -78,3 +78,18 @@ node tests/design.cjs    # 글자 크기, 대비, 간격, 키보드, 200% 글자
 - 시호크스는 K와 islands 파일명을 계속 쓴다. 이전 저장 데이터의 목포 표기는 ART.location에서 제주로 보여 준다. 구단과 지역을 찾을 때는 저장된 키를 그대로 쓴다. 리그의 위치와 이동 거리는 개발 쪽에서 관리한다.
 - 16개 구장의 전경과 타석용 배경은 WebP에 조명과 관중을 미리 그려 넣는다. 타석 배경 위쪽의 투명 영역은 타자와 전광판이 보이는 자리다. 돔 5곳에는 우천 배경이 없다.
 - 중계 때 배트와 공의 마모, 타르, 로진은 broadcast.js에서 그린다. 경기 결과나 저장값을 바꾸지 않는다. 선수별로 같은 위치에 자국이 남도록 장비별 시드를 쓴다.
+
+## 중계 구장 16곳
+
+- `parks/stadiumConfigs.js`의 키는 리그의 `look`과 같다. 좌측부터 우측까지 거리 다섯 개와 펜스 높이는 `league.js`와 일치해야 한다. 중앙 무광판은 #183254 또는 #1B4332만 쓴다.
+- `parks/StadiumBuilder.js`가 공통 3D 필드와 관중을 만들고 `parks/backdrops.js`가 지역 원경을 캔버스에 그린다. 구장 전환 시 `loadStadium`이 이전 구장을 해제한다. 렌더러까지 사용을 마치면 `BroadcastRig.dispose()`를 호출한다.
+- 기본 타석과 투수 시점은 Three.js로 미리 그려 둔 WebP 두 장을 사용한다. 날씨나 시간대가 달라지면 WebGL2로 다시 그리며 가속이 불가능하면 기본 이미지에 색을 입힌다. 이동하는 선수와 공, 환경 효과는 재생 중 2D로 합성한다. 전경 소개와 수비 컷은 기존 그림을 쓴다.
+- 게임 실행에는 설치 과정이 없다. 구장 수정 시에만 별도 경로에 three@0.170.0, esbuild@0.25.12, playwright 및 Chromium을 준비하고 NODE_PATH에 해당 node_modules를 지정한다. 저장소 루트에서 아래 순서로 실행한다. 시스템 Chromium은 CHROMIUM 환경 변수로 지정할 수 있다.
+
+```sh
+node parks/buildStadium.cjs
+node parks/renderStadium.cjs
+node tests/broadcast.cjs
+```
+
+한 구장만 다시 그리려면 두 번째 명령 끝에 `islands`처럼 키를 붙인다. 소스와 번들, 변경된 두 시점의 WebP를 함께 올린다.

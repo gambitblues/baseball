@@ -6,6 +6,9 @@
 - 재판 게임(the-verdict)과 별개다. 역할은 단장만 한다.
 - 답과 게임 글은 쉬운 한국어로. **야구 용어와 기록은 풀어 쓰지 않는다.** 선수의 진짜 모습은 겨울이 끝나기 전에 화면에서 말하지 않는다.
 
+## 시즌
+`docs/SEASON.md`를 따른다. 신문과 장면은 계산된 경기에서만 가져온다. 능력치나 확률을 고치면 `tests/season.cjs`를 돌린다.
+
 ## 디자인: 기획자의 `docs/DESIGN.md`가 기본이다
 파일이 길다. 1~4장과 6장(화면의 말)을 읽고 패턴 사전은 필요한 절만 찾는다. 이 게임에서 쓰는 값:
 - 핵심 행동 하나: **들은 말을 견줘 계약을 정한다.** 이걸 돕지 않는 장식은 넣지 않는다.
@@ -16,8 +19,8 @@
 - 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다(`ui.js` draw).
 - 색은 셋: 배경 `#F3F3F3`, 글자와 주요 요소 `#545556`, 포인트 `#DCD1B7`(글자색으로 쓰지 않는다).
 - **3D 작업 순서(기획자 확정): 모델링 → 바탕색 → 질감 → 재질 → 조명 → 폭포와 물안개 → 폭풍 → 후처리.** 구장은 `art/park.py`, 경기 장면은 `art/play.py`. 휴대폰을 위해 실시간 3D 대신 미리 그린 그림과 영상을 쓴다.
-- 밤 경기 글을 쓰거나 고치면 `data.js`의 `clip`도 맞춘다(-h 우리 수비, -a 우리 공격). `tests/clips.cjs`가 글과 장면이 다르면 막는다. 새 장면은 `python3 art/play.py k-h 8 0.5,1.4,2.6`으로 몇 순간만 먼저 본다.
+- 경기 장면은 `season.js`의 `CLIP`이 실제 일어난 일에서 고른다(-h 우리 수비, -a 우리 공격). `tests/season.cjs`가 글과 장면이 다르면 막는다. 새 장면은 `python3 art/play.py k-h 8 0.5,1.4,2.6`으로 몇 순간만 먼저 본다.
 - 야구장은 `art/park.py`가 만든다(원본 `art/*.blend`). 카메라를 바꾸면 `art/spots.json`의 자리를 `data.js`의 x, y로 옮긴다. 눈 덮인 구장은 쓰지 않는다. 비는 7월 경기 날에만 온다.
 
 ## 고친 뒤
-`node tests/balance.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`, `node tests/clips.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
+`node tests/season.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.

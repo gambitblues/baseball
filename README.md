@@ -1,6 +1,6 @@
 # 스무 번째 겨울 (가제)
 
-야구단 단장으로 스무 해를 사는 게임. 지금은 첫 시제품 '겨울 한 번'이다.
+야구단 단장으로 스무 해를 사는 게임. 지금은 겨울부터 가을야구까지 한 해를 할 수 있다.
 기록, 스카우트, 가까운 사람의 말을 견줘 선수의 진짜 모습을 짐작하고 계약한다.
 
 `index.html`을 브라우저로 열면 바로 된다. 설치할 것은 없다.
@@ -9,9 +9,11 @@
 |---|---|
 | `data.js` | 선수 여섯 명과 글. 사람마다 진짜 모습이 셋이다 |
 | `rules.js` | 화면과 상관없는 규칙. 씨앗이 같으면 같은 겨울 |
+| `sim.js` | 시즌 엔진. 720경기를 타석마다 계산한다 |
+| `season.js` | 달마다의 신문, 장면, 결정, 가을야구 (`docs/SEASON.md`) |
 | `ui.js`, `index.html` | 화면 |
 | `park-clear.webp`, `park-game.webp`, `park-rain.webp` | 야구장 그림(빈 구장, 관중이 찬 밤, 비 오는 날) |
-| `play/` | 경기 장면 영상 열한 개와 마지막 장면 그림 |
+| `play/` | 경기 장면 영상과 마지막 장면 그림 |
 | `ball.webp`, `bolt.webp` | 야구공, 번개 |
 | `art/` | 그림과 영상을 Blender로 만드는 코드(`pip install bpy`). `park.py` 구장, `play.py` 경기 장면, `extras.py` 공과 번개, `all.sh` 장면 전부 |
 | `docs/PLAN.md` | 기획안 |
@@ -19,9 +21,8 @@
 
 ## 시험
 ```
-node tests/balance.cjs   # 읽는 단장이 찍는 단장보다 한 계단 넘게 위인지
+node tests/season.cjs    # 리그 기록, 선수 성적, 읽는 단장과 찍는 단장, 글과 경기 장면
 node tests/play.cjs      # 무작위로 23판 (Playwright 필요, 화면은 shots/에 남는다)
 node tests/stats.cjs     # 선수 기록이 계산과 맞는지
-node tests/clips.cjs     # 글과 경기 장면이 같은 일인지, 파일이 다 있는지
 node tests/design.cjs    # 글자·간격·대비·키보드·200% 글자
 ```

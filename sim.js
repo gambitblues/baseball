@@ -1,0 +1,128 @@
+// 시즌 엔진. 한 해 720경기를 타석마다 계산한다. 화면과 상관없고, 씨앗과 선택이 같으면 같은 시즌이 나온다.
+// 능력은 리그 평균이 0, 1이면 리그에서 손꼽히는 수준. 타자 k 삼진 덜 당함 · b 볼넷 · p 장타 · h 타구질 · s 발 · d 수비, 투수 k 탈삼진 · b 제구 · p 피홈런 억제 · h 맞혀 잡기 · st 한 경기 아웃
+const Sim = (({rng, D}) => {
+const BASE = {k: .195, bb: .092, hbp: .012, hr: .0228, hit: .311};   // 타석당. 2024~2026년 KBO 리그 평균 근처(docs/SEASON.md)
+const PARK = [1.12, .78, 1, .95, 1.05, .95, 1.1, 1, 1.05, 1];        // 구장마다 홈런이 나오는 정도. 군산은 작고 강릉은 넓다
+const logit = p => Math.log(p / (1 - p)), inv = x => 1 / (1 + Math.exp(-x)), LK = logit(BASE.k), LB = logit(BASE.bb), LH = logit(BASE.hr);
+const B = 'G PA AB H D T HR RBI R BB K SB CS E GDP'.split(' '), P = 'G GS W L SV HD BS O H R ER HR BB K QS'.split(' ');
+const zero = pit => Object.fromEntries((pit ? P : B).map(k => [k, 0]));
+const FAM = '김이박최정강조윤장임한오서신권황안송류홍'.split(''), GIV = '도율 시헌 건우 태겸 지호 민석 하람 재윤 은찬 승조 현서 준표 우빈 성재 이든 동하 찬영 규민 세훈 범수 무진 강산 해솔 로운 정후 윤재 상혁 태오 진우 명준 기찬 선우 혁진 원빈 호준 지한 수혁 문일 재하 인호 광현 시원 형기 단우 경록 유찬 병헌 한별 누리 대영'.split(' ');
+const FOR = '콜 헤이스,브렌트 모랄레스,타일러 오도넬,후안 세데뇨,마커스 벨리니,에디 폰세카,조던 위클리프,라몬 키론,딜런 하트필드,오스카 베니테스,네이선 크롤리,루이스 만사노,카일 브래넌,헥터 살세도,트레버 눈즈,다리오 벨몬트,그랜트 오스본,윌리 카르모나,체이스 던모어,앙헬 페레이라,브라이스 콜먼트,호르헤 이바라,웨스 랭퍼드,파블로 세고비아,제이크 윈슬로,미겔 오르타,콜비 라슨,이반 로사리오,데릭 샌본,루벤 카스트로'.split(',');
+const POS = '포수 1루수 2루수 3루수 유격수 좌익수 중견수 우익수 지명타자'.split(' ');
+const QUAL = [.02, .28, -.03, .16, .06, -.1, .11, -.17, -.02, -.2];  // 팀 전력. 0번이 우리
+function gauss(r) { return Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r()); }
+function league(seed) {
+  const r = rng(seed ^ 0x2f6b), used = new Set(D.PEOPLE.map(p => p.n).concat('서이안', '오지훈', '윤가온', '하성무', '임채호')), ps = {}, teams = []; let f = 0, id = 1;
+  const name = () => { let n; do n = FAM[r() * FAM.length | 0] + GIV[r() * GIV.length | 0]; while (used.has(n)); used.add(n); return n; };
+  const bat = (t, pos, q, age, n) => { const o = {id: 'p' + id++, n: n || name(), pos, age: age || 22 + (r() * 14 | 0), t, r: {k: q + gauss(r) * .55, b: q + gauss(r) * .55, p: q + gauss(r) * .6 + ({포수: -.2, '1루수': .5, 유격수: -.35, '2루수': -.35, 중견수: -.1, 지명타자: .5}[pos] || .1), h: q * .8 + gauss(r) * .5, s: gauss(r) * .7 + ({중견수: .6, 유격수: .5, '2루수': .4, 포수: -.9, '1루수': -.7, 지명타자: -.6}[pos] || 0), d: q * .5 + gauss(r) * .5}, x: zero()}; ps[o.id] = o; return o.id; };
+  const pit = (t, pos, q, st, n) => { const o = {id: 'p' + id++, n: n || name(), pos, age: 21 + (r() * 14 | 0), t, r: {k: q + gauss(r) * .5, b: q + gauss(r) * .5, p: q + gauss(r) * .45, h: q * .7 + gauss(r) * .4, st}, x: zero(1)}; ps[o.id] = o; return o.id; };
+  for (let t = 0; t < 10; t++) {
+    const q = QUAL[t] + gauss(r) * .05, T = {bat: {}, bench: [], sp: [], rp: [], w: 0, l: 0, d: 0, log: []};
+    POS.forEach((pos, i) => T.bat[pos] = i === 7 && t ? bat(t, pos, q + .55, 29, FOR[f++]) : bat(t, pos, q + (i === 8 ? .1 : 0)));
+    for (const pos of ['포수', '내야수', '외야수', '내야수']) T.bench.push(bat(t, pos, q - .55));
+    for (let i = 0; i < 5; i++) T.sp.push(i < 2 ? pit(t, '선발투수', q + .6 - i * .2, 16.8 - i * .6, FOR[f++]) : pit(t, '선발투수', q + .12 - (i - 2) * .28, 15.2 - (i - 2) * .7));
+    for (let i = 0; i < 7; i++) T.rp.push(pit(t, i ? '불펜투수' : '마무리투수', q + [.62, .38, .25, 0, -.15, -.3, -.4][i], 3));
+    teams.push(T);
+  }
+  // 우리 팀에서 이름이 있는 사람들. 단장이 누구를 데려오느냐에 따라 자리를 지키거나 밀린다
+  const us = teams[0], put = (pid, n, age, rr) => Object.assign(ps[pid], {n, age, r: {...ps[pid].r, ...rr}});
+  put(us.bat.포수, '서이안', 23, {k: -.4, b: -.3, p: -.5, h: -.3, s: -.8, d: -.1}); put(us.bat.유격수, '윤가온', 22, {k: -.55, b: -.5, p: -.8, h: -.3, s: .7, d: 0}); put(us.bat.중견수, '임채호', 27, {k: -.4, b: -.3, p: -.6, h: -.4, s: .5, d: .1});
+  put(us.sp[3], '오지훈', 25, {k: -.5, b: -.4, p: -.5, h: -.3}); put(us.rp[0], '하성무', 28, {k: -.2, b: -.5, p: -.4, h: -.2});
+  return {ps, teams, day: 0, seed};
+}
+const order = T => { const a = POS.map(p => T.bat[p]); return a; };
+const obp = o => o.r.k * .3 + o.r.b * .5 + o.r.h * .5 + o.r.s * .1, slg = o => o.r.p + o.r.h * .5 + o.r.k * .2;
+function lineup(G, T, r) {
+  const L = POS.map(pos => { let id = T.bat[pos]; if (r() < (pos === '포수' ? .2 : .055)) { const alt = T.bench.find(b => pos === '포수' ? G.ps[b].pos === '포수' : G.ps[b].pos !== '포수' && (G.ps[b].pos === '내야수') === ['1루수', '2루수', '3루수', '유격수'].includes(pos)); if (alt) id = alt; } return {id, pos, o: G.ps[id]}; });
+  const s = [...L].sort((a, b) => slg(b.o) + obp(b.o) * .6 - slg(a.o) - obp(a.o) * .6), core = s.slice(0, 3), rest = s.slice(3).sort((a, b) => obp(b.o) - obp(a.o));
+  return {all: L, seq: [rest[0], rest[1], core[1], core[0], core[2], ...rest.slice(2)], at: Object.fromEntries(L.map(x => [x.pos, x]))};
+}
+// 한 경기. h 홈, a 원정. 우리 경기면 기억할 만한 순간을 적는다
+function game(G, h, a, r, opt = {}) {
+  const T = [G.teams[a], G.teams[h]], L = [lineup(G, T[0], r), lineup(G, T[1], r)], day = G.day, us = h === 0 ? 1 : a === 0 ? 0 : -1, ev = [], sc = [0, 0], line = [[], []], idx = [0, 0];
+  const pick = t => { const s = T[t].sp[(opt.sp ? opt.sp[t] : day) % 5]; return G.ps[s]; };
+  const now = [pick(0), pick(1)], usedP = [[now[0]], [now[1]]], pl = [0, 1].map(t => ({o: 0, r: 0, bf: 0, h: 0, k: 0, goal: now[t].r.st + gauss(r) * 3.2})), lead = {w: null, l: null}; let svOf = null;
+  const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; });
+  L.forEach(l => l.all.forEach(x => x.o.x.G++));
+  const note = o => { if (us >= 0) ev.push({d: day, op: us ? a : h, home: us, ...o, sc: [sc[us], sc[1 - us]]}); };
+  const change = (t, inn) => {                                       // t가 수비. 점수 차를 보고 다음 투수를 고른다
+    const d = sc[t] - sc[1 - t], R = T[t].rp, free = i => R[i] && !usedP[t].includes(G.ps[R[i]]) && !(G.ps[R[i]].u >= day - 1 && G.ps[R[i]].u2 >= day - 2); let i = -1;
+    if (inn >= 9 && (d > 0 && d <= 3 || d === 0) && free(0)) i = 0; else if (inn === 8 && d >= 0 && d <= 4 && free(1)) i = 1; else if (inn === 7 && d >= 0 && d <= 4 && free(2)) i = 2;
+    if (i < 0) { const c = [3, 4, 5, 6, 2, 1, 0].filter(free); if (!c.length) return; i = d > -3 && d < 5 ? c[r() < .55 || c.length < 2 ? 0 : 1] : c[Math.min(c.length - 1, 1 + (r() * 2 | 0))]; }
+    const p = G.ps[R[i]], old = now[t]; if (svOf && svOf.p === old && sc[t] > sc[1 - t] && svOf.t === t && old.x && pl[t].o > 0) old.x.HD++;
+    now[t] = p; usedP[t].push(p); p.u2 = p.u; p.u = day; p.x.G++; pl[t] = {o: 0, r: 0, bf: 0, h: 0, k: 0, goal: i < 3 ? 3 : 4 + r() * 2}; svOf = d > 0 && d <= 3 ? {p, t, inn} : svOf && svOf.t !== t ? svOf : null;
+  };
+  let inn = 1; const last = opt.last || 11;
+  for (; inn <= last; inn++) {
+    for (let t = 0; t < 2; t++) {                                     // t 공격
+      if (t === 1 && inn >= 9 && sc[1] > sc[0]) { line[1].push('x'); break; }
+      const f = 1 - t, g = L[f], base = [null, null, null]; let out = 0, runs = 0, walkoff = false;
+      const pit0 = pl[f]; if (pit0.o >= pit0.goal || pit0.r >= 5 && now[f].x && inn < 9 || inn >= 7 && usedP[f].length > 1 && pit0.o >= 3 || inn >= 9 && now[f] === first[f] && (pit0.o < pit0.goal - 2 ? false : pit0.r > 0)) change(f, inn);
+      const score = (run, bat, rbi) => {
+        const was = sc[t] - sc[f]; sc[t]++; runs++; run.o.x.R++; if (rbi) bat.o.x.RBI++; const q = run.p; q.x.R++; if (!run.e) q.x.ER++; if (q === now[f]) pl[f].r++;
+        if (was <= 0 && sc[t] - sc[f] > 0) { lead.w = now[t]; lead.l = q; lead.t = t; }
+        if (sc[t] === sc[f]) { if (svOf && svOf.t === f && svOf.p === now[f]) { now[f].x.BS++; note({t: 'bs', id: now[f].id, mine: f === us, inn}); svOf = null; } lead.w = lead.l = null; }
+        if (t === 1 && inn >= 9 && sc[1] > sc[0]) walkoff = true;
+      };
+      while (out < 3 && !walkoff) {
+        const bt = L[t].seq[idx[t]++ % 9], o = bt.o, p = now[f], R = o.r, Q = p.r, x = o.x, full = base.every(Boolean), men = base.filter(Boolean).length, late = inn >= 7, before = [...sc];
+        // 도루
+        if (base[0] && !base[1] && r() < .05 + Math.max(0, base[0].o.r.s) * .13) {
+          const run = base[0], C = g.at.포수.o; if (r() < .71 + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
+          else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
+          if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;
+        }
+        x.PA++; pl[f].bf++; const tire = pl[f].o > Q.st ? -.25 : 0, u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire)), hr = inv(LH + .5 * R.p - .34 * (Q.p + tire)) * PARK[h];
+        const adv = (i, j) => { base[j] = base[i]; base[i] = null; };
+        if (u < bb + BASE.hbp) { if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
+        x.AB++;
+        if (u < bb + BASE.hbp + k) { x.K++; p.x.K++; pl[f].k++; p.x.O++; pl[f].o++; out++; if (out === 3 && men && (late || full)) note({t: full && f === us ? 'bk' : 'k', id: p.id, v: o.id, c: g.at.포수.o.id, mine: f === us, inn, out: 2, men, full, end: inn >= 9, w: (full ? 3 : 1) + (Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 ? 2 : 0)}); continue; }
+        if (u < bb + BASE.hbp + k + hr) {
+          x.H++; x.HR++; p.x.H++; p.x.HR++; pl[f].h++; for (let i = 2; i >= 0; i--) if (base[i]) score(base[i], bt, 1); score({...bt, p}, bt, 1); base.fill(null);
+          const d0 = before[t] - before[f], d1 = sc[t] - sc[f]; note({t: 'hr', id: o.id, v: p.id, mine: t === us, inn, out, n: men + 1, off: walkoff, turn: d0 <= 0 && d1 > 0, tie: d1 === 0, w: 1 + men * .8 + (d0 <= 0 && d1 >= 0 ? 2 : 0) + (late ? 1.5 : 0) + (walkoff ? 5 : 0)}); continue;
+        }
+        const spot = r(), gb = r() < .47, near = gb ? g.at[spot < .1 ? '1루수' : spot < .36 ? '2루수' : spot < .7 ? '유격수' : '3루수'] : g.at[spot < .32 ? '좌익수' : spot < .7 ? '중견수' : '우익수'], def = near.o.r.d * (near.pos === '유격수' || near.pos === '중견수' ? 1.2 : 1);
+        const hp = BASE.hit + .024 * R.h + (gb ? .008 * R.s : 0) - .012 * Q.h - .03 * def;
+        if (r() < hp) {
+          x.H++; p.x.H++; pl[f].h++; const z = r(), two = z < .17 + R.p * .035, three = !two && z > .986 - R.s * .008, n = three ? 3 : two ? 2 : 1; if (two) x.D++; if (three) x.T++;
+          for (let i = 2; i >= 0; i--) if (base[i]) { const to = i + n + (n < 3 && r() < (n === 1 ? .42 + base[i].o.r.s * .08 : .45) && !(i + n + 1 < 3 && base[i + n + 1]) ? 1 : 0); if (to >= 3) score(base[i], bt, 1); else if (!base[to]) base[to] = base[i]; else base[to - 1 >= 0 ? to - 1 : 0] = base[i]; if (to !== i) base[i] = base[i] && to < 3 && base[to] !== base[i] ? base[i] : null; }
+          base[n - 1] = {...bt, p}; if (walkoff) note({t: 'wh', id: o.id, v: p.id, mine: t === us, inn, out, w: 5.5}); else if (late && runs && sc[t] > sc[f] && before[t] <= before[f]) note({t: 'rh', id: o.id, v: p.id, mine: t === us, inn, out, n: sc[t] - before[t], w: 3}); continue;
+        }
+        if (r() < (gb ? .03 : .008) * Math.exp(-.32 * def) * (near.o.r.err || 1)) {
+          near.o.x.E++; const sc0 = sc[t]; for (let i = 2; i >= 0; i--) if (base[i]) { base[i].e = base[i].e || out === 2; if (i === 2) { score(base[2], bt, 0); base[2] = null; } else if (!base[i + 1]) adv(i, i + 1); } if (!base[0]) base[0] = {...bt, p, e: true}; note({t: 'e', id: near.o.id, pos: near.pos, mine: f === us, inn, n: sc[t] - sc0, off: walkoff, w: (sc[t] > sc0 ? 2.5 : .6) + (late ? 1.5 : 0) + (walkoff ? 4 : 0), th: gb}); continue;
+        }
+        if (gb && base[0] && out < 2 && r() < .4 - R.s * .06) { x.GDP++; p.x.O += 2; pl[f].o += 2; out += 2; const sec = near.pos === '유격수' || near.pos === '3루수' ? '2루수' : '유격수'; base[0] = null; if (base[2] && out < 3) { score(base[2], bt, 0); base[2] = null; } if (base[1] && out < 3) adv(1, 2); note({t: 'dp', id: near.o.id, pos: near.pos, sec: g.at[sec].o.id, p: p.id, v: o.id, mine: f === us, inn, full, end: inn >= 9 && out === 3, w: (out === 3 ? 1 : .3) + (full ? 2 : 0) + (late && Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 && out === 3 ? 2 : 0)}); continue; }
+        out++; p.x.O++; pl[f].o++;
+        if (out < 3) { if (!gb && base[2] && r() < .5) { x.AB--; score(base[2], bt, 1); base[2] = null; } else if (gb) { if (base[2] && r() < .42) { score(base[2], bt, 1); base[2] = null; } if (base[1] && !base[2] && r() < .6) adv(1, 2); if (base[0] && !base[1] && r() < .5) adv(0, 1); } }
+        else if (late && men && gb && Math.abs(sc[0] - sc[1]) <= 2) note({t: 'go', id: near.o.id, pos: near.pos, v: o.id, mine: f === us, inn, end: inn >= 9, w: 2 + def + (inn >= 9 ? 1.5 : 0)});
+        const c = pl[f]; if (c.r >= 6 && out < 3) change(f, inn);
+      }
+      line[t].push(runs);
+    }
+    if (inn >= 9 && sc[0] !== sc[1]) break;
+  }
+  // 승패와 세이브
+  const wT = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
+  [0, 1].forEach(t => { const st = start[t], p = first[t], oo = now[t] === p ? pl[t] : st; if (oo.o >= 18 && oo.r <= 3) p.x.QS++; if (t === us || us >= 0) { const g9 = oo.o >= 27 - (inn > 9 ? 0 : 3); if (oo.o >= 18 && oo.r <= 1 || oo.k >= 10) note({t: 'sp', id: p.id, mine: t === us, ip: oo.o, h: oo.h, r: oo.r, k: oo.k, cg: now[t] === p && g9, won: wT === t, w: (oo.o - 15) / 3 + oo.k / 4 - oo.r - oo.h / 4}); } });
+  if (wT >= 0) {
+    T[wT].w++; T[1 - wT].l++; let W = lead.w || first[wT], Lo = lead.l || first[1 - wT]; if (W === first[wT] && start[wT].o < 15 && usedP[wT].length > 1) W = usedP[wT][1]; W.x.W++; Lo.x.L++;
+    const c = now[wT]; if (c !== W && c !== first[wT] && (svOf && svOf.p === c)) { c.x.SV++; note({t: 'sv', id: c.id, mine: wT === us, inn, k: pl[wT].k, n: Math.abs(sc[0] - sc[1]), w: 1 + (Math.abs(sc[0] - sc[1]) === 1 ? 1 : 0) + pl[wT].k * .5}); }
+  } else { T[0].d++; T[1].d++; }
+  const res = {h, a, sc, line, inn: Math.min(inn, last)}; if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; }
+  return res;
+}
+// 일정: 상대마다 16경기. 세 경기씩 다섯 번, 마지막에 한 경기씩
+function day(G) {
+  const d = G.day, r = rng(G.seed * 31 + d * 7919 + 17 ^ (G.salt || 0)), se = d < 135 ? Math.floor(d / 3) : 45 + d - 135, k = se % 9, rd = Math.floor(se / 9), o = [0, ...Array.from({length: 9}, (_, i) => (i + k) % 9 + 1)], out = [];
+  for (let i = 0; i < 5; i++) { const a = o[i], b = o[9 - i], flip = (rd + i + k) % 2; out.push(game(G, flip ? a : b, flip ? b : a, r)); }
+  G.day++; G.path = G.path || []; G.path.push(rank(G)); return out.find(g => g.ev);
+}
+const pct = T => T.w / (T.w + T.l || 1);
+const table = G => G.teams.map((T, i) => ({i, w: T.w, l: T.l, d: T.d, p: pct(T)})).sort((a, b) => b.p - a.p || b.w - a.w || a.i - b.i);
+const rank = G => 1 + table(G).findIndex(x => x.i === 0);
+// 기록
+const f3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-', ip = o => `${Math.floor(o / 3)}${o % 3 ? '.' + o % 3 : ''}`;
+const avg = x => x.H / x.AB, obpOf = x => (x.H + x.BB) / (x.AB + x.BB || 1), slgOf = x => (x.H + x.D + 2 * x.T + 3 * x.HR) / x.AB, ops = x => obpOf(x) + slgOf(x), era = x => x.ER * 27 / x.O, whip = x => (x.H + x.BB) * 3 / x.O;
+return {league, game, day, table, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, PARK};
+})(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
+if (typeof module !== 'undefined') module.exports = Sim;

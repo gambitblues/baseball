@@ -1,5 +1,5 @@
 # 야구 플레이 영상. python3 art/play.py <장면> [샘플] [한 장만 볼 시각]
-# 장면 = 종류-수비팀: k 삼진 · hr 홈런 · out 유격수 땅볼 · err 송구 실책 · steal 도루 저지 · safe 도루 성공,  h 우리 수비(흰 유니폼) · a 상대 수비
+# 장면 = 종류-수비팀: k 삼진 · hr 홈런 · out 유격수 땅볼 · err 송구 실책 · steal 도루 저지 · safe 도루 성공 · dp 4-6-3 병살타 · block 만루 블로킹,  h 우리 수비(흰 유니폼) · a 상대 수비
 # 배경은 관중이 움직이는 네 장을 한 번만 그리고, 선수와 공이 있는 곳만 장면마다 다시 그린다
 import sys, os, math, random, subprocess, shutil
 clip, SAMP, ONE = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 20, [float(q) for q in sys.argv[3].split(',')] if len(sys.argv) > 3 else None
@@ -12,6 +12,7 @@ W_, H_ = 736, 544
 HOME = (0, (2.9, -11.5, 5.2), (.2, 24, 1.2), 50, 1.1)
 SHOTS = dict(k=[HOME, (1.95, (3.6, 7.5, 2.6), (0, 18.4, 1.9), 30, .35)], hr=[HOME, (1.85, (-2, 26, 3.5), (-11, 82, 11), 44, 3)],
     out=[HOME, (1.7, (-4.5, 21, 3.6), (-12, 35, 1), 46, .6), (2.95, (9, 9.5, 3.4), (19, 21.5, 1.5), 48, .6)], err=[HOME, (1.7, (-4.5, 21, 3.6), (-12, 35, 1), 46, .6), (2.95, (9, 9.5, 3.4), (19.5, 20.5, 1.5), 54, .6)],
+    dp=[HOME, (1.7, (1.5, 24, 3.4), (2.6, 37.4, 1), 44, .6), (3.15, (9, 9.5, 3.4), (19, 21.5, 1.5), 48, .6)], block=[HOME, (1.15, (5.2, 6.4, 2.5), (-.3, -1, .9), 36, .5)],
     steal=[HOME, (2.0, (6.5, 26, 3.2), (.6, 38.6, 1), 42, .6)], safe=[HOME, (2.0, (6.5, 26, 3.2), (.6, 38.6, 1), 42, .6)])[kind]
 def aim(sh):
     _, a, b_, fov, f = sh; co.location = a; co.rotation_euler = (Vector(b_) - Vector(a)).to_track_quat('-Z', 'Y').to_euler(); cam.angle = math.radians(fov); cam.dof.use_dof = True; cam.dof.focus_distance = (Vector(b_) - Vector(a)).length if sh is not HOME else 17; cam.dof.aperture_fstop = f; bpy.context.view_layer.update()
@@ -81,6 +82,7 @@ SLIDE = P((0, 0, .24), (0, -.38, .52), (0, -.46, .82), (.3, -.55, .32), (.36, -.
 LUNGE = P((-.2, .2, .48), (-.5, .45, .72), (-.66, .56, .9), (-.2, .5, .5), (-.1, .6, .4), (-.85, .62, .4), (-1.05, .72, .16), (.25, .1, .3), (.7, -.1, .05), (-.4, .3, .28), (-.3, -.1, .05))
 BACKH = P((.2, .2, .48), (.5, .45, .74), (.6, .56, 1.0), (.85, .5, .5), (.6, .72, .4), (.55, .62, .4), (1.0, .72, .16), (.4, .3, .28), (.3, -.1, .05), (-.25, .1, .3), (-.7, -.1, .05), .5)
 TAG = P((-.05, -.1, .6), (-.25, .2, .95), (-.32, .34, 1.2), (.1, .4, .8), (.05, .5, .6), (-.55, .35, .6), (-.8, .4, .22), (.3, .12, .36), (.36, -.1, 0), (-.34, .12, .36), (-.36, -.05, 0))
+BLOCK = P((0, -.05, .38), (0, .28, .78), (0, .4, 1.02), (.28, .35, .5), (.12, .5, .2), (-.28, .35, .5), (-.06, .55, .16), (.3, .25, .1), (.34, -.3, .05), (-.3, .25, .1), (-.34, -.3, .05))
 REACH = P((0, .35, .62), (0, .6, 1.0), (0, .72, 1.28), (.26, .5, .8), (.24, .62, .6), (-.16, .95, 1.1), (-.1, 1.25, 1.12), (.1, -.05, .36), (.1, -.5, .02), (-.1, .85, .42), (-.1, 1.05, 0))
 UMP = P((0, -.1, .72), (0, .12, 1.14), (0, .22, 1.42), (.28, .22, .86), (.22, .34, .66), (-.28, .22, .86), (-.22, .34, .66), (.22, .12, .42), (.26, -.05, 0), (-.22, .12, .42), (-.26, -.05, 0))
 OUTC = {**STAND, 'eR': (.36, .1, 1.42), 'aR': (.3, .22, 1.72)}
@@ -100,25 +102,43 @@ def face(a, b): d_ = Vector(b) - Vector(a); return math.atan2(-d_.x, d_.y)
 def lob(a, b, h, u): p = Vector(a).lerp(Vector(b), u); p.z += 4 * h * u * (1 - u); return p
 
 pit, cat, ump, bat = Man(FLD), Man(FLD, mask=True), Man(dict(top=mat('u1', (.03, .032, .036)), leg=mat('u2', (.2, .2, .21)), cap=mat('u3', (.02, .02, .02))), glove=False), Man(BAT, glove=False, bat=True)
-b1, b2, ss, b3, lf, cf, rf = [Man(FLD) for _ in range(7)]; runner = Man(BAT, glove=False) if kind in ('steal', 'safe') else None
-ball = ball_mesh(.12); END = dict(k=3.1, hr=4.0, out=3.9, err=3.9, steal=3.7, safe=3.7)[kind]; PLATE, GLV = (.05, .45, 1.24), (-.08, -1.02, 1.08)
+b1, b2, ss, b3, lf, cf, rf = [Man(FLD) for _ in range(7)]; runner = Man(BAT, glove=False) if kind in ('steal', 'safe', 'dp', 'block') else None; more = [Man(BAT, glove=False) for _ in range(2)] if kind == 'block' else []
+ball = ball_mesh(.12); END = dict(k=3.1, hr=4.0, out=3.9, err=3.9, steal=3.7, safe=3.7, dp=4.2, block=3.4)[kind]; PLATE, GLV = (.05, .45, 1.24), (-.08, -1.02, 1.08)
 SSH, B1, B2 = (-10.5, 34.5), (19.4, 19.4), (0, 38.8)
 def scene(t):
     """한 순간의 자세와 공 위치"""
     pit.set(track([(0, KICK), (.35, KICK), (.75, STRIDE), (.95, REL), (1.2, FOLL), (1.9, FOLL), (2.3, FIST if kind == 'k' else STAND)], t), (0, 18.4, .4 - min(1, max(0, (t - .5) * 2)) * .2), math.pi)
-    hand = pit.J['aR']; swing = kind in ('k', 'hr', 'out', 'err'); hit = kind in ('hr', 'out', 'err')
+    hand = pit.J['aR']; swing = kind in ('k', 'hr', 'out', 'err', 'dp'); hit = kind in ('hr', 'out', 'err', 'dp')
     bk = [(0, BAT0), (1.24, BAT0), (1.42, BATC), (1.62, BATF)] + ([(2.2, BATF), (2.8, SLUMP)] if kind == 'k' else [(9, BATF)]) if swing else [(0, BAT0), (9, BAT0)]
     bpos, by, bp = Vector((-1.5, .05)), -math.pi / 2, track(bk, t)
     if hit and t > 1.95: q = [(1.95, (-1.2, .4)), (5.6 if kind != 'hr' else 7.5, (19, 19))]; bpos = way(q, t); by = face((0, 0), (1, 1)); bp = {**run(t), 'bt': (.3, -.6, .1)}
     bat.set(bp, bpos, by); bat.parts['batb'][0].hide_render = hit and t > 1.95
-    thr = kind in ('steal', 'safe'); cat.set(track([(0, CATCH), (1.42, CATCH), (1.62, POP), (1.8, POP), (1.92, CTHR), (2.5, CTHR), (2.9, STAND)], t) if thr else CATCH, (0, -1.75), 0); ump.set(track([(0, UMP), (1.7, UMP), (2.0, OUTC), (2.5, OUTC), (2.8, STAND)], t) if kind == 'k' else UMP, (.55, -3.0), 0)
+    thr = kind in ('steal', 'safe'); cat.set(track([(0, CATCH), (1.42, CATCH), (1.62, POP), (1.8, POP), (1.92, CTHR), (2.5, CTHR), (2.9, STAND)], t) if thr else track([(0, CATCH), (1.12, CATCH), (1.32, BLOCK), (1.95, BLOCK), (2.35, {**READY, 'aR': (-.1, .9, .15), 'eR': (.15, .6, .5)}), (2.8, POP)], t) if kind == 'block' else CATCH, (0, -1.75) if kind != 'block' or t < 1.9 else (-.1, -1.75 + min(1, (t - 1.9) / .4) * .9), 0); ump.set(track([(0, UMP), (1.7, UMP), (2.0, OUTC), (2.5, OUTC), (2.8, STAND)], t) if kind == 'k' else UMP, (.55, -3.0), 0)
     for m, p in ((b3, (-17, 24.5)), (lf, (-25, 52)), (cf, (1, 61)), (rf, (25, 52))): m.set(track([(0, STAND), (.5, READY), (2.2, READY), (2.8, STAND)], t), p, face(p, (0, 0)))
-    b2.set(READY if t < 2.4 else STAND, (9, 36.5), face((9, 36.5), (0, 0)))
     # 공: 투수 손 → 포수 미트
     if t < .95: bp_ = hand
     elif t < 1.4: bp_ = Vector((-.32, 16.4, 2.55)).lerp(Vector(PLATE), (t - .95) / .45); bp_.z += .35 * 4 * .25 * math.sin(math.pi * (t - .95) / .45)
     else: bp_ = Vector(PLATE).lerp(Vector(GLV), min(1, (t - 1.4) / .05))
     sp, sy, sq, op, oq = Vector(SSH), face(SSH, (0, 0)), READY, Vector((16.5, 23.5)), READY
+    if kind == 'block':                                            # 낮게 떨어진 공이 몸에 맞고 앞에 선다
+        if 1.0 < t: bp_ = way([(.95, (-.32, 16.4, 2.55)), (1.3, (-.1, -.35, .14)), (1.42, (0, -1.0, .9)), (1.62, (-.3, -.1, .55)), (1.8, (-.45, .35, .13)), (2.0, (-.5, .6, .13)), (9, (-.5, .6, .13))], t)
+        if t > 2.35: bp_ = cat.J['aR']
+        for m, a, b_ in ((runner, (-19.4, 19.4), (-15.5, 15.5)), (more[0], (16.8, 22.6), (14.4, 25)), (more[1], (-2, 37.2), (-5, 34.4))):
+            u = min(1, max(0, (t - .7) / .55)) * (1 - min(1, max(0, (t - 1.7) / .6))); p = Vector(a).lerp(Vector(b_), .35 + .65 * u); m.set(run(t) if .7 < t < 1.25 or 1.7 < t < 2.3 else READY, p, face(a, b_) if t < 1.7 else face(b_, a))
+    b2p, b2y, b2q = Vector((9, 36.5)), face((9, 36.5), (0, 0)), READY if t < 2.4 else STAND
+    if kind == 'dp':                                                 # 4-6-3
+        G = (4.5, 34.2, .2); u = (t - 1.4) / .8
+        b2p = way([(1.55, (9, 36.5)), (2.15, (5.6, 35.5))], t); b2q = track([(0, READY), (1.85, READY), (2.15, BACKH), (2.35, BACKH), (2.6, {**READY, 'aR': (.75, .5, .95), 'eR': (.55, .4, .8)})], t) if not 1.6 < t < 1.9 else mix(READY, run(t), .7)
+        sp = way([(1.5, SSH), (2.45, (-.8, 39.2))], t); sy = face(SSH, B2) if 1.5 < t < 2.4 else face((-.8, 39.2), (5, 35)) if t < 2.8 else face((-.8, 39.2), B1)
+        sq = run(t) if 1.5 < t < 2.4 else track([(0, READY), (2.45, READY), (2.66, {**STAND, 'aL': (-.1, .8, 1.15), 'eL': (-.25, .45, 1.1)}), (2.85, POP), (3.02, CTHR), (9, CTHR)], t)
+        runner.set(SLIDE if t > 2.75 else READY if t < 1.45 else run(t), way([(1.45, (16.5, 22.6)), (3.15, (1.4, 37.5))], t), face((16.5, 22.6), B2))
+        op = way([(1.5, (16.5, 23.5)), (2.3, (19.2, 20))], t); oq = run(t) if 1.5 < t < 2.3 else track([(2.3, READY), (3.1, REACH), (9, REACH)], t) if t >= 2.3 else READY
+        if t >= 1.4: bp_ = Vector(PLATE).lerp(Vector(G), min(1, u)); bp_.z = .1 + abs(math.sin(u * 3.3 * math.pi)) * 1.1 * (1 - .75 * min(u, 1)) if u < 1 else .2
+        if 2.2 <= t < 2.45: bp_ = 'b2'
+        elif 2.45 <= t < 2.68: bp_ = lob((5.9, 35.4, 1.2), (-.3, 38.4, 1.5), .3, (t - 2.45) / .23)
+        elif 2.68 <= t < 3.02: bp_ = 'aL' if t < 2.84 else 'aR'
+        elif t >= 3.02: bp_ = lob((-.2, 38.6, 1.9), (18.1, 20.9, 1.2), .9, min(1, (t - 3.02) / .62))
+    b2.set(b2q, b2p, b2y); 0 and b2.set(READY if t < 2.4 else STAND, (9, 36.5), face((9, 36.5), (0, 0)))
     if kind == 'hr' and t >= 1.4: u = min(1, (t - 1.4) / 2.0); bp_ = lob(PLATE, (-13, 80, 8.6), 4.2, u)
     if kind in ('out', 'err'):
         G = (-13.6, 32.7, .2); u = (t - 1.4) / .95
@@ -137,11 +157,11 @@ def scene(t):
         sp = way([(1.2, SSH), (2.3, (-.9, 39.3))], t); sy = face(SSH, B2) if 1.2 < t < 2.3 else face((0, 39), (.6, 0)); sq = run(t) if 1.2 < t < 2.3 else READY if t < 2.3 else track([(2.3, READY), (2.58, {**READY, 'aL': (-.1, .7, 1.0), 'eL': (-.25, .45, .85)}), (2.76, TAG), (3.3, TAG), (3.6, STAND)], t)
         if 1.5 <= t < 1.88: bp_ = cat.J['aR']
         elif t >= 1.88: bp_ = lob((.2, -.6, 1.6), (-.2, 38.2, 1.0), 2.1, min(1, (t - 1.88) / .72)) if t < 2.6 else None
-    ss.set(sq, sp, sy); b1.set(oq, op, face(op, (0, 0)) if t < 2.6 or kind not in ('out', 'err') else face(op, sp))
+    ss.set(sq, sp, sy); b1.set(oq, op, face(op, (0, 0)) if t < 2.6 or kind not in ('out', 'err', 'dp') else face(op, sp))
     if bp_ is None: bp_ = 'aL'
-    if isinstance(bp_, str): bp_ = ss.J[bp_]
+    if isinstance(bp_, str): bp_ = b2.J['aL'] if bp_ == 'b2' else ss.J[bp_]
     ball.location = bp_; ball.scale = [1 + .5 * min(4, max(0, (Vector(bp_) - co.location).length - 14) / 12)] * 3; ball.rotation_euler = (t * 30, 0, t * 9); return Vector(bp_)
-men = [m for m in (pit, cat, ump, bat, b1, b2, ss, b3, lf, cf, rf, runner) if m]
+men = [m for m in (pit, cat, ump, bat, b1, b2, ss, b3, lf, cf, rf, runner, *more) if m]
 def hide(v, who=None):
     for m in who or men:
         for o, _ in m.parts.values(): o.hide_render = v

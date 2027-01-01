@@ -17,10 +17,10 @@ ART.clubs = {
   N:['Panthers', '17243a','95a6b7','script','single','fafbfc 17243a','17243a ffffff','161719 bdc2ca 12 161719 4a4d50'],
   L:['Lions',    '18191c','efb91f','block','double', 'fffefa 17181b','18191c ffffff','f1f2f3 272732 13 f1f2f3 c5c8cf dadde2'],
   P:['Elephants','17171a','e3b52b','block','single', 'fffefa 17171a 15','17171a f0c338','f7cb37 17171a 17 f7cb37 b58c1a 17171a'],
-  B:['Bears',    '10203b','b91f35','arch','pipe',    'fffefd b41e34','c6c8cb 13223b','155641 f5efe0 0 155641 ffffff e8dfc7'],
+  B:['Bears',    '801933','ac914e','arch','pipe',   'fffdf7 801933','ba1e34 ffffff 9 ba1e34 6c0b22 e5b167','da357b ffffff 18 da357b ae1857 f3b0cc'],
   W:['Twins',    '124995','bf2235','script','plain', 'ffffff 124995','104ca3 ffffff','c7ccd2 11468b'],
   G:['Giants',   '191a1d','ac1647','italic','twin',  'fffefe 1a191c 15','202126 ffffff','121215 fcf8ee 0 121215 ffffff 85858a'],
-  H:['Heroes',   '801933','ac914e','block','pipe',   'fffdf7 801933','ba1e34 ffffff 9 ba1e34 6c0b22 e5b167','da357b ffffff 18 da357b ae1857 f3b0cc'],
+  H:['Heroes',   '10203b','b91f35','block','pipe',    'fffefd b41e34','c6c8cb 13223b','155641 f5efe0 0 155641 ffffff e8dfc7'],
   E:['Eagles',   '173d64','bc9658','italic','pipe',  'fffefa 173d64','193f66 fff7e2','8fdad0 163b5c 0 8fdad0 163b5c 163b5c'],
   D:['Dolphins', '064432','edb632','script','double','fffef8 064432','c8c9c6 064432','efb924 064432 0 efb924 064432 064432'],
   O:['Orcas',    '162748','83be46','script','single','ffffff 162748 14 ffffff c43748 c43748','162748 b5ed66','8ac644 13203b 0 8ac644 13203b 162748'],
@@ -33,8 +33,7 @@ ART.kit = (letter,style) => {
   const alternate=style==='alt', away=style==='road';
   const [body,ink,spacing,sleeve=body,pin=ink,edge=accent]=(alternate?alt:away?road:home).split(' ');
   const trim=cut==='plain'?body:edge;
-  const lettering=alternate && letter==='B'?'block':
-    wordmark==='crest' && (away||alternate)?'arch':wordmark;
+  const lettering=wordmark==='crest' && (away||alternate)?'arch':wordmark;
   return {name,cut,base:'#'+base,body:'#'+body,ink:'#'+ink,sleeve:'#'+sleeve,
     trim:'#'+trim,pin:'#'+pin,spacing:Number(spacing)||0,classic:!'FWRO'.includes(letter),
     brim:'#'+('DA'.includes(letter)?accent:base),lettering,
@@ -52,10 +51,10 @@ ART.monograms = {
   N:['ffffff','192641','M6 5L38 12L65 63L69 19L60 12L96 4L88 20L80 96L63 90L35 41L31 81L38 90L4 96L12 80L21 20Z'],
   L:['f8ca36','26221c','M12 23Q29 3 58 6L46 23L35 72Q62 79 92 49L82 90L70 82Q44 98 7 88L17 76L28 22Z'],
   P:['ffda54','17171a','M7 9H60Q98 9 94 36Q90 64 46 61V46Q74 49 74 33Q74 22 56 24L39 25V71Q39 85 57 73Q54 100 30 94L18 85V24H7ZM6 39L15 43V63L4 51Z'],
-  B:['ed3849','fffafa','M5 9L57 5Q90 3 88 28Q87 40 74 46Q98 51 92 72Q86 94 56 94H4L16 81V22ZM37 22V41H53Q68 39 67 29Q67 21 52 21ZM37 56V78H55Q72 78 71 66Q71 56 55 56Z'],
+  B:['ffffff','821e38','M5 9L57 5Q90 3 88 28Q87 40 74 46Q98 51 92 72Q86 94 56 94H4L16 81V22ZM37 22V41H53Q68 39 67 29Q67 21 52 21ZM37 56V78H55Q72 78 71 66Q71 56 55 56Z'],
   W:['ffffff','124995','M1 9H36L29 20L37 59L50 27L63 59L71 20L64 9H99L88 23L72 90L58 96L50 70L42 96L28 90L12 23ZM50 1L60 11L50 21L40 11Z'],
   G:['ffffff','ae144a','M88 7V39L70 25Q48 13 33 32Q18 53 36 70Q48 82 68 74V59H46L54 44H98L88 56V83Q51 109 20 82Q-9 55 15 24Q35 0 72 12Z'],
-  H:['ffffff','821e38','M3 17L27 3L44 14L36 22V40L50 35L64 40V22L56 14L73 3L97 17L84 21V78L95 90H56L64 78V58L50 53L36 58V78L44 90H5L16 78V21Z'],
+  H:['ed3849','fffafa','M3 17L27 3L44 14L36 22V40L50 35L64 40V22L56 14L73 3L97 17L84 21V78L95 90H56L64 78V58L50 53L36 58V78L44 90H5L16 78V21Z'],
   E:['fdf8e9','b09962','M3 9H98L84 25H44L40 39H81L67 55H36L31 75H66L84 64L71 91H5L14 78L26 25H17ZM4 31H20L17 42Z'],
   D:['ffffff','094839','M4 11Q40 2 68 11Q100 21 91 56Q83 90 38 91L6 94L22 80L33 31L52 26L41 74Q68 71 73 48Q78 19 38 23L14 28Z'],
   O:['ffffff','c72a37','M92 51Q86 87 46 96Q0 92 8 50Q15 11 57 4Q99 8 92 51ZM72 48Q74 21 55 22Q32 25 28 53Q25 77 45 77Q58 77 65 65L47 55L70 56Z'],

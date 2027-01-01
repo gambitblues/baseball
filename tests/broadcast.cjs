@@ -75,7 +75,11 @@ console.log('16 distinct home surfaces passed');
 for (const prefix of ['club','mark']) {
   const marks = names.map(n => fs.readFileSync(__dirname + '/../photos/' + prefix + '-' + Face.letter(n) + '.svg', 'utf8'));
   assert.equal(new Set(marks).size, 16);
-  assert.ok(marks.every(mark => mark.includes('viewBox=')));
+  for (const [i,svg] of marks.entries()) {
+    const letter=Face.letter(names[i]);
+    assert.ok(svg.includes('viewBox='));
+    assert.ok(svg.includes(ART.kit(letter,'home').base),prefix+' palette '+letter);
+  }
 }
 for (const scene of ['agent','signing','draft','rookie','champion','podium','locker','live']) {
   const image = fs.readFileSync(__dirname + '/../photos/rooms/' + scene + '.webp');

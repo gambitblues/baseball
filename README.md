@@ -18,6 +18,7 @@
 | `days.js`, `daily.js`, `camp.js` | 달력, 하루와 한 주, 캠프와 시범경기 (`docs/TIME.md`, `docs/CAMP.md`) |
 | `rooms.js`, `talk.js`, `media.js`, `fin.js`, `rec.js` | 오피스, 단장실 대화, 언론, 살림, 기록실 (`docs/OFFICE.md`, `docs/MEDIA.md`, `docs/MONEY.md`) |
 | `broadcast.js`, `panels.js`, `reactions.js` | 경기 중계 컷, 방 배경, 표정 (디자인 쪽) |
+| `app.js` `app.css` `sw.js` `app.webmanifest` `icons/` | 휴대폰에서 앱처럼: 홈 화면 아이콘, 뒤로 가기, 인터넷 없이 열기 |
 | `saves.js` | 저장 칸 셋. 이어하기와 새로 하기는 `ui.js`의 `keep` |
 | `nod.js` | 60억 이상 계약의 구단주 재가 (`docs/MONEY.md`) |
 | `gen.js`, `texts.js` | 다섯 세대를 잇는 규칙, 더한 글 (`docs/GENERATION.md`) |
@@ -37,6 +38,7 @@
 node tests/league.cjs    # 일정, 라이벌, 구장, 가을야구, 숨은 능력치
 node tests/gen.cjs 3 10  # 다섯 세대: 돈, 기억, 구단주, 글의 되풀이
 node tests/box.cjs       # 박스스코어를 더하면 점수판과 같은지
+node tests/app.cjs       # 앱처럼 쓰기
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지
 node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지

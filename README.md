@@ -20,6 +20,7 @@
 | `folk.js` | 등번호, 영구결번, 감독 경력, 기자, 구단 직원 (`docs/PEOPLE.md`) |
 | `style.js`, `history.js`, `face.js` | 팀의 색깔, 구단 역사, 얼굴과 옷 (`docs/STYLE.md`, `docs/HISTORY.md`) |
 | `ui.js`, `office.js`, `index.html` | 화면 |
+| `skin.css`, `art-pack.js`, `photos/` | 모양과 인물 그림. 디자인 쪽이 맡는다 (`docs/DESIGN_HANDOFF.md`) |
 | `parks/` | 도시마다 다른 구장 그림(빈 구장, 경기 날, 비 오는 날) |
 | `play/` | 경기 장면 영상과 마지막 장면 그림 |
 | `ball.webp`, `bolt.webp` | 야구공, 번개 |
@@ -39,5 +40,6 @@ node tests/trade.cjs     # 기울어진 거래가 안 되는지
 node tests/history.cjs   # 상이 성적 순서인지, 감독의 야구에 정답이 없는지
 node tests/lives.cjs all 5  # 다섯 해를 다섯 성격으로 살려 본다
 node tests/play.cjs      # 무작위로 눌러 보기 (Playwright 필요)
+node tests/art.cjs       # 그림 꾸러미에 빠진 것이 없는지
 node tests/design.cjs    # 글자·간격·대비·키보드·200% 글자
 ```

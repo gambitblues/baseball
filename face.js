@@ -3,8 +3,15 @@ const Face = (() => {
 const SKIN = ['#e3b48d', '#d9a47a', '#c98f68', '#ecc3a0', '#dcae86', '#d39d75'], DARK = ['#8a5a3c', '#a8734d', '#6f4630', '#c48a62'], HAIR = ['#2a2320', '#1f1b1a', '#3b2a20', '#171412', '#4a3428'], FAIR = ['#8a6a42', '#5d4030', '#b08a52', '#1f1b1a'];
 const hash = k => { let n = 7; for (const c of String(k)) n = n * 31 + c.charCodeAt(0) >>> 0; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b) >>> 0; return n ^ n >>> 13; };
 const INK = '#2b2b2c', P = '#545556', A = '#dcd1b7', W = '#ffffff', G = '#3d3e3f';
+// ── 그림 꾸러미 ── art-pack.js에 얼굴과 옷이 적혀 있으면 그것을 겹쳐 쓰고, 하나라도 없으면 아래의 그린 얼굴을 쓴다(docs/DESIGN_HANDOFF.md)
+function photo(key, kind, o) {
+  const g = o.fem ? 'kf' : o.asia ? 'am' : o.foreign ? 'fm' : 'km', n = ART.faces[g] || 0, team = kind === 'uni' || kind === 'train', w = team ? `${o.letter}-${kind}` : kind; if (!n || !ART.wear.includes(w)) return '';
+  const a = (o.age || 27) < 30 ? 'a' : (o.age || 27) < 50 ? 'b' : 'c', no = String((hash(key) >>> 0) % n + 1).padStart(3, '0'), im = (s, x = 0, y = 0, z = 80) => `<image href="${ART.dir}${s}.webp" x="${x}" y="${y}" width="${z}" height="${z}"/>`, cap = `${o.letter}-cap`;
+  return `<svg viewBox="0 0 80 80" aria-hidden="true" class="ph">${im('wear/' + w)}${im(`face/${g}-${no}-${ART.ages.includes(a) ? a : ART.ages[0]}`)}${team && ART.wear.includes(cap) && (kind === 'uni' || (hash(key) >>> 0) % 2) ? im('wear/' + cap) : ''}${kind === 'uni' && o.no !== undefined ? `<text x="${ART.number[0]}" y="${ART.number[1]}" text-anchor="middle" class="no">${o.no}</text>` : ''}</svg>`;
+}
 // kind: uni 유니폼, train 훈련복, office 사무, plain 사복, suit 구단주
 function svg(key, kind = 'plain', o = {}) {
+  const ph = photo(key, kind, o); if (ph) return ph;
   const n = hash(key) >>> 0, b = i => n >>> i & 7, age = o.age || 27, skin = o.foreign && b(0) > 3 ? DARK[b(3) % 4] : SKIN[b(3) % 6], hair = age > 58 ? '#d5d4cf' : age > 50 ? '#8d8d89' : o.foreign ? FAIR[b(6) % 4] : HAIR[b(6) % 5], cap = kind === 'uni' || kind === 'train' && b(9) < 4, L = o.letter || '', f = o.fem, st = b(12), glass = kind === 'office' ? b(15) < 4 : kind === 'train' ? b(15) < 2 : b(15) === 0, beard = !f && (o.foreign ? b(18) < 4 : b(18) < 1 && age > 26), wide = (b(21) - 3.5) * .5;
   const body = {uni: `<path d="M6 80Q8 59 31 56h18q23 3 25 24z" fill="${W}"/><path d="M14 64v16M22 60v20M30 58v22M50 58v22M58 60v20M66 64v16" stroke="${P}" stroke-width="1" opacity=".45"/><path d="M31 56l9 11 9-11" fill="none" stroke="${P}" stroke-width="2.4"/><path d="M40 67v13" stroke="${P}" stroke-width="1.6"/><text x="${o.no > 9 ? 50 : 53}" y="75" font-size="12" font-weight="700" fill="${P}" font-family="sans-serif">${o.no ?? L}</text>`,
     train: `<path d="M6 80Q8 59 31 56h18q23 3 25 24z" fill="${P}"/><path d="M29 56q11 9 22 0l3 6q-14 9-28 0z" fill="${G}"/><path d="M40 63v17" stroke="${A}" stroke-width="2"/><path d="M8 74Q11 62 24 58M72 74Q69 62 56 58" stroke="${A}" stroke-width="2.4" fill="none"/><text x="49" y="74" font-size="9" font-weight="700" fill="${A}" font-family="sans-serif">${L}</text>`,
@@ -24,7 +31,7 @@ const person = (w, field, l) => svg(w.pid ? w.n + w.pid : w.n + w.id, field ? 't
 // 누구인지 보고 옷을 고른다. 사진은 열여섯 구단의 선수와 코치, 프런트, 기자에게만 있다(docs/PEOPLE.md)
 function of(s, k) {
   const id = String(k), us = s && s.G ? letter(s.G.names[0]) : '', o = id.match(/^(o[0-9a-fw])(j([fm]))?$/); if (o) return o[2] ? svg(id, 'suit', {age: 38, fem: o[3] === 'f'}) : svg(id, 'suit', {age: OWN[id] + (s && s.y || 0), fem: LADY.includes(id)});
-  const p = s && s.G && s.G.ps[id]; if (p) return p.t >= 0 || p.t === -3 ? svg(p.n + id, 'uni', {age: p.age, foreign: p.fx, letter: letter(p.t >= 0 ? s.G.names[p.t] : p.home), no: p.no}) : blank();
+  const p = s && s.G && s.G.ps[id]; if (p) return p.t >= 0 || p.t === -3 ? svg(p.n + id, 'uni', {age: p.age, foreign: p.fx, asia: p.aq || p.fx && /일본|대만/.test(p.nat || ''), letter: letter(p.t >= 0 ? s.G.names[p.t] : p.home), no: p.no}) : blank();
   if (s && /^n\d+$/.test(id)) { const r = Folk.reporter(s, +id.slice(1)); return svg(r.n + id + r.b, 'plain', {age: r.age, fem: r.fem}); }
   if (s && /^[hr]\d+$/.test(id)) { const w = Club.who(s, id), role = Object.keys(s.org || {}).find(r => s.org[r] && s.org[r].id === id); if (!w) return blank(); if (role) return person(w, role === 'sct' || role === 'ana' || Club.ROLE[role][3] !== 'front', us); const x = Folk.where(s, id) || Folk.staff(s, 0).filter(q => q[1] && q[1].id === id).map(q => ({t: 0, f: q[2]}))[0]; return x ? person(w, x.f, letter(s.G.names[x.t])) : blank(); }
   if (id.startsWith('role:')) { const q = s.org && s.org[id.slice(5)]; return q ? of(s, q.id) : blank(); } if (/^(AAA|MLB|NPB|HS|FUT|u)\d*/.test(id)) return blank(); return svg(id, {st: 'train', cd: 'train', pc: 'train', gm: 'office', ga: 'plain'}[id] || 'plain', {age: {cd: 57, pc: 51, st: 55}[id], letter: us});

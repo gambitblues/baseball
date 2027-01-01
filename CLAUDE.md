@@ -43,3 +43,4 @@
 - 새로 생긴 일은 기사(`media.js`)로도 나가게 한다. 기록은 `rec.js`, 돈은 `fin.js`, 대화는 `talk.js`, 캠프는 `camp.js`.
 - **사람**(docs/PEOPLE.md): 사진은 열여섯 구단의 선수·코치·프런트와 기자에게만. 얼굴은 id에서, 옷은 소속에서 나온다. 나이·은퇴·영구결번·전당은 `folk.js`, 고치면 `node tests/people.cjs`.
 - `tests/play.cjs`는 길어서 `0`~`4` 다섯 부분으로 나눠 돌린다.
+- **디자인은 다른 쪽에서 맡는다**(2027-01-01 기획자). 넘기는 문서는 `docs/DESIGN_HANDOFF.md`. `skin.css`, `art-pack.js`, `photos/`, `parks/`, `play/`는 그쪽 것이라 부탁받지 않으면 모양을 바꾸지 않는다. 새 화면은 이미 있는 class로 만들고, 꼭 필요한 새 class만 더한다. 받은 파일은 `node tests/art.cjs`와 `tests/design.cjs`로 본다.

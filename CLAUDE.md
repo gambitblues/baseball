@@ -29,3 +29,5 @@
 `node tests/season.cjs`, `node tests/lives.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
 
 - 세계 리그는 `world.js`, 지명·외국인·포스팅은 `abroad.js`. 규칙은 `docs/WORLD.md`, 진짜 기록과의 비교는 `docs/DATA.md`. 고치면 `node tests/world.cjs`와 `node tests/real.cjs`.
+
+- 구단 조직은 `club.js`(규칙)·`club_data.js`(글)·`office.js`(화면). `docs/CLUB.md`를 먼저 읽고, 고치면 `node tests/club.cjs`.

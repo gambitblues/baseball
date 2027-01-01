@@ -2,11 +2,23 @@
 // 능력은 리그 평균이 0, 1이면 리그에서 손꼽히는 수준. 타자 k 삼진 덜 당함 · b 볼넷 · p 장타 · h 타구질 · s 발 · d 수비, 투수 k 탈삼진 · b 제구 · p 피홈런 억제 · h 맞혀 잡기 · st 한 경기 아웃
 const Sim = (({rng, D}) => {
 const BASE = {k: .195, bb: .092, hbp: .012, hr: .0228, hit: .313};   // 타석당. 2024~2026년 KBO 리그 평균 근처(docs/SEASON.md)
-const PARK = [1.12, .78, 1, .95, 1.05, .95, 1.1, 1, 1.05, 1];        // 구장마다 홈런이 나오는 정도. 군산은 작고 강릉은 넓다
+const PARK = [1.12, .78, 1, .95, 1.05, .95, 1.1, 1, 1.05, 1];        // 구장마다 홈런이 나오는 정도. 인천은 작고 부산은 넓다
 const logit = p => Math.log(p / (1 - p)), inv = x => 1 / (1 + Math.exp(-x)), LK = logit(BASE.k), LB = logit(BASE.bb), LH = logit(BASE.hr);
 const B = 'G PA AB H D T HR RBI R BB K SB CS E GDP'.split(' '), P = 'G GS W L SV HD BS O H R ER HR BB K QS'.split(' ');
 const zero = pit => Object.fromEntries((pit ? P : B).map(k => [k, 0]));
-const FAM = '김이박최정강조윤장임한오서신권황안송류홍'.split(''), GIV = '도율 시헌 건우 태겸 지호 민석 하람 재윤 은찬 승조 현서 준표 우빈 성재 이든 동하 찬영 규민 세훈 범수 무진 강산 해솔 로운 정후 윤재 상혁 태오 진우 명준 기찬 선우 혁진 원빈 호준 지한 수혁 문일 재하 인호 광현 시원 형기 단우 경록 유찬 병헌 한별 누리 대영'.split(' ');
+// 성은 실제로 많은 순서대로 자주, 이름은 태어난 때에 맞춰. 나이 든 코치와 열아홉 살 신인의 이름이 다르게 들린다
+const SUR = Object.entries({김: 215, 이: 147, 박: 84, 최: 47, 정: 43, 강: 23, 조: 21, 윤: 20, 장: 20, 임: 17, 한: 15, 오: 15, 서: 15, 신: 15, 권: 14, 황: 14, 안: 14, 송: 14, 전: 11, 홍: 11, 류: 6, 유: 9, 고: 9, 문: 9, 양: 9, 손: 9, 배: 8, 백: 8, 허: 7, 남: 6, 심: 5, 노: 5, 하: 5, 곽: 4, 성: 4, 차: 4, 주: 4, 우: 4, 구: 4, 나: 3, 민: 3, 진: 3, 지: 3, 엄: 3, 채: 3, 원: 3, 천: 2, 방: 2, 공: 2, 현: 2, 함: 2, 변: 2, 염: 1, 여: 1, 추: 1, 도: 1, 석: 1, 선: 1, 설: 1, 마: 1, 길: 1, 연: 1, 위: 1, 표: 1, 명: 1, 기: 1, 반: 1, 왕: 1, 금: 1, 옥: 1, 육: 1, 맹: 1, 제갈: 1, 남궁: 1, 선우: 1, 황보: 1, 독고: .5}), SURN = SUR.reduce((a, x) => a + x[1], 0);
+const BORN = [
+ [1966, '영수 영호 영철 정수 성수 광수 병철 상철 종수 영식 정식 경호 성호 진호 재호 동호 기호 상호 종호 태호 용호 영길 만수 철수 순철 해영 인식 응용 재박 성근 영덕 용수 창호 덕수 병호 춘식 광호 종범 갑용 정태 태영 광석 명수 봉수 학수 흥식 한수 종철 기태 상군 인호'],
+ [1976, '성호 정훈 상훈 재훈 동훈 영훈 지훈 상현 정현 재현 성훈 정호 준호 진우 정우 승호 재석 원석 형석 병규 태균 종국 민호 경수 상민 재민 성민 동민 영민 석민 태원 정민 종훈 진영 태훈 창민 승엽 경민 대현 용준 진욱 기훈 승환 재욱 종욱 상욱 동욱 민재 시진 한준 범석 호준 원상 강민'],
+ [1986, '지훈 성민 현우 준호 민수 정훈 진우 상현 동현 재현 승현 성현 준영 민호 승우 민우 지환 태훈 정우 성우 재우 동우 영우 준혁 상혁 재혁 성혁 종혁 민혁 기혁 정환 주환 재환 승환 광현 종현 대호 현진 태양 건창 용규 근우 주찬 해민 경민 의지 재원 형우 현수 희섭 범호 석환 재균 치홍 원준 우람 성범 병헌 창용'],
+ [1996, '민재 준영 성현 지훈 현수 동현 준혁 민혁 태현 승민 재민 영민 우진 민우 지원 상민 정민 준형 재형 태형 진형 건희 태희 동희 찬희 민성 지성 우성 재성 태성 진성 민규 준규 동규 현규 승규 하성 정후 백호 시환 혜성 영표 상수 태인 창모 원태 주원 도영 지강 재윤 해성 강현 의리 기중 석류 세웅 진혁 승원 상우 태경 준용 호연 범준 우준 경원'],
+ [2009, '민준 서준 예준 준서 도현 현준 건우 우진 지호 민성 지훈 승현 준혁 시우 윤호 승우 태윤 민재 지환 은성 시후 준우 유찬 진우 지후 성민 현우 민규 동현 재민 태민 한결 도영 서진 주원 정우 재윤 태현 찬우 승민 성빈 은찬 재원 준호 연우 동하 태훈 상준 우현 시윤 건호 지완 민찬 성준 강민 영재 정현 승준 현서 원준 재혁 태양 한별 하늘 세현 도훈 규민 동윤 찬영 기범'],
+ [2099, '도윤 하준 시우 서준 은우 이안 지호 선우 유준 로운 이준 도현 지안 준우 수호 하진 연우 윤우 시윤 은호 유찬 이든 우주 태오 라온 해온 지율 하율 도하 서진 태윤 주안 시온 이현 재이 건 율 온유 다온 승우 현우 지후 준서 예준 민준 우진 주원 지환 태민 은찬 정우 한결 로이 세온 이한 도율 시후 윤호 하람 찬유 리온 루한 서율']
+].map(([y, t]) => [y, t.split(' ')]);
+// 진짜 선수의 이름이 우연히 나오면 다시 뽑는다
+const REAL = new Set('이정후 류현진 김하성 김광현 양현종 이대호 박병호 최정 최형우 김현수 강백호 이승엽 박찬호 추신수 오승환 손아섭 나성범 안우진 김도영 문동주 원태인 고영표 박건우 허경민 양의지 강민호 김재환 오지환 박해민 정수빈 구자욱 노시환 김혜성 이의리 김택연 정우주 박준현 정현우 김서현 윤석민 이종범 선동열 최동원 이순철 김기태 양준혁 이병규 박용택 김태균 정근우 이용규 이범호 최희섭 서재응 봉중근 김병현 홍성흔 이택근 박석민 황재균 전준우 안치홍 김선빈 박찬호 최원준 소형준 배정대 김민혁 송성문 이주형 최지훈 박성한 조병현 김건우 오원석 문승원 박종훈 노경은 고우석 정우영 문보경 홍창기 신민재 이재현 김영웅 김지찬 배찬승 윤동희 고승민 나승엽 황성빈 곽빈 이영하 박치국 김윤식 이민호 임찬규 손주영 최원태 이승현 김재윤 백정현 김주원 박민우 신민혁 구창모 류진욱 이용찬 손동현 박영현 이강철 김경문 염경엽 이숭용 박진만 이호준 홍원기 김태형 조성환 김원형 설종진 정민철 송진우 구대성 장종훈'.split(' '));
+const kname = (r, born) => { for (;;) { const n = kn1(r, born); if (!REAL.has(n)) return n; } }, kn1 = (r, born) => { let u = r() * SURN, f = '김'; for (const [k, n] of SUR) if ((u -= n) < 0) { f = k; break; } const b = born + (r() - .5) * 7, a = (BORN.find(x => b <= x[0]) || BORN.at(-1))[1]; return f + a[r() * a.length | 0]; };
 const FOR = '콜 헤이스,브렌트 모랄레스,타일러 오도넬,후안 세데뇨,마커스 벨리니,에디 폰세카,조던 위클리프,라몬 키론,딜런 하트필드,오스카 베니테스,네이선 크롤리,루이스 만사노,카일 브래넌,헥터 살세도,트레버 눈즈,다리오 벨몬트,그랜트 오스본,윌리 카르모나,체이스 던모어,앙헬 페레이라,브라이스 콜먼트,호르헤 이바라,웨스 랭퍼드,파블로 세고비아,제이크 윈슬로,미겔 오르타,콜비 라슨,이반 로사리오,데릭 샌본,루벤 카스트로'.split(',');
 const POS = '포수 1루수 2루수 3루수 유격수 좌익수 중견수 우익수 지명타자'.split(' ');
 const QUAL = [.02, .28, -.03, .16, .06, -.1, .11, -.17, -.02, -.2];  // 팀 전력. 0번이 우리
@@ -16,12 +28,13 @@ const Z0 = [0, 0, .06], style = (r, pos, P) => [gauss(r) + (P ? 0 : {'1루수': 
 // 해마다 공과 구장이 조금씩 달라진다. 평균으로 되돌아오려는 힘이 있어 멀리 가지 않는다
 function weather(seed, y) { let hr = 0, hit = 0, k = 0; for (let i = -6; i <= y; i++) { const r = rng(seed * 7 + i * 6131 + 99 | 0), a = gauss(r); hr = hr * .55 + a * .12; hit = hit * .45 + a * .0022 + gauss(r) * .0028; k = k * .7 + gauss(r) * .03; } return {hr, hit, k}; }
 const ceil = x => x > 0 ? 1.15 * (1 - Math.exp(-x / 1.15)) : x;       // 홈런은 못 치는 쪽으로는 끝이 없고 잘 치는 쪽에는 천장이 있다
+const NO = {bat: 0, pit: 0, def: 0, run: 0, tac: 0};                 // 코치진의 몫(club.js crew)
 const lvl = o => 'st' in o.r ? (o.r.k + o.r.b + o.r.p + o.r.h) / 4 : (o.r.k * .3 + o.r.b * .3 + o.r.p * .5 + o.r.h * .5) / 1.2 + o.r.d * ({포수: .3, 유격수: .3, 중견수: .25, '2루수': .22}[o.pos] || .12);
 function league(seed) {
   const r = rng(seed ^ 0x2f6b), rz = rng(seed ^ 0x51ce), used = new Set(D.PEOPLE.map(p => p.n).concat('서이안', '오지훈', '윤가온', '하성무', '임채호')), ps = {}, teams = []; let f = 0, id = 1;
-  const name = () => { let n; do n = FAM[r() * FAM.length | 0] + GIV[r() * GIV.length | 0]; while (used.has(n)); used.add(n); return n; };
-  const bat = (t, pos, q, age, n) => { const o = {id: 'p' + id++, n: n || name(), pos, age: age || 22 + (r() * 14 | 0), t, r: {k: q + gauss(r) * .55, b: q + gauss(r) * .55, p: q + gauss(r) * .6 + ({포수: -.2, '1루수': .5, 유격수: -.35, '2루수': -.35, 중견수: -.1, 지명타자: .5}[pos] || .1), h: q * .8 + gauss(r) * .5, s: gauss(r) * .7 + ({중견수: .6, 유격수: .5, '2루수': .4, 포수: -.9, '1루수': -.7, 지명타자: -.6}[pos] || 0), d: q * .5 + gauss(r) * .5}, x: zero()}; o.z = style(rz, pos); ps[o.id] = o; return o.id; };
-  const pit = (t, pos, q, st, n) => { const o = {id: 'p' + id++, n: n || name(), pos, age: 21 + (r() * 14 | 0), t, r: {k: q + gauss(r) * .5, b: q + gauss(r) * .5, p: q + gauss(r) * .45, h: q * .7 + gauss(r) * .4, st}, x: zero(1)}; o.z = style(rz, pos, 1); ps[o.id] = o; return o.id; };
+  const name = a => { let n; do n = kname(r, 2027 - a); while (used.has(n)); used.add(n); return n; };
+  const bat = (t, pos, q, age, n) => { const ag = age || 22 + (r() * 14 | 0), o = {id: 'p' + id++, n: n || name(ag), pos, age: ag, t, r: {k: q + gauss(r) * .55, b: q + gauss(r) * .55, p: q + gauss(r) * .6 + ({포수: -.2, '1루수': .5, 유격수: -.35, '2루수': -.35, 중견수: -.1, 지명타자: .5}[pos] || .1), h: q * .8 + gauss(r) * .5, s: gauss(r) * .7 + ({중견수: .6, 유격수: .5, '2루수': .4, 포수: -.9, '1루수': -.7, 지명타자: -.6}[pos] || 0), d: q * .5 + gauss(r) * .5}, x: zero()}; o.z = style(rz, pos); ps[o.id] = o; return o.id; };
+  const pit = (t, pos, q, st, n) => { const ag = 21 + (r() * 14 | 0), o = {id: 'p' + id++, n: n || name(ag), pos, age: ag, t, r: {k: q + gauss(r) * .5, b: q + gauss(r) * .5, p: q + gauss(r) * .45, h: q * .7 + gauss(r) * .4, st}, x: zero(1)}; o.z = style(rz, pos, 1); ps[o.id] = o; return o.id; };
   for (let t = 0; t < 10; t++) {
     const q = QUAL[t] + gauss(r) * .05, T = {bat: {}, bench: [], sp: [], rp: [], w: 0, l: 0, d: 0, log: []};
     POS.forEach((pos, i) => T.bat[pos] = i === 7 && t ? bat(t, pos, q + .55, 29, FOR[f++]) : bat(t, pos, q + (i === 8 ? .1 : 0)));
@@ -76,11 +89,11 @@ function game(G, h, a, r, opt = {}) {
         const bt = L[t].seq[idx[t]++ % 9], o = bt.o, p = now[f], R = o.r, Q = p.r, x = o.x, full = base.every(Boolean), men = base.filter(Boolean).length, late = inn >= 7, before = [...sc];
         // 도루
         if (base[0] && !base[1] && r() < .05 + Math.max(0, base[0].o.r.s) * .13) {
-          const run = base[0], C = g.at.포수.o; if (r() < .71 + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
+          const run = base[0], C = g.at.포수.o; if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
           else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
           if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;
         }
-        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, y = p.z || Z0, W = G.env || Z0, u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) + .33 * z[0] + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .1 + ceil(.5 * R.p + .78 * z[0]) - .34 * (Q.p + tire) + (W.hr || 0)) * (G.park || PARK)[h];
+        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, eb = cb.bat, ep = cp.pit, u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * z[0] + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .1 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * (G.park || PARK)[h];
         const adv = (i, j) => { base[j] = base[i]; base[i] = null; };
         if (u < bb + BASE.hbp) { if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
         x.AB++;
@@ -90,7 +103,7 @@ function game(G, h, a, r, opt = {}) {
           const d0 = before[t] - before[f], d1 = sc[t] - sc[f]; note({t: 'hr', id: o.id, v: p.id, mine: t === us, inn, out, n: men + 1, off: walkoff, turn: d0 <= 0 && d1 > 0, tie: d1 === 0, w: 1 + men * .8 + (d0 <= 0 && d1 >= 0 ? 2 : 0) + (late ? 1.5 : 0) + (walkoff ? 5 : 0)}); continue;
         }
         const spot = r(), gb = r() < .47, near = gb ? g.at[spot < .1 ? '1루수' : spot < .36 ? '2루수' : spot < .7 ? '유격수' : '3루수'] : g.at[spot < .32 ? '좌익수' : spot < .7 ? '중견수' : '우익수'], def = near.o.r.d * (near.pos === '유격수' || near.pos === '중견수' ? 1.2 : 1);
-        const hp = BASE.hit + (W.hit || 0) - .011 * z[0] - .005 * z[1] - .006 * y[0] + .024 * R.h + (gb ? .008 * R.s : 0) - .012 * Q.h - .03 * def;
+        const hp = BASE.hit + .024 * eb - .012 * ep - .03 * cp.def + (W.hit || 0) - .011 * z[0] - .005 * z[1] - .006 * y[0] + .024 * R.h + (gb ? .008 * R.s : 0) - .012 * Q.h - .03 * def;
         if (r() < hp) {
           x.H++; p.x.H++; pl[f].h++; const q2 = r(), two = q2 < .188 + R.p * .035, three = !two && q2 > .982 - R.s * .008, n = three ? 3 : two ? 2 : 1; if (two) x.D++; if (three) x.T++;
           for (let i = 2; i >= 0; i--) if (base[i]) { const to = i + n + (n < 3 && r() < (n === 1 ? .42 + base[i].o.r.s * .08 : .45) && !(i + n + 1 < 3 && base[i + n + 1]) ? 1 : 0); if (to >= 3) score(base[i], bt, 1); else if (!base[to]) base[to] = base[i]; else base[to - 1 >= 0 ? to - 1 : 0] = base[i]; if (to !== i) base[i] = base[i] && to < 3 && base[to] !== base[i] ? base[i] : null; }
@@ -99,7 +112,7 @@ function game(G, h, a, r, opt = {}) {
         if (r() < (gb ? .03 : .008) * Math.exp(-.32 * def) * (near.o.r.err || 1)) {
           near.o.x.E++; const sc0 = sc[t]; for (let i = 2; i >= 0; i--) if (base[i]) { base[i].e = base[i].e || out === 2; if (i === 2) { score(base[2], bt, 0); base[2] = null; } else if (!base[i + 1]) adv(i, i + 1); } if (!base[0]) base[0] = {...bt, p, e: true}; note({t: 'e', id: near.o.id, pos: near.pos, mine: f === us, inn, n: sc[t] - sc0, off: walkoff, w: (sc[t] > sc0 ? 2.5 : .6) + (late ? 1.5 : 0) + (walkoff ? 4 : 0), th: gb}); continue;
         }
-        if (gb && base[0] && out < 2 && r() < .4 - R.s * .06) { x.GDP++; p.x.O += 2; pl[f].o += 2; out += 2; const sec = near.pos === '유격수' || near.pos === '3루수' ? '2루수' : '유격수'; base[0] = null; if (base[2] && out < 3) { score(base[2], bt, 0); base[2] = null; } if (base[1] && out < 3) adv(1, 2); note({t: 'dp', id: near.o.id, pos: near.pos, sec: g.at[sec].o.id, p: p.id, v: o.id, mine: f === us, inn, full, end: inn >= 9 && out === 3, w: (out === 3 ? 1 : .3) + (full ? 2 : 0) + (late && Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 && out === 3 ? 2 : 0)}); continue; }
+        if (gb && base[0] && out < 2 && r() < .4 - R.s * .06 - cb.tac) { x.GDP++; p.x.O += 2; pl[f].o += 2; out += 2; const sec = near.pos === '유격수' || near.pos === '3루수' ? '2루수' : '유격수'; base[0] = null; if (base[2] && out < 3) { score(base[2], bt, 0); base[2] = null; } if (base[1] && out < 3) adv(1, 2); note({t: 'dp', id: near.o.id, pos: near.pos, sec: g.at[sec].o.id, p: p.id, v: o.id, mine: f === us, inn, full, end: inn >= 9 && out === 3, w: (out === 3 ? 1 : .3) + (full ? 2 : 0) + (late && Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 && out === 3 ? 2 : 0)}); continue; }
         out++; p.x.O++; pl[f].o++;
         if (out < 3) { if (!gb && base[2] && r() < .5) { x.AB--; score(base[2], bt, 1); base[2] = null; } else if (gb) { if (base[2] && r() < .42) { score(base[2], bt, 1); base[2] = null; } if (base[1] && !base[2] && r() < .6) adv(1, 2); if (base[0] && !base[1] && r() < .5) adv(0, 1); } }
         else if (late && men && gb && Math.abs(sc[0] - sc[1]) <= 2) note({t: 'go', id: near.o.id, pos: near.pos, v: o.id, mine: f === us, inn, end: inn >= 9, w: 2 + def + (inn >= 9 ? 1.5 : 0)});
@@ -131,6 +144,6 @@ const rank = G => 1 + table(G).findIndex(x => x.i === 0);
 // 기록
 const f3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-', ip = o => `${Math.floor(o / 3)}${o % 3 ? '.' + o % 3 : ''}`;
 const avg = x => x.H / x.AB, obpOf = x => (x.H + x.BB) / (x.AB + x.BB || 1), slgOf = x => (x.H + x.D + 2 * x.T + 3 * x.HR) / x.AB, ops = x => obpOf(x) + slgOf(x), era = x => x.ER * 27 / x.O, whip = x => (x.H + x.BB) * 3 / x.O;
-return {weather, style, league, game, day, table, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, PARK, lvl, FAM, GIV, FOR};
+return {weather, style, league, game, day, table, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, PARK, lvl, kname, BORN, FOR};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 if (typeof module !== 'undefined') module.exports = Sim;

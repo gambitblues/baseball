@@ -1,0 +1,22 @@
+// 구단: 인력풀, 5배수 보고, 사람을 잘 뽑으면 팀이 달라지는지, 어느 자리도 쓸모없지 않은지, 2군과 뎁스차트
+const R=require('../rules.js'),S=require('../sim.js'),C=require('../career.js'),K=require('../club.js'),Y=require('../season.js'),D=require('../club_data.js'),W=require('../world.js');let bad=0;const no=(...a)=>{bad++;if(bad<20)console.log('✗',...a)},N=+process.argv[2]||24,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const mk=i=>{const s=R.fresh(i*131+7);s.of=C.open(s);const o=s.of.find(o=>o.t)||s.of[1];C.take(s,o.t);return s};
+// 사람
+const s0=mk(1),ids=new Set(),age=[];let ex=0,fld=0,fem=0;for(let i=0;i<K.N;i++){const p=K.who(s0,'h'+i);ids.add(p.n+p.b+p.exl);age.push(p.age);ex+=!!p.ex;fld+=p.field;if(/undefined|NaN/.test(JSON.stringify(p)))no('사람',p);if(p.age<28||p.age>67)no('나이',p.age)}
+console.log('인력풀',K.N,'명, 선수 출신',ex,'현장',fld,'나이 평균',mean(age).toFixed(0),'서로 다른 사람',ids.size);if(K.N<3000)no('수천 명이 아님');
+// 5배수
+for(let i=0;i<12;i++){const s=mk(i+2);for(const k in K.ROLE){const a=K.report(s,k);if(a.length!==5)no('보고',k,a.length);for(const [id] of a){const p=K.who(s,id);if(p.field!==(K.ROLE[k][3]!=='front')&&id[0]!=='r')no('엉뚱한 사람',k,id)}}if(K.plans(s).length!==5||K.camps(s).length!==5)no('5배수가 아님');const ins=new Set(K.camps(s).map(x=>D.camp[x.i].in));if(ins.size<3)no('캠프지가 한쪽으로 몰림',[...ins]);if(K.left(s)<4||K.left(s)>60)no('첫해 운영비',K.left(s))}
+// 은퇴 선수가 코치 후보로
+{const s=mk(40);const p=Object.values(s.G.ps).find(p=>p.t===0&&p.pos==='포수'&&!p.fx);p.age=38;const id=K.retire(s,p),q=K.who(s,id);if(q.n!==p.n||q.ex!=='포수')no('은퇴 선수');if(!K.hire(s,'cat',id))K.LEADS.forEach(k=>s.tm[k].n=2),K.hire(s,'cat',id)||no('은퇴 선수를 못 뽑음');if(!s.mem.some(m=>m.id===p.id&&m.k==='staff'))no('기억이 안 남음')}
+// 자리마다 하는 일: 그 자리만 바꿨을 때 무엇이 달라지나
+{const s=mk(9);K.fill(s);const z0=JSON.stringify([K.crew(s,0),K.growth(s,0),K.growth(s,1),K.slow(s)]);for(const k of ['mgr','head','pit','bat','def','cat','run','tac','fmgr','fco','dev','ana']){const keep=s.org[k];s.org[k]=null;const z1=JSON.stringify([K.crew(s,0),K.growth(s,0),K.growth(s,1),K.slow(s)]);if(z1===z0)no('하는 일이 없는 자리',k);s.org[k]=keep}}
+// 좋은 구단과 나쁜 구단: 같은 선수로 한 시즌
+const org=(s,best)=>{for(const k in K.ROLE){const a=[];for(let i=0;i<400;i++){const p=K.who(s,'h'+(i*7%K.N));if(p.field===(K.ROLE[k][3]!=='front'))a.push(p)}a.sort((x,y)=>K.main(y,k)-K.main(x,k));s.org[k]={id:(best?a[3]:a.at(-4)).id,y:2,a:1,in:2020}}for(const k in s.fac)s.fac[k]=best?4:0;K.LEADS.forEach(k=>s.tm[k]={n:best?9:3,q:best?64:42})};
+const w=[[],[]],gr=[[],[]];for(let i=0;i<Math.max(N,24);i++)for(const b of [0,1]){const s=mk(i+60);org(s,b);K.apply(s);while(s.G.day<144)S.day(s.G);w[b].push(s.G.teams[0].w);gr[b].push(K.growth(s,1))}
+const d=mean(w[1])-mean(w[0]);console.log('좋은 구단',mean(w[1]).toFixed(1),'승, 나쁜 구단',mean(w[0]).toFixed(1),'승, 차이',d.toFixed(1),'| 2군이 크는 속도',mean(gr[1]).toFixed(2),'대',mean(gr[0]).toFixed(2));if(d<4||d>20)no('구단의 차이가 너무 작거나 큼',d.toFixed(1));
+// 스카우트팀장: 눈이 좋으면 신인이 낫다
+{const A=require('../abroad.js'),q=[[],[]];for(let i=0;i<10;i++)for(const b of [0,1]){const s=mk(i+90);org(s,b);s.se={};s.se.card=A.round(s);A.draft(s,'all');q[b].push(...s.se.picks.slice(0,5).map(i=>s.G.ps[i].pt));if(s.se.picks.length!==11||new Set(s.se.picks).size!==11)no('지명 수',s.se.picks.length)}console.log('앞 다섯 라운드의 재능: 좋은 스카우트',mean(q[1]).toFixed(2),'나쁜 스카우트',mean(q[0]).toFixed(2),'| 1라운드보다 늦게 뽑혀 더 큰 아이 있음');if(mean(q[1])<mean(q[0])+.08)no('스카우트팀장이 쓸모없음')}
+// 2군과 뎁스차트
+{const s=mk(5);K.settle(s);R.close(s);C.settle(s);C.depthUs(s);Y.month(s);Y.month(s);const G=K.farm(s);if(!G||G.teams.length!==10)no('2군 팀 수');const mine=Object.values(s.G.ps).filter(p=>p.t===0&&p.farm);if(mine.length<15)no('2군 명단',mine.length);const on=mine.filter(p=>G.ps[p.id]&&(G.ps[p.id].x.PA||G.ps[p.id].x.O)).length;console.log('2군',mine.length,'명 가운데 경기에 나온 선수',on);const a=JSON.stringify(Object.values(G.ps).map(p=>p.x));const b=JSON.stringify(Object.values(W.play(W.build(s.seed,'FUT',2027+s.f2.y,{farm:s.f2.a}),G.day).ps).map(p=>p.x));if(a!==b)no('다시 계산하면 2군 기록이 달라짐');
+ let n=0;for(let i=0;i<60;i++){const T=s.G.teams[0],sl=[['bat',S.POS[i%9]],['sp',i%5],['rp',i%7]][i%3],o=K.options(s,sl);if(!o.length)continue;n++;K.place(s,sl,o[i%o.length].id);const all=[...Object.values(T.bat),...T.bench,...T.sp,...T.rp];if(new Set(all).size!==all.length||all.some(x=>!s.G.ps[x]||s.G.ps[x].farm||s.G.ps[x].t!==0))no('뎁스차트가 깨짐',sl,i);if(s.G.ps[T.bat.포수].pos!=='포수')no('포수')}console.log('자리 바꾸기',n,'번');Y.month(s)}
+console.log('구단 문제',bad);if(bad)process.exit(1);

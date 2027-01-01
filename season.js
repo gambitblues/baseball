@@ -42,7 +42,7 @@ function start(s) {
   const fo = G.ps[G.ids.fo].r; for (const k of ['k', 'b', 'p', 'h']) fo[k] -= 1.15;
   G.ps.bo = {id: 'bo', n: '봉하준', pos: '선발투수', age: 21, t: 0, farm: 1, pt: .2 + rng(s.seed ^ 0x55)() * 1.3, c: 9, r: P0(-.7, -.9, -.6, -.6, 15), x: Sim.zero(1)};
   G.ps.mu = {id: 'mu', n: '문이건', pos: '외야수', age: 20, t: 0, farm: 1, pt: .2 + rng(s.seed ^ 0x56)() * 1.3, c: 9, r: R0(-.8, -.8, -.5, -.7, .8, .1), x: Sim.zero()};
-  s.cast.push({id: 'bo', n: '봉하준'}, {id: 'mu', n: '문이건'}, {id: G.ids.ga, n: '윤가온'}); s.G = G; s.se = newSe(s);
+  s.cast.push({id: 'bo', n: '봉하준'}, {id: 'mu', n: '문이건'}, {id: G.ids.ga, n: '윤가온'}); s.G = G; s.se = newSe(s); if (s.org) { CL().stock(s, 18); CL().apply(s); CL().farmList(s); }
   PEOPLE.forEach(p => { const d = s.deal[p.id]; if (ours(d)) remember(s, p.id, 'sign', `${d === 'L' ? p.tL : p.tM} 계약`, 1); else if (p.mine) remember(s, p.id, 'left', `계약을 안 해서 ${to(p.club)} 감`, d === 'gone' ? -1 : 0); else if (d === 'no') remember(s, p.id, 'no', `제안을 거절하고 ${to(p.club)} 감`); if (G.ps[p.id]) G.ps[p.id].c = ours(d) ? s.ct[p.id].y : 3; if (G.ps[p.id] && !G.ps[p.id].farm) G.ps[p.id].pt = Math.max(Sim.lvl(G.ps[p.id]), p.id === 'mj' ? .8 : -9); });
   if (f.broke) remember(s, G.ids.ga, 'broke', '“네 자리야”라고 하고 구도현을 데려옴', -2); else if (f.kid === 'yours') remember(s, G.ids.ga, 'talk', '“네 자리야”라고 말함', 1);
 }
@@ -50,7 +50,7 @@ const newSe = s => ({m: -1, fw: !opening(s) && rng(s.seed + s.y * 77)() < .5 ? -
 // 선수를 빼고 그 자리를 채운다
 function out(G, id) {
   const q = G.ps[id]; if (!q) return; q.dl = 1;                          // 1군에서 빠진 선수는 경기에 나오지 않는다
-  const call = (t, pos) => { const n = G.nz = (G.nz || 0) + 1, nm = Sim.FAM[n * 7 % Sim.FAM.length] + Sim.GIV[(n * 11 + G.seed) % Sim.GIV.length], k = 'z' + n; give(G, t, k, nm, pos, 24, pos === '외야수' ? R0(-.7, -.6, -.6, -.6, .2, 0) : P0(-.5, -.5, -.5, -.4, 3), pos !== '외야수'); G.ps[k].c = 1; G.ps[k].pt = -.3; return k; };
+  const call = (t, pos) => { const n = G.nz = (G.nz || 0) + 1, nm = Sim.kname(rng(G.seed + n * 77), 2002), k = 'z' + n; give(G, t, k, nm, pos, 24, pos === '외야수' ? R0(-.7, -.6, -.6, -.6, .2, 0) : P0(-.5, -.5, -.5, -.4, 3), pos !== '외야수'); G.ps[k].c = 1; G.ps[k].pt = -.3; return k; };
   G.teams.forEach((T, t) => {
     for (const pos of Sim.POS) if (T.bat[pos] === id) { let i = T.bench.findIndex(b => b !== id && !G.ps[b].dl && (pos === '포수' ? G.ps[b].pos === '포수' : G.ps[b].pos !== '포수')); if (i < 0) { T.bench[3] = call(t, '외야수'); i = 3; } T.bat[pos] = T.bench[i]; T.bench[i] = id; }
     const a = T.sp.indexOf(id); if (a >= 0) { T.sp.splice(a, 1); const up = T.rp.pop(); T.sp.push(up); G.ps[up].r.st = 14; G.ps[up].pos = '선발투수'; T.rp.push(call(t, '불펜투수')); }
@@ -61,7 +61,7 @@ function out(G, id) {
 const CLIP = e => e.t === 'bk' ? 'block-h' : e.t === 'k' || e.t === 'sv' || e.t === 'sp' ? 'k-' + (e.mine ? 'h' : 'a') : e.t === 'hr' ? 'hr-' + (e.mine ? 'a' : 'h') : e.t === 'cs' ? 'steal-' + (e.mine ? 'h' : 'a') : e.t === 'sb' ? 'safe-' + (e.mine ? 'a' : 'h') : e.t === 'e' && e.th && ['유격수', '3루수', '2루수'].includes(e.pos) ? 'err-' + (e.mine ? 'h' : 'a') : e.t === 'dp' && e.pos === '2루수' && e.mine ? 'dp-h' : e.t === 'go' && e.pos === '유격수' ? 'out-' + (e.mine ? 'h' : 'a') : null;
 const HITS = n => ['', '솔로', '투런', '쓰리런', '만루'][n] + ' 홈런';
 function tell(G, e) {
-  const n = i => G.ps[i].n, at = `${G.names[e.op].split(' ')[0]}전 ${e.inn ? e.inn + '회' : ''}`, [a, b] = e.fin, end = `${a}-${b} ${a > b ? '승리' : a < b ? '패배' : '무승부'}.`, o = ['무사', '1사', '2사'][e.out] || '', they = G.names[e.op].split(' ')[1] + ' ';
+  const n = i => G.ps[i].n, at = `${G.names[e.op].split(' ')[0]}전 ${e.inn ? e.inn + '회' : ''}`, [a, b] = e.fin, end = `${a}-${b} ${a > b ? '승리' : a < b ? '패배' : '무승부'}.`, o = ['무사', '1사', '2사'][e.out] || '', they = G.names[e.op].split(/\s/)[1] + ' ';
   const T = {
     hr: () => e.mine ? `${at} ${o}, ${n(e.id)}의 ${e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : ''}${HITS(e.n)}! ${end}` : `${at} ${o}, ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 ${e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : ''}${jo(HITS(e.n), '을', '를')} 맞았어요. ${end}`,
     k: () => e.mine ? `${at} 2사 ${e.men === 3 ? '만루' : '주자 ' + e.men + '명'}. ${jo(n(e.id), '이', '가')} ${jo(n(e.v), '을', '를')} 헛스윙 삼진으로 잡았어요. ${end}` : `${at} 2사 ${e.men === 3 ? '만루' : '주자 ' + e.men + '명'}. ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 삼진을 당했어요. ${end}`,
@@ -94,7 +94,7 @@ const gap = (G, r) => { const t = Sim.table(G), d = (a, b) => ((a.w - b.w + b.l 
 function paper(s, from) {
   const G = s.G, L = G.teams[0].log.filter(x => x[0] >= from), w = L.filter(x => x[3] > x[4]).length, l = L.filter(x => x[3] < x[4]).length, d = L.length - w - l, r = Sim.rank(G), was = s.se.ranks.at(-1), N = [], se_ = s.se;
   let run = 0, best = 0, worst = 0; L.forEach(x => { const v = Math.sign(x[3] - x[4]); run = v === 0 ? run : Math.sign(run) === v ? run + v : v; best = Math.max(best, run); worst = Math.min(worst, run); });
-  const nick = G.names[0].split(' ')[1];
+  const nick = G.names[0].split(/\s/)[1];
   const head0 = best >= 7 && !se_.hot ? `${nick}, ${best}연승` : worst <= -7 && !se_.hot ? `${nick}, ${-worst}연패` : was && r < was ? `${nick}, ${was}위에서 ${r}위로` : was && r > was ? `${nick}, ${r}위로 내려앉아` : `${nick}, ${MONTH[s.se.m]} ${w}승 ${l}패`;
   N.push([head0, `${/승 \d+패$/.test(head0) ? '' : `${MONTH[s.se.m]} 성적은 ${w}승 ${l}패. `}${gap(G, r)}`]);
   se_.hot = /연[승패]$/.test(N[0][0]); const old = s.se.snap || {}, mo = s.cast.filter(p => G.ps[p.id]).map(p => { const o = G.ps[p.id], x = diff(o.x, old[p.id]), pit = 'O' in x, ok = pit ? x.O >= (x.GS ? 54 : 18) : x.PA >= 55; return {p, o, x, ok, v: !ok ? 0 : pit ? (4.5 - Sim.era(x)) * (x.GS ? 1 : .7) : (Sim.ops(x) - .735) * 9}; }).filter(x => x.ok).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).filter(x => !s.se.news.includes(x.p.id + (x.v > 0)));
@@ -110,11 +110,12 @@ function month(s) {
   // 다른 팀에 있는 사람들의 소식
   if (!opening(s)) { Career.midyear(s); return; }
   const gone = (id, m, t) => { if (se.m === m && G.ps[id] && G.ps[id].t !== 0 && s.w[id] === 1) { out(G, id); se.paper.push(t); } };
-  gone('dg', 2, ['포항 한도겸, 무릎 수술', '올 시즌은 더 뛰지 못한다.']); gone('jh', 3, ['강릉 민재후, 어깨 수술', '내년에도 던지기 어렵다.']); gone('dh', 3, ['여수 구도현, 은퇴', '“야구가 재미없어졌다”고 말했다.']); gone('mg', 2, ['춘천 장무결, 2군으로', '팔꿈치가 아프다고 한다.']);
+  gone('dg', 2, ['대구 한도겸, 무릎 수술', '올 시즌은 더 뛰지 못한다.']); gone('jh', 3, ['부산 민재후, 어깨 수술', '내년에도 던지기 어렵다.']); gone('dh', 3, ['광주 구도현, 은퇴', '“야구가 재미없어졌다”고 말했다.']); gone('mg', 2, ['원주 장무결, 2군으로', '팔꿈치가 아프다고 한다.']);
 }
 function back(s) { const G = s.G, b = s.se.back; s.se.back = null; delete G.ps[b.id].dl; const T = G.teams[0], i = T.bench.indexOf(b.id); if (i >= 0) { T.bench[i] = T.bat[b.pos]; T.bat[b.pos] = b.id; } if (b.r) Object.assign(G.ps[b.id].r, b.r); }
 // ── 단장이 정할 일 ── t 상황, q 질문, o 선택지 [열쇠, 말, 덧붙임]
-const MGR = ['최창도', '문경식', '서동환', '백인호', '나상철', '구본혁'], mgr = s => MGR[(s.mg || 0) % MGR.length];
+const CL = () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club;
+const MGR = ['최창도', '문경식', '서동환', '백인호', '나상철', '구본혁'], mgr = s => s.org ? CL().nm(s, 'mgr') : MGR[(s.mg || 0) % MGR.length];
 const track = (s, p) => { if (!s.cast.some(c => c.id === p.id)) s.cast.push({id: p.id, n: p.n}); };
 const grid = (...a) => a;
 const batGrid = o => grid(['타율', Sim.f3(Sim.avg(o.x))], ['홈런', o.x.HR], ['OPS', o.x.AB ? Sim.ops(o.x).toFixed(3).replace(/^0/, '') : '-'], ['타석', o.x.PA], ['삼진', o.x.K], ['인플레이 타율', Sim.f3((o.x.H - o.x.HR) / (o.x.AB - o.x.K - o.x.HR || 1))]);
@@ -149,8 +150,8 @@ function card(s, m_) {
 }
 function area(G, t) { const sum = (ids, k) => ids.reduce((a, i) => a + (G.ps[i].x[k] || 0), 0), one = i => { const all = Object.values(G.ps).filter(p => p.t === i), b = all.filter(p => 'PA' in p.x).map(p => p.id), sp = all.filter(p => 'O' in p.x && p.x.GS > p.x.G / 2).map(p => p.id), rp = all.filter(p => 'O' in p.x && p.x.GS <= p.x.G / 2).map(p => p.id), X = {H: sum(b, 'H'), BB: sum(b, 'BB'), AB: sum(b, 'AB'), D: sum(b, 'D'), T: sum(b, 'T'), HR: sum(b, 'HR')}; return {ops: Sim.ops(X), sp: sum(sp, 'ER') * 27 / (sum(sp, 'O') || 1), rp: sum(rp, 'ER') * 27 / (sum(rp, 'O') || 1)}; }; const A = G.teams.map((_, i) => one(i)), av = k => A.reduce((a, x) => a + x[k], 0) / 10; return {...A[t], L: {ops: av('ops'), sp: av('sp'), rp: av('rp')}, all: A}; }
 // 물어본다. 외국인 투수는 세 사람, 지명은 세 후보
-const askList = s => s.se.card.k === 'foreign' ? F.say.map(x => [x[0], x[4], x[5]]) : s.se.dr.map(x => [x.id, x.n, x.ask[0].replace(' 말로는', '')]);
-function answer(s, k) { if (s.se.card.k === 'foreign') { const x = F.say.find(q => q[0] === k); return [x[4], s.se.fw === x[1] ? x[2] : x[3]]; } const x = s.se.dr.find(x => x.id === k); return [`${x.n}, ${x.ask[0]}`, x.ask[1]]; }
+const askList = s => F.say.map(x => [x[0], x[4], x[5]]);
+function answer(s, k) { const x = F.say.find(q => q[0] === k); return [x[4], s.se.fw === x[1] ? x[2] : x[3]]; }
 // 정한다. 결과는 남은 경기에 그대로 들어가고, 바로 생긴 일만 한두 문장으로 말한다
 function decide(s, k) {
   const G = s.G, se = s.se, c = se.card, US = G.teams[0], o = G.ps[c.id], up = (r, v, ks) => ks.forEach(q => r[q] += v), HK = ['k', 'b', 'p', 'h']; se.did[c.k] = k; se.card = null; s.cd[c.k] = s.y;

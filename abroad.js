@@ -1,53 +1,69 @@
 // 나라 밖과 고교: 지명 세 라운드, 외국인 세 명과 아시아쿼터 한 명, 포스팅으로 나가고 돌아오는 선수. 규정과 근거는 docs/WORLD.md
-const Abroad = (({rng, remember}, Sim, World, Career, Year, L) => {
+const Abroad = (({rng, remember}, Sim, World, Career, Year, L, Club) => {
 const HK = ['k', 'b', 'p', 'h'], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (s, k) => rng(s.seed * 17 + s.y * 6007 + k * 131 | 0), pick = (r, a) => a[r() * a.length | 0], pit = p => 'st' in p.r, jo = (...a) => Year().jo(...a), grid = p => pit(p) ? Year().pitGrid(p) : [['타율', Sim.f3(Sim.avg(p.x))], ['홈런', p.x.HR], ['타점', p.x.RBI], ['OPS', p.x.AB ? Sim.ops(p.x).toFixed(3).replace(/^0/, '') : '-'], ['도루', p.x.SB], ['타석', p.x.PA]], r5 = v => Math.round(v / 5) * 5;
 const xs = s => ({out: s.wo || {}, in: Object.values(s.G.ps).filter(p => p.ab)}), lastY = s => 2026 + s.y;                         // 겨울에 본 '작년'
 const fresh = (s, k, a) => { s.usedA = s.usedA || {}; const u = s.usedA[k] = s.usedA[k] || [], r = R(s, 900 + u.length + k.length * 7), free = a.map((_, i) => i).filter(i => !u.includes(i)); if (!free.length) u.length = 0; const i = pick(r, free.length ? free : a.map((_, i) => i)); u.push(i); return a[i]; };
-// ── 신인 지명 ── 작년 순위의 역순으로 돈다. 우리 차례에 남아 있는 아이들 가운데 셋을 본다
-const ASKS = [0, 2, 1, 1];
+// ── 20-80으로 적는 스카우트 보고서 ── 50이 1군 평균. 스카우트팀장의 눈이 흐리면 숫자도 흐리다
+const g20 = v => clamp(r5(v), 20, 80), fog = (s, id, n, e) => { const r = rng(World.H(s.seed, id.length, n, ...[...id].slice(-5).map(c => c.charCodeAt(0)))); return Sim.gauss(r) * e; };
+function tools(s, p, lg) { const e = eyeErr(s), m = lg === 'HS' ? 7.5 : 13, b = lg === 'HS' ? 38 : 50, r = p.r, f = (v, n) => g20(b + v * m + fog(s, p.id || p.pid, n, e)); return pit(p) ? [['직구', f(r.k, 1)], ['제구', f(r.b, 2)], ['변화구', f((r.h + r.p) / 2, 3)], ['체력', f((r.st - 15) * .6 + (p.z ? p.z[2] - .5 : 0), 4)]] : [['콘택트', f((r.k + r.h) / 2, 1)], ['파워', f(r.p, 2)], ['선구안', f(r.b, 3)], ['주루', f(r.s, 4)], ['수비', f(r.d * 1.3, 5)]]; }
+const eyeErr = s => s.org ? clamp(7 - Club().z(s, 'sct') * 2.4 - Club().fac(s, 'vid') * .3, 2, 13) : 7;
+// ── 신인 지명 ── 열한 라운드. 작년 순위의 역순으로 돈다. 스카우트팀이 예순 명의 순번을 매겨 온다. 순번대로 크지는 않는다
+const ROUNDS = 11, LOOKS = 6;
+const byId = (s, id) => World.season(s.seed, 'HS', 2027 + s.y).ps[id];
+function list(s, n = 60) { const e = eyeErr(s) / 7, B = World.board(s.seed, 2027 + s.y); return B.map(p => [p.id, p.v + p.pt * Math.max(0, 1.1 - e) * .7 + fog(s, p.id, 9, .55 * e)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(a => a[0]); }
+function rookie(s, id) { const p = byId(s, id), P = pit(p); return {id, n: p.n, age: 19, pos: P ? '투수' : p.pos === '지명타자' ? '1루수' : p.pos, sch: World.name('HS', p.t), grid: grid(p), tools: [...tools(s, p, 'HS'), ['장래', g20(49 + p.pt * 11 + fog(s, id, 7, eyeErr(s) * 1.15))]], rank: s.se.bd.indexOf(id) + 1, p}; }
+function gone(s, n) { const se = s.se, r = R(s, 430 + se.tk.length), B = World.board(s.seed, 2027 + s.y); for (let i = 0; i < n; i++) { const a = B.filter(p => !se.tk.includes(p.id)); if (a.length) se.tk.push(a[Math.min(a.length - 1, r() < .55 ? 0 : 1 + (r() * 4 | 0))].id); } }
+const remain = s => s.se.bd.filter(id => !s.se.tk.includes(id));
 function round(s) {
-  const se = s.se, n = se.rd = (se.rd || 0) + 1, r = R(s, 400 + n), B = World.board(s.seed, 2027 + s.y), tk = se.tk = se.tk || [], left = () => B.filter(p => !tk.includes(p.id)), me = s.last9 || 2, before = n === 1 ? me - 1 : 9;
-  for (let i = 0; i < before; i++) { const a = left(); tk.push(a[r() < .7 ? 0 : 1 + (r() * 2 | 0)].id); }
-  const a = left().slice(0, 9), c = [], same = (p, q) => (pit(p) ? '투수' : p.pos) === (pit(q) ? '투수' : q.pos); for (const p of a) if (c.length < 3 && !c.some(q => same(p, q))) c.push(p); for (const p of a) if (c.length < 3 && !c.includes(p)) c.push(p); if (!c.some(pit)) { const o = a.find(pit); if (o) c[2] = o; }
-  const base = [0, .9, .5, .35][n];
-  se.dr = c.map((p, i) => { const P = pit(p), g = clamp(.5 + (p.pt - base) * .7, 0, 1), k = P ? 'P' : 'H', good = g > .5 ? 2 : 1, t = fresh(s, 'dr' + k + good, L.draft[k]); return {id: 'abc'[i], pid: p.id, n: p.n, k, pos: P ? '투수' : p.pos === '지명타자' ? '1루수' : p.pos, sch: World.name('HS', p.t), age: 19, g, pt: p.pt, gift: p.gift, z: p.z, line: Year().line(p), grid: grid(p), ask: [t[0], t[good]]}; });
-  se.asked = [];
-  return {k: 'draft', rd: n, who: '스카우트 조상구', t: n === 1 ? `“1라운드, 우리가 전체 ${me}순위예요. 시간이 없어서 두 명까지만 더 알아볼게요.”` : `“${n}라운드, 전체 ${(n - 1) * 10 + me}순위. 앞에서 아홉 명이 불려 갔어요. 한 명만 더 알아볼게요.”`, asks: ASKS[n], q: '누구를 뽑을까요?', cand: se.dr.map(x => ({id: x.pid, n: x.n, d: `${x.sch}, ${x.pos}`, grid: x.grid})), o: se.dr.map(x => [x.id, `${x.pos} ${x.n}`, x.sch])};
+  const se = s.se, n = se.rd = (se.rd || 0) + 1, me = s.last9 || 2; if (n === 1) { se.bd = list(s); se.tk = []; se.asked = []; se.picks = []; gone(s, me - 1); } else gone(s, 9);
+  if (remain(s).length < 12) { const more = list(s, 400).filter(id => !se.bd.includes(id) && !se.tk.includes(id)); se.bd.push(...more.slice(0, 15)); }          // 적어 온 아이들이 거의 불려 가면 이름을 더 꺼낸다
+  const a = remain(s), nm = Club().nm(s, 'sct');
+  return {k: 'draft', rd: n, who: '스카우트팀장 ' + nm, t: n === 1 ? `“1라운드, 우리가 전체 ${me}순위예요. ${se.bd.length}명을 추려서 순번을 매겨 왔어요.”` : `“${n}라운드, 전체 ${(n - 1) * 10 + me}순위예요.”`, asks: 0, q: '누구를 뽑을까요?', o: [...a.slice(0, 3).map(id => { const p = byId(s, id); return [id, `${pit(p) ? '투수' : p.pos} ${p.n}`, World.name('HS', p.t)]; }), ['all', '남은 라운드는 팀장에게 맡긴다']]};
+}
+function scout(s, id) { const se = s.se; if (se.asked.length >= LOOKS || se.asked.includes(id)) return; const p = byId(s, id), good = p.pt > [0, .75, .55, .4, .3, .2, .1, .1, 0, 0, 0, 0][se.rd] ? 2 : 1, k = pit(p) ? 'P' : 'H', t = fresh(s, 'dr' + k + good, L.draft[k]); se.asked.push(id); (se.nt = se.nt || {})[id] = [t[0], t[good]]; }
+function take(s, id) {
+  const G = s.G, se = s.se, r = R(s, 410 + se.rd), C = Career(), x = rookie(s, id), p = x.p, o = C.make(s, r, 0, pit(p) ? '선발투수' : x.pos, 19, -1.15 + p.gift * .12, p.pt + Sim.gauss(r) * .25);
+  Object.assign(o, {n: x.n, c: 7, farm: 1, dy: s.y, rd: se.rd, z: p.z, sch: x.sch, hx: [[2027 + s.y, x.sch, Year().line(p)]], sv: 0}); se.tk.push(id); se.picks.push(o.id); if (se.rd <= 3) Year().track(s, o); remember(s, o.id, 'draft', `${x.sch}에서 ${se.rd}라운드로 뽑음`, 1); return x;
 }
 function draft(s, k) {
-  const G = s.G, se = s.se, r = R(s, 410 + se.rd), C = Career(); let mine; se.picks = se.picks || [];
-  se.dr.forEach((x, i) => {
-    const got = x.id === k; if (!got && !(x.g > .6 || se.asked.includes(x.id))) return; const t = got ? 0 : 1 + (r() * 9 | 0), o = C.make(s, r, t, x.k === 'P' ? '선발투수' : x.pos, 19, -1.15 + x.gift * .12, x.pt + Sim.gauss(r) * .2);
-    Object.assign(o, {n: x.n, c: 7, farm: 1, dy: s.y, z: x.z, sch: x.sch, hx: [[2027 + s.y, x.sch, x.line]], sv: 0}); se.tk.push(x.pid); Year().track(s, o);
-    if (got) { mine = o; se.picks.push(o.id); remember(s, o.id, 'draft', `${x.sch}에서 ${se.rd}라운드로 뽑음`, 1); } else remember(s, o.id, 'pass', `지명에서 지나침. ${C.to(G.names[t])} 감`);
-  });
-  se.pick = se.picks[0]; const x = se.dr.find(x => x.id === k), say = `“${G.names[0]}, ${x.sch} ${x.pos} ${x.n}!” ${fresh(s, 'say', L.called).replace(/\{n\|([^|]+)\|([^}]+)\}/g, (_, a, b) => jo(x.n, a, b)).replace(/\{n\}/g, x.n)}`;
-  if (se.rd < 3) se.card = round(s); return say;
+  const se = s.se, C = Career(), all = k === 'all', x = take(s, all ? remain(s)[0] : k), r = R(s, 450 + se.rd);
+  // 들여다봤지만 지나친 아이는 다른 팀 유니폼을 입고 다시 만난다
+  if (!all) for (const id of se.asked.slice()) if (se.rd === ROUNDS - 1 || se.tk.includes(id)) { const p = byId(s, id); if (!se.picks.some(i => s.G.ps[i] && s.G.ps[i].n === p.n) && !(se.ps || []).includes(id) && (se.ps || []).length < 2) { (se.ps = se.ps || []).push(id); const t = 1 + (r() * 9 | 0), o = C.make(s, r, t, pit(p) ? '선발투수' : p.pos === '지명타자' ? '1루수' : p.pos, 19, -1.15 + p.gift * .12, p.pt); Object.assign(o, {n: p.n, c: 7, farm: 1, dy: s.y, z: p.z, sch: World.name('HS', p.t), sv: 0}); Year().track(s, o); remember(s, o.id, 'pass', `지명에서 지나침. ${C.to(s.G.names[t])} 감`); } }
+  if (all) { se.card = null; while (se.rd < ROUNDS) { round(s); take(s, remain(s)[0]); } se.card = null; return `스카우트팀장이 끝까지 자리를 지켰어요. ${jo(x.n, '을', '를')} 포함해서 모두 ${se.picks.length}명을 뽑았어요.`; }
+  if (se.rd < ROUNDS) se.card = round(s);
+  return `“${s.G.names[0]}, ${x.sch} ${x.pos} ${x.n}!” ${fresh(s, 'say', L.called).replace(/\{n\|([^|]+)\|([^}]+)\}/g, (_, a, b) => jo(x.n, a, b)).replace(/\{n\}/g, x.n)}`;
 }
-// ── 외국인 선수 ── 셋까지, 연봉을 더해 400만 달러. 처음 오는 선수는 100만 달러까지. 아시아쿼터는 한 명, 20만 달러까지
-const CAP = 400, SLOT = [['P', '외국인 투수'], ['P', '외국인 투수'], ['H', '외국인 타자'], ['A', '아시아쿼터']];
+// ── 외국인 선수 ── 셋까지, 연봉을 더해 400만 달러. 처음 오는 선수는 100만 달러까지. 아시아쿼터는 한 명, 20만 달러까지. 보고는 빈자리의 5배수
+const CAP = 400, ASK = 5;
 const ours = s => Object.values(s.G.ps).filter(p => p.t === 0 && (p.fx || p.aq));
 const perf = (p, x = p.lx || p.x) => pit(p) ? (x.O > 120 ? (4.5 - Sim.era(x)) * 32 : -20) : x.PA > 150 ? (Sim.ops(x) - .79) * 330 : -20;
 function imports(s) {
-  const r = R(s, 500), a = ours(s), P = a.filter(p => p.fx && pit(p)), B = a.filter(p => p.fx && !pit(p)), A = a.filter(p => p.aq); s.im = {i: 0, left: CAP, asked: [], got: [], slots: []};
-  SLOT.forEach(([k]) => { const p = (k === 'P' ? P : k === 'H' ? B : A).shift(), o = {k}; if (p) { const v = perf(p); o.cur = p.id; o.pay = k === 'A' ? 20 : clamp(r5((p.pay || 80) + v), 50, 220); if (k !== 'A' && v > 38 && r() < .4) { o.lost = p.n; o.cur = null; p.t = -1; p.why = '미국으로 돌아감'; if (!s.mem.some(m => m.id === p.id)) delete s.G.ps[p.id]; } } s.im.slots.push(o); });
-  [...P, ...B, ...A].forEach(p => { p.t = -1; p.why = '귀국'; }); s.step = 'imports'; if (!s.im.slots[0].cur) cands(s);
+  const r = R(s, 500), im = s.im = {ph: 'keep', left: CAP, keep: [], list: [], asked: [], nt: {}, lost: [], got: []}; s.step = 'imports';
+  ours(s).forEach(p => { const v = perf(p); if (p.fx && v > 38 && r() < .4) { im.lost.push(p.n); p.t = -1; p.why = '미국으로 돌아감'; if (!s.mem.some(m => m.id === p.id)) delete s.G.ps[p.id]; return; } im.keep.push({id: p.id, aq: p.aq ? 1 : 0, pay: p.aq ? 20 : clamp(r5((p.pay || 80) + v), 50, 220), on: 1}); });
+  let sum = 0; im.keep.filter(k => !k.aq).sort((a, b) => Sim.lvl(s.G.ps[b.id]) - Sim.lvl(s.G.ps[a.id])).forEach((k, i) => { if (i > 2 || sum + k.pay > CAP) k.on = 0; else sum += k.pay; }); im.keep.filter(k => k.aq).slice(1).forEach(k => k.on = 0);
+  if (!im.keep.length) phase(s);
 }
-const pool = (s, k) => { const y = lastY(s), G = lg => Object.values(World.season(s.seed, lg, y, xs(s)).ps); if (k === 'P') return G('AAA').filter(p => pit(p) && p.pos === '선발투수' && p.x.O > 250 && p.age >= 25 && p.age <= 33 && Sim.lvl(p) > -.1 && Sim.lvl(p) < .85); if (k === 'H') return G('AAA').filter(p => !pit(p) && p.x.PA > 300 && p.age >= 25 && p.age <= 33 && ['1루수', '3루수', '좌익수', '우익수', '중견수', '지명타자'].includes(p.pos) && Sim.lvl(p) > 0 && Sim.lvl(p) < .95); return G('NPB').filter(p => ['일본', '대만'].includes(p.nat) && p.age >= 22 && p.age <= 31 && Sim.lvl(p) < -.1 && Sim.lvl(p) > -.75 && (pit(p) ? p.x.O > 60 : p.x.PA > 60)).concat(G('AAA').filter(p => ['호주', '대만', '일본'].includes(p.nat) && Sim.lvl(p) < .3)); };
-function cands(s) {
-  const im = s.im, o = im.slots[im.i], r = R(s, 510 + im.i), all = pool(s, o.k).filter(p => !im.got.includes(p.id) && !(im.seen || []).includes(p.id)), c = []; while (c.length < 3 && all.length) c.push(all.splice(r() * all.length | 0, 1)[0]); im.seen = (im.seen || []).concat(c.map(p => p.id)); im.asked = [];
-  im.c = c.map((p, i) => { const u = r(), w = u < .52 ? 0 : u < .74 ? 1 : 2, t = fresh(s, 'im' + o.k + w, L.imports[o.k][w]), x = p.x, v = pit(p) ? (4.9 - Sim.era(x)) * 13 : (Sim.ops(x) - .78) * 130; return {id: 'abc'[i], pid: p.id, n: p.n, nat: p.nat, age: p.age, pos: p.pos === '지명타자' ? '1루수' : p.pos, lg: p.lg, club: World.short(p.lg, p.t), w, ask: t, grid: grid(p), line: Year().line(p), pro: World.LG[p.lg].pro, r: p.r, z: p.z, cost: o.k === 'A' ? clamp(r5(13 + r() * 8), 10, 20) : clamp(r5(74 + v + Sim.gauss(r) * 6), 50, 100)}; });
+const room = im => CAP - im.keep.filter(k => k.on && !k.aq).reduce((a, k) => a + k.pay, 0);
+const mine = (s, f) => Object.values(s.G.ps).filter(p => p.t === 0 && p[f]);
+function pool(s, k) { const y = lastY(s), G = lg => Object.values(World.season(s.seed, lg, y, xs(s)).ps); if (k === 'P') return G('AAA').filter(p => pit(p) && p.pos === '선발투수' && p.x.O > 250 && p.age >= 24 && p.age <= 34 && Sim.lvl(p) > -.25 && Sim.lvl(p) < .95); if (k === 'H') return G('AAA').filter(p => !pit(p) && p.x.PA > 300 && p.age >= 24 && p.age <= 34 && ['1루수', '3루수', '좌익수', '우익수', '중견수', '2루수', '지명타자'].includes(p.pos) && Sim.lvl(p) > -.1 && Sim.lvl(p) < 1.05); return G('NPB').filter(p => ['일본', '대만'].includes(p.nat) && p.age >= 21 && p.age <= 32 && Sim.lvl(p) < 0 && Sim.lvl(p) > -.9 && (pit(p) ? p.x.O > 60 : p.x.PA > 60)).concat(G('AAA').filter(p => ['호주', '대만', '일본'].includes(p.nat) && Sim.lvl(p) < .4)); }
+// 팀장의 인맥이 넓으면 더 많은 사람 가운데서 고르고, 눈이 좋으면 잘 고른다
+function find(s, k, n, salt) {
+  const r = R(s, 510 + salt), q = s.org ? Club().z(s, 'sct') : 0, err = eyeErr(s), all = pool(s, k), m = Math.min(all.length, Math.round(n * (2 + clamp(q, -1.4, 2.2) * .6))), c = []; while (c.length < m && all.length) c.push(all.splice(r() * all.length | 0, 1)[0]);
+  return c.map(p => { const u = r(), w = u < .5 ? 0 : u < .72 ? 1 : 2; return {p, w, v: Sim.lvl(p) - [0, .5, .2][w] * (1 - err / 14) + Sim.gauss(r) * err * .055}; }).sort((a, b) => b.v - a.v).slice(0, n).map(({p, w}) => { const x = p.x, v = pit(p) ? (4.9 - Sim.era(x)) * 13 : (Sim.ops(x) - .78) * 130; return {id: p.id, pid: p.id, n: p.n, nat: p.nat, age: p.age, pos: p.pos === '지명타자' ? '1루수' : p.pos, lg: p.lg, club: World.short(p.lg, p.t), w, k, grid: grid(p), tools: tools(s, p, p.lg), line: Year().line(p), pro: World.LG[p.lg].pro, r: p.r, z: p.z, cost: k === 'A' ? clamp(r5(13 + r() * 8), 10, 20) : clamp(r5(74 + v + Sim.gauss(r) * 6), 50, 100)}; });
 }
-function next(s) { const im = s.im; im.i++; im.c = null; im.asked = []; if (im.i < 4) { if (!im.slots[im.i].cur) cands(s); return; } Year().fo = 0; s.im = {left: im.left, done: 1}; }
-// v: stay 재계약, go 보낸다, ask:x 묻는다, a·b·c 계약한다, none 비워 둔다
-function deal(s, v) {
-  const im = s.im, o = im.slots[im.i], G = s.G, p = o.cur && G.ps[o.cur];
-  if (v === 'stay') { if (o.k !== 'A') im.left -= o.pay; p.pay = o.pay; p.c = 1; remember(s, p.id, 'sign', `${o.pay}만 달러에 재계약`, .5); Year().track(s, p); return next(s); }
-  if (v === 'go') { p.t = -1; p.why = '귀국'; remember(s, p.id, 'bye', '재계약하지 않고 보냄', -.5); o.cur = null; return cands(s); }
-  if (v === 'none') return next(s);
-  const c = im.c.find(c => c.id === v), q = plant(s, 0, c, o.k); q.pay = c.cost; q.iw = c.w; q.ny = s.y; if (o.k !== 'A') im.left -= c.cost; im.got.push(c.pid); Year().track(s, q); remember(s, q.id, 'sign', `${c.lg} ${c.club}에서 ${c.cost}만 달러에 데려옴`, .5);
-  if (!(o.k === 'P')) HK.forEach(k => q.r[k] -= [0, .8, .35][c.w]); next(s);
+function phase(s) {
+  const im = s.im; im.asked = []; im.nt = {};
+  if (im.ph === 'keep') { im.keep.forEach(k => { const p = s.G.ps[k.id]; if (k.on) { p.pay = k.pay; p.c = 1; remember(s, p.id, 'sign', `${k.pay}만 달러에 재계약`, .5); Year().track(s, p); } else { p.t = -1; p.why = '귀국'; remember(s, p.id, 'bye', '재계약하지 않고 보냄', -.5); } }); im.left = room(im); const a = mine(s, 'fx'), need = 3 - a.length; im.ph = 'f'; if (need > 0) { const P = a.filter(pit).length, nP = clamp(2 - P, 0, need), nH = need - nP; im.list = [...find(s, 'P', nP * 5 || 0, 0), ...find(s, 'H', nH * 5 || 0, 1)]; im.need = need; return; } }
+  if (im.ph === 'f') { im.ph = 'a'; if (!mine(s, 'aq').length) { im.list = find(s, 'A', 5, 2); im.need = 1; return; } }
+  s.im = {ph: 'done', done: 1};
 }
+// v: tg:선수 재계약을 바꾼다, ask:선수 더 알아본다, buy:선수 계약한다, ok 다음으로
+function deal(s, v, id) {
+  const im = s.im; if (v === 'tg') { const k = im.keep.find(k => k.id === id); if (k.on) k.on = 0; else if (k.aq || k.pay <= room(im)) k.on = 1; return; } if (v === 'ok') return phase(s);
+  const c = im.list.find(c => c.id === id); if (!c) return; if (v === 'ask') { if (im.asked.length < ASK && !im.nt[id]) { im.asked.push(id); im.nt[id] = fresh(s, 'im' + c.k + c.w, L.imports[c.k][c.w]); } return; }
+  if (!free(s, c)) return; const q = plant(s, 0, c, c.k); q.pay = c.cost; q.iw = c.w; q.ny = s.y; if (c.k !== 'A') im.left -= c.cost; im.list = im.list.filter(x => x !== c); im.need--; Year().track(s, q); remember(s, q.id, 'sign', `${c.lg} ${c.club}에서 ${c.cost}만 달러에 데려옴`, .5); if (c.k !== 'P') HK.forEach(k => q.r[k] -= [0, .8, .35][c.w]); if (im.need < 1) phase(s);
+}
+const free = (s, c) => c.k === 'A' || c.cost <= s.im.left;
 function plant(s, t, c, k) { const G = s.G, id = 'w' + (G.nid = (G.nid || 0) + 1), r = {...c.r}; for (const q of HK) r[q] += c.pro; if (pit(c)) r.st = c.pos === '선발투수' ? 16.3 : 3; const o = {id, n: c.n, nat: c.nat, pos: c.pos === '마무리투수' ? '불펜투수' : c.pos, age: c.age, t, c: 1, r, z: c.z, x: Sim.zero(pit(c)), hx: c.line ? [[lastY(s), `${c.lg} ${c.club}`, c.line]] : []}; o[k === 'A' ? 'aq' : 'fx'] = 1; o.pt = Sim.lvl(o); G.ps[id] = o; (s.wo = s.wo || {})[c.pid] = lastY(s) + 1; return o; }
 // 다른 팀도 같은 곳에서 데려온다
 function rivalsHire(s, r) {
@@ -73,6 +89,6 @@ function year(s, N, grow) {
 }
 // 봄: 새로 온 투수 가운데 문제가 있는 사람이 5월에 불려 온다
 function spring(s) { const G = s.G, a = G.teams[0].sp.map(i => G.ps[i]).filter(p => p.fx && p.ny === s.y && p.iw !== undefined), o = a.find(p => p.iw) || (R(s, 640)() < .35 ? a[0] : null); a.filter(p => p !== o && p.iw).forEach(p => HK.forEach(k => p.r[k] -= [0, .7, .45][p.iw])); if (o) { G.ids.fo = o.id; s.se.fw = o.iw; HK.forEach(k => o.r[k] -= 1.1); } else s.se.fw = -1; a.forEach(p => { if (p.iw !== undefined) { p.tw = p.iw; delete p.iw; } }); }
-return {round, draft, imports, cands, deal, rivalsHire, POST, year, spring, where, xs, CAP, SLOT, lastY};
-})(typeof module !== 'undefined' ? require('./rules.js') : {rng, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim, typeof module !== 'undefined' ? require('./world.js') : World, () => typeof module !== 'undefined' ? require('./career.js') : Career, () => typeof module !== 'undefined' ? require('./season.js') : Year, typeof module !== 'undefined' ? require('./lines.js') : LINES);
+return {round, draft, scout, rookie, remain, LOOKS, ROUNDS, ASK, imports, room, deal, free, rivalsHire, POST, year, spring, where, xs, CAP, lastY};
+})(typeof module !== 'undefined' ? require('./rules.js') : {rng, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim, typeof module !== 'undefined' ? require('./world.js') : World, () => typeof module !== 'undefined' ? require('./career.js') : Career, () => typeof module !== 'undefined' ? require('./season.js') : Year, typeof module !== 'undefined' ? require('./lines.js') : LINES, () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club);
 if (typeof module !== 'undefined') module.exports = Abroad;

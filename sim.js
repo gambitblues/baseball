@@ -82,7 +82,7 @@ function game(G, h, a, r, opt = {}) {
           const d0 = before[t] - before[f], d1 = sc[t] - sc[f]; note({t: 'hr', id: o.id, v: p.id, mine: t === us, inn, out, n: men + 1, off: walkoff, turn: d0 <= 0 && d1 > 0, tie: d1 === 0, w: 1 + men * .8 + (d0 <= 0 && d1 >= 0 ? 2 : 0) + (late ? 1.5 : 0) + (walkoff ? 5 : 0)}); continue;
         }
         const spot = r(), gb = r() < .47, near = gb ? g.at[spot < .1 ? '1루수' : spot < .36 ? '2루수' : spot < .7 ? '유격수' : '3루수'] : g.at[spot < .32 ? '좌익수' : spot < .7 ? '중견수' : '우익수'], def = (near.o.r.d - near.pen) * (near.pos === '유격수' || near.pos === '중견수' ? 1.2 : 1);
-        const hp = BASE.hit + .024 * eb - .012 * ep - .03 * cp.def + (W.hit || 0) - .011 * zc - .005 * z[1] - .006 * y[0] + .024 * R.h + (G.ph ? G.ph[h] : 0) + (G.world ? 0 : t ? .004 : -.004) + (gb ? .008 * R.s : 0) - .012 * Q.h - .03 * def;
+        const hp = BASE.hit + .024 * eb - .012 * ep - .03 * cp.def + (W.hit || 0) - .011 * zc - .005 * z[1] - .006 * y[0] + .024 * R.h + (G.ph ? G.ph[h] : 0) + (G.world ? 0 : t ? .007 : -.007) + (gb ? .008 * R.s : 0) - .012 * Q.h - .03 * def;
         const e0 = hp + .03 * def, oa = v => near.o.x.OA += .017 * def + .24 * v;              // OAA: 평균 수비수보다 아웃을 얼마나 더 잡았나
         if (r() < hp) { oa(e0 - 1);
           x.H++; p.x.H++; pl[f].h++; const q2 = r(), two = q2 < .188 + R.p * .035, three = !two && q2 > .982 - R.s * .008, n = three ? 3 : two ? 2 : 1; if (two) x.D++; if (three) x.T++;
@@ -106,11 +106,11 @@ function game(G, h, a, r, opt = {}) {
   // 승패와 세이브
   const wT = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
   [0, 1].forEach(t => { const st = start[t], p = first[t], oo = now[t] === p ? pl[t] : st; if (oo.o >= 18 && oo.r <= 3) p.x.QS++; if (!G.world && now[t] === p && oo.o >= 27 && oo.h === 0) (G.nh = G.nh || []).push([day, t ? h : a, p.id, t ? a : h]); if (t === us || us >= 0) { const g9 = oo.o >= 27 - (inn > 9 ? 0 : 3); if (oo.o >= 18 && oo.r <= 1 || oo.k >= 10) note({t: 'sp', id: p.id, mine: t === us, ip: oo.o, h: oo.h, r: oo.r, k: oo.k, cg: now[t] === p && g9, won: wT === t, w: (oo.o - 15) / 3 + oo.k / 4 - oo.r - oo.h / 4}); } });
-  if (wT >= 0) {
-    T[wT].w++; T[1 - wT].l++; let W = lead.w || first[wT], Lo = lead.l || first[1 - wT]; if (W === first[wT] && start[wT].o < 15 && usedP[wT].length > 1) W = usedP[wT][1]; W.x.W++; Lo.x.L++;
-    const c = now[wT]; if (c !== W && c !== first[wT] && (svOf && svOf.p === c)) { c.x.SV++; note({t: 'sv', id: c.id, mine: wT === us, inn, k: pl[wT].k, n: Math.abs(sc[0] - sc[1]), w: 1 + (Math.abs(sc[0] - sc[1]) === 1 ? 1 : 0) + pl[wT].k * .5}); }
+  let wId = '', lId = '', sId = ''; if (wT >= 0) {
+    T[wT].w++; T[1 - wT].l++; let W = lead.w || first[wT], Lo = lead.l || first[1 - wT]; if (W === first[wT] && start[wT].o < 15 && usedP[wT].length > 1) W = usedP[wT][1]; W.x.W++; Lo.x.L++; wId = W.id; lId = Lo.id;
+    const c = now[wT]; if (c !== W && c !== first[wT] && (svOf && svOf.p === c)) { c.x.SV++; sId = c.id; note({t: 'sv', id: c.id, mine: wT === us, inn, k: pl[wT].k, n: Math.abs(sc[0] - sc[1]), w: 1 + (Math.abs(sc[0] - sc[1]) === 1 ? 1 : 0) + pl[wT].k * .5}); }
   } else { T[0].d++; T[1].d++; }
-  const res = {h, a, sc, line, inn: Math.min(inn, last)}; if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; }
+  const res = {h, a, sc, line, inn: Math.min(inn, last), sp: [first[0].id, first[1].id], W: wId, L: lId, SV: sId}; if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; }
   return res;
 }
 // 하루에 여덟 경기. 일정은 봄에 한 번 짠다(league.js)

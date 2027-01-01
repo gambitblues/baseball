@@ -15,6 +15,8 @@
 | `season.js`, `career.js`, `lines.js` | 한 해의 흐름, 해가 넘어가는 규칙, 글 (`docs/SEASON.md`, `docs/CAREER.md`) |
 | `club.js`, `club_data.js`, `squad.js` | 구단 조직과 선수단 (`docs/CLUB.md`, `docs/SQUAD.md`) |
 | `trade.js`, `abroad.js`, `world.js` | 트레이드, 외국인과 신인, 다른 리그들 (`docs/TRADE.md`, `docs/WORLD.md`) |
+| `days.js`, `daily.js`, `camp.js` | 달력, 하루와 한 주, 캠프와 시범경기 (`docs/TIME.md`, `docs/CAMP.md`) |
+| `rooms.js`, `talk.js`, `media.js`, `fin.js`, `rec.js` | 오피스, 단장실 대화, 언론, 살림, 기록실 (`docs/OFFICE.md`, `docs/MEDIA.md`, `docs/MONEY.md`) |
 | `style.js`, `history.js`, `face.js` | 팀의 색깔, 구단 역사, 얼굴과 옷 (`docs/STYLE.md`, `docs/HISTORY.md`) |
 | `ui.js`, `office.js`, `index.html` | 화면 |
 | `parks/` | 도시마다 다른 구장 그림(빈 구장, 경기 날, 비 오는 날) |

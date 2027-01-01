@@ -20,7 +20,7 @@ function turns(s) { const y = now(s), ord = [...(s.ord || s.G.names)].reverse(),
 const nameOf = (s, k) => { const d = parse(k); return d ? `${d.y === now(s) ? '올해' : d.y === now(s) + 1 ? '내년' : d.y + '년'} ${d.r}라운드 지명권${d.o !== s.G.names[0] ? `(${d.o.split(' ')[0]})` : ''}` : s.G.ps[k].n; };
 const brief = (s, a, n = 2) => { const b = [...a].sort((x, y) => val(s, y) - val(s, x)).map(k => nameOf(s, k)); return b.length > n + 1 ? `${b.slice(0, n).join(', ')} 외 ${b.length - n}` : b.join(', '); };
 // ── 거래가 되나 ──
-const open = s => !s.fd && (!s.se || s.se.m < 0 || s.se.m <= 3 && ['month', 'card', 'told'].includes(s.step));
+const open = s => !s.fd && (!s.se || s.se.m < 0 || s.se.m <= 3 && ['day', 'month', 'card', 'told'].includes(s.step));
 const assets = (s, t) => Object.values(s.G.ps).filter(p => p.t === t && !p.dev && !p.dl && !(p.tr === s.y)).map(p => p.id);
 function judge(s, t, give, take) {
   if (!give.length || !take.length) return {ok: 0, m: '주고받을 것을 골라 주세요.'}; if (give.length > MAX || take.length > MAX) return {ok: 0, m: '한쪽에 열 개까지예요.'};

@@ -39,3 +39,5 @@
 - **열여섯 팀, 두 리그**(docs/LEAGUE.md). 팀 수를 숫자로 적지 말고 `NT`를 쓴다. 순위(`Sim.rank`)는 그 리그 안의 순위이고 3위까지 가을야구다. 일정·구장·라이벌을 고치면 `node tests/league.cjs`.
 - **숨은 능력치**(docs/SOUL.md)는 숫자도 이름도 화면에 쓰지 않는다. 곁에서 본 사람의 말로만 나온다.
 - 구장 그림은 `art/cities.sh`(4코어에서 30분쯤). `parks.json`과 `league.js`의 숫자를 함께 고친다.
+- **시간**(docs/TIME.md): 비시즌은 한 주, 시범경기부터 가을야구는 하루. 시작하는 해는 `data.js`의 `Y0`, 몇 해를 사는지는 `career.js`의 `LIMIT`(시험은 `YEARS=5`). 연도를 숫자로 적지 않는다.
+- 새로 생긴 일은 기사(`media.js`)로도 나가게 한다. 기록은 `rec.js`, 돈은 `fin.js`, 대화는 `talk.js`, 캠프는 `camp.js`.

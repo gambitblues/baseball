@@ -66,11 +66,13 @@ function closeComp(s) {
   for (const x of c.give) { const a = pool5(s, 0, fa).filter(p => !x.in.includes(p.id)).sort((p, q) => Sim.lvl(q) * .6 + q.pt * .6 - Sim.lvl(p) * .6 - p.pt * .6)[0]; if (!a) continue; Year().track(s, a); remember(s, a.id, 'left', `${s.G.ps[x.id].n}의 보상선수로 ${Career().to(names[x.t])} 감`, -1); delete s.ct[a.id]; move(a, x.t); c.log.push([a.n, names[x.t].split(' ')[0], 0]); }
   for (const x of c.take) { const p = s.G.ps[x.v]; if (!p || p.t === 0) continue; const from = names[x.t].split(' ')[0]; move(p, 0); p.c = 2; p.sal = Math.max(MIN, first(s, p)); s.pb = Math.round((s.pb + p.sal) * 10) / 10; Year().track(s, p); remember(s, p.id, 'come', `${s.G.ps[x.id].n}의 보상선수로 ${from}에서 옴`, .3); c.log.push([p.n, from, 1]); } money(s);
 }
+// 보상으로 받을 선수를 아직 안 골랐으면 추천 첫 줄로
+function recommend(s) { comp(s).take.forEach(x => { if (!x.v && x.a[0]) x.v = x.a[0]; }); }
 // 12월이 끝나면 정한 것을 모두 실행한다
 function finish(s) { closeComp(s); if (isYear(s)) closeSecond(s); closeTalks(s); enlist(s); for (let t = 1; t < NT; t++) Career().relist(s, t); }
 function winter(s) { s.spent2 = 0; s.tk = null; if (s.pb !== undefined) s.pb = Math.round(s.pb * 1.02 * 10) / 10; }
 const count = s => { const a = ours(s), f = a.filter(p => p.farm).length; return {all: a.length, one: a.length - f, two: f, army: Object.values(s.G.ps).filter(p => p.t === -3 && p.home === s.G.names[0]).length}; };
-return {worth, MIN, SIZE, FIRSTSIZE, FIRST, CLASS, FEE, level, val, wage, won, bill, total, init, extra, talks, price, settleTalk, closeTalks, money, nation, mil, waiting, sang, order, enlist, discharge, army, free, sign, isYear, guard, hold, second, closeSecond, comp, hold5, take5, keepN, finish, winter, count, kr, ours, sv};
+return {worth, recommend, MIN, SIZE, FIRSTSIZE, FIRST, CLASS, FEE, level, val, wage, won, bill, total, init, extra, talks, price, settleTalk, closeTalks, money, nation, mil, waiting, sang, order, enlist, discharge, army, free, sign, isYear, guard, hold, second, closeSecond, comp, hold5, take5, keepN, finish, winter, count, kr, ours, sv};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim, typeof module !== 'undefined' ? require('./world.js') : World, typeof module !== 'undefined' ? require('./lines.js') : LINES, () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club, () => typeof module !== 'undefined' ? require('./career.js') : Career, () => typeof module !== 'undefined' ? require('./season.js') : Year);
 globalThis.__squad = Squad;
 if (typeof module !== 'undefined') module.exports = Squad;

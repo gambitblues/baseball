@@ -3,18 +3,18 @@
 const Club = (({rng, remember, D}, Sim, World, C, Career, Year) => {
 const CLUBS = D.CLUBS, CITY = CLUBS.map(c => c.split(' ')[0]), H = World.H, g = Sim.gauss, pick = (r, a) => a[r() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (s, k) => rng(H(s.seed, s.y, k, 4242)), pit = p => 'st' in p.r, now = s => Y0 + s.y, HK = ['k', 'b', 'p', 'h'];
 const ST = () => typeof module !== 'undefined' ? require('./style.js') : globalThis.__style;
-const AB = {op: '경기 운영', disc: '기강', pit: '투수 코칭', bat: '타자 코칭', def: '수비 코칭', cat: '배터리 코칭', run: '주루 코칭', tac: '작전 코칭', dev: '육성', eye: '선수 보는 눈', net: '해외 인맥', num: '데이터 분석', sci: '스포츠과학', nego: '섭외', pr: '홍보', adm: '살림'};
+const AB = {op: '경기 운영', disc: '기강', pit: '투수 코칭', bat: '타자 코칭', def: '수비 코칭', cat: '배터리 코칭', run: '주루 코칭', tac: '작전 코칭', phy: '체력과 재활', dev: '육성', eye: '선수 보는 눈', net: '해외 인맥', num: '데이터 분석', sci: '스포츠과학', nego: '섭외', pr: '홍보', adm: '살림'};
 // 자리: [이름, 제일 중요한 능력, 그다음, 어디 소속, 누가 보고하나]
 const ROLE = {
-  mgr: ['감독', 'op', 'disc', 'field', 'ops'], head: ['수석코치', 'disc', 'op', 'field', 'ops'], pit: ['투수코치', 'pit', 'cat', 'field', 'ops'], bat: ['타격코치', 'bat', 'tac', 'field', 'ops'], def: ['수비코치', 'def', 'disc', 'field', 'ops'], cat: ['배터리코치', 'cat', 'def', 'field', 'ops'], run: ['주루코치', 'run', 'tac', 'field', 'ops'], tac: ['작전코치', 'tac', 'run', 'field', 'ops'],
+  mgr: ['감독', 'op', 'disc', 'field', 'ops'], head: ['수석코치', 'disc', 'op', 'field', 'ops'], pit: ['투수코치', 'pit', 'cat', 'field', 'ops'], bat: ['타격코치', 'bat', 'tac', 'field', 'ops'], def: ['수비코치', 'def', 'disc', 'field', 'ops'], cat: ['배터리코치', 'cat', 'def', 'field', 'ops'], run: ['주루코치', 'run', 'tac', 'field', 'ops'], tac: ['작전코치', 'tac', 'run', 'field', 'ops'], trn: ['트레이닝코치', 'phy', 'disc', 'field', 'dev'],
   fmgr: ['2군 감독', 'dev', 'disc', 'farm', 'dev'], fco: ['2군 코치', 'dev', 'pit', 'farm', 'dev'],
   ops: ['운영팀장', 'nego', 'adm', 'front', 'adm'], sct: ['스카우트팀장', 'eye', 'net', 'front', 'ops'], dev: ['육성팀장', 'dev', 'sci', 'front', 'ops'], ana: ['전력분석팀장', 'num', 'sci', 'front', 'ops'], pr: ['홍보팀장', 'pr', 'nego', 'front', 'adm'], adm: ['경영지원팀장', 'adm', 'nego', 'front', 'ops']
 };
-const FIELD = ['op', 'disc', 'pit', 'bat', 'def', 'cat', 'run', 'tac', 'dev'], FRONT = ['dev', 'eye', 'net', 'num', 'sci', 'nego', 'pr', 'adm'], LEADS = ['ops', 'sct', 'dev', 'ana', 'pr', 'adm'], N = 3200;
+const FIELD = ['op', 'disc', 'pit', 'bat', 'def', 'cat', 'run', 'tac', 'phy', 'dev'], FRONT = ['dev', 'eye', 'net', 'num', 'sci', 'nego', 'pr', 'adm'], LEADS = ['ops', 'sct', 'dev', 'ana', 'pr', 'adm'], N = 3200;
 const grade = v => Math.round(clamp(v, 20, 80) / 5) * 5;
 // ── 사람 ──
 const APT = {투수: ['pit', 'cat'], 포수: ['cat', 'op'], 내야수: ['def', 'tac'], 외야수: ['bat', 'run']};
-function talent(r, field, ex) { const ab = {}; for (const k of field ? FIELD : FRONT) ab[k] = 45 + g(r) * 9; if (field) { const a = APT[ex] || ['bat', 'tac']; ab[a[0]] += 6 + r() * 12; ab[a[1]] += r() * 9; if (ex !== '투수') ab.pit -= 9; else { ab.bat -= 9; ab.def -= 4; } if (r() < .22) { ab.op += 9; ab.disc += 7; } } else { const m = pick(r, ['dev', 'eye', 'num', 'nego', 'pr', 'adm']); ab[m] += 9 + r() * 10; ab[{dev: 'sci', eye: 'net', num: 'sci', nego: 'adm', pr: 'nego', adm: 'nego'}[m]] += r() * 10; if (ex) { ab.eye += 5; ab.dev += 4; ab.num -= 5; ab.adm -= 3; } } return ab; }
+function talent(r, field, ex) { const ab = {}; for (const k of field ? FIELD : FRONT) ab[k] = 45 + g(r) * 9; if (field) { const a = APT[ex] || ['bat', 'tac']; ab[a[0]] += 6 + r() * 12; ab[a[1]] += r() * 9; if (ex !== '투수') ab.pit -= 9; else { ab.bat -= 9; ab.def -= 4; } if (r() < .2) ab.phy += 14; if (r() < .22) { ab.op += 9; ab.disc += 7; } } else { const m = pick(r, ['dev', 'eye', 'num', 'nego', 'pr', 'adm']); ab[m] += 9 + r() * 10; ab[{dev: 'sci', eye: 'net', num: 'sci', nego: 'adm', pr: 'nego', adm: 'nego'}[m]] += r() * 10; if (ex) { ab.eye += 5; ab.dev += 4; ab.num -= 5; ab.adm -= 3; } } return ab; }
 function human(seed, i, y) {
   const r0 = rng(H(seed, 31, i)); let b = Y0 - 70 + (r0() * 34 | 0), gen = 0; while (y - b > 66) { b += 31 + (r0() * 5 | 0); gen++; }
   const r = rng(H(seed, 32, i, gen)), field = r() < .55, ex = r() < (field ? .95 : .3) ? pick(r, ['투수', '투수', '포수', '내야수', '내야수', '외야수', '외야수']) : null, age = y - b, yrs = ex ? 2 + (r() * 15 | 0) : 0, fem = !ex && !field && r() < .42, n0 = Sim.kname(r, b), n = fem ? n0.slice(0, -2) + pick(r, b < 1970 ? C.fem[0] : b < 1983 ? C.fem[1] : C.fem[2]) : n0, lab = field ? 'field' : 'front';
@@ -45,7 +45,7 @@ function crew(s, t) { // 경기에 들어가는 몫
 const apply = s => s.org && s.G.teams.forEach((T, t) => T.co = ST().play(s, t, {...crew(s, t)}));
 // 2군에서 크는 속도
 const growth = (s, P) => s.org ? clamp(1 + z(s, 'dev') * .1 + z(s, 'fmgr') * .08 + z(s, 'fco') * .05 + z(s, P ? 'pit' : 'bat') * .03 + fac(s, 'farm') * .04 + (s.G && s.G.teams[0].mood || 0) * 1.2 + fac(s, 'gym') * .025 + (P ? fac(s, 'bio') * .035 : fac(s, 'pm') * .02), .6, 1.7) * ST().weigh(s.G.names[0]).grow : 1;
-const slow = s => s.org ? clamp(1 - fac(s, 'med') * .05 - z(s, 'dev') * .03, .65, 1.1) * ST().weigh(s.G.names[0]).old : 1;   // 나이 든 선수가 나빠지는 속도
+const slow = s => s.org ? clamp(1 - fac(s, 'med') * .05 - z(s, 'dev') * .03 - z(s, 'trn') * .04, .6, 1.12) * ST().weigh(s.G.names[0]).old : 1;   // 나이 든 선수가 나빠지는 속도
 // ── 돈 ── 선수 연봉과 따로 쓰는 한 해 운영비(억)
 const pay = (s, p, k) => { const m = main(p, k), d = 1 - clamp(z(s, 'adm'), -1.5, 2) * .03, v = k === 'mgr' ? 3 + Math.max(0, m - 42) * .11 : 1 + Math.max(0, m - 42) * .03; return Math.round(v * d * 10) / 10; };
 const won = v => { const n = Math.round(v * 10), a = n / 10 | 0, b = n % 10; return (a ? a + '억' : '') + (b ? (a ? ' ' : '') + b + '천만' : '') + ' 원'.replace(' 원', '') || '0원'; };
@@ -69,7 +69,7 @@ function report(s, k) {
 }
 const cost = (s, id, k) => pay(s, who(s, id), k);
 function hire(s, k, id, y = 2) { const p = who(s, id), a = pay(s, p, k); if (a > left(s) + 1e-9) return false; if (k === 'mgr' && s.G && globalThis.__media) globalThis.__media.mgr(s, p); s.org[k] = {id, b: p.b, y: k === 'mgr' ? 3 : y, a, in: now(s)}; if (s.rp) delete s.rp[k]; if (p.pid) { remember(s, p.pid, 'staff', `우리 팀 ${ROLE[k][0]}가 됨`.replace('감독가', '감독이').replace('팀장가', '팀장이'), 2); if (s.G && s.G.ps[p.pid]) s.G.ps[p.pid].job = `우리 팀 ${ROLE[k][0]}`; } return true; }
-function fire(s, k) { const o = s.org[k]; if (!o) return; if (o.y > 1) s.sp = (s.sp || 0) + Math.round(o.a * 5) / 10; s.org[k] = null; if (s.rp) delete s.rp[k]; }
+function fire(s, k) { const o = s.org[k]; if (!o) return; if (o.y > 1) s.sp = Math.round(((s.sp || 0) + Math.max(0, Math.min(o.a / 2, left(s) + o.a))) * 10) / 10; s.org[k] = null; if (s.rp) delete s.rp[k]; }
 function renew(s, k) { const o = s.org[k], a = Math.round(pay(s, who(s, o.id), k) * 10.5) / 10; if (a - o.a > left(s) + 1e-9) return false; o.a = a; o.y = k === 'mgr' ? 3 : 2; return true; }
 const due = s => Object.keys(ROLE).filter(k => !s.org[k] || s.org[k].y <= 0);
 // 비어 있는 자리는 보고서 첫 줄로 채운다. 돈이 모자라면 제일 싼 사람

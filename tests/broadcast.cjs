@@ -19,6 +19,8 @@ for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
       assert.equal(m.field, m.cuts[0][0]);
       assert.equal(m.bat, m.cuts[1][0]);
       assert.equal(m.dome, !!home);
+      assert.equal(m.type, t);
+      assert.equal(m.visitor, home ? 'S' : 'T');
       assert.equal(m.host, home ? 'T' : 'S');   // 전광판은 홈 팀 것
       assert.ok(fs.existsSync(__dirname + '/../' + m.stadium));
       assert.notEqual(m.cuts[1][0], m.cuts[0][0]);
@@ -65,3 +67,15 @@ for (const [i, name] of names.entries()) {
 }
 assert.equal(surfaces.size, 16);
 console.log('16 distinct home surfaces passed');
+
+// One compact mark for the score strip and one full crest for club pages.
+for (const prefix of ['club','mark']) {
+  const marks = names.map(n => fs.readFileSync(__dirname + '/../photos/' + prefix + '-' + Face.letter(n) + '.svg', 'utf8'));
+  assert.equal(new Set(marks).size, 16);
+  assert.ok(marks.every(mark => mark.includes('viewBox=')));
+}
+for (const scene of ['agent','signing','draft','rookie','champion','podium','locker','live']) {
+  const image = fs.readFileSync(__dirname + '/../photos/rooms/' + scene + '.webp');
+  assert.equal(image.toString('ascii',8,12),'WEBP');
+}
+console.log('32 team marks and 8 scene assets passed');

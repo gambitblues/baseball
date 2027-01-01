@@ -418,3 +418,70 @@ h1 img{width:100%;display:block}
 #tv[data-shot=plate] #camera img.sign{display:block;--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 563'%3E%3Crect x='402' y='210' width='194' height='90'/%3E%3C/svg%3E");-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
 /* 박스스코어의 선수 기록 */
 .stat th,.stat td{padding:8px 0;text-align:center}.stat th:first-child{text-align:left;padding-right:8px}.stat tbody th{white-space:normal}.stat th small{display:block;margin-left:0;color:var(--muted);line-height:1.2}.stat thead th{white-space:nowrap}.stat tbody tr:last-child b{font-weight:700}
+
+/* Season cards and ceremonies */
+[data-art=agent] #art{background-image:url(photos/rooms/agent.webp);background-position:center 47%}
+[data-art=agent] #spots{display:none}
+[data-art=draft] #art{background-image:url(photos/rooms/draft.webp)}
+[data-art=rookie] #art{background-image:url(photos/rooms/rookie.webp)}
+[data-art=champion] #art,.ceremony.champion{background-image:url(photos/rooms/champion.webp);background-position:center 44%}
+[data-art=locker] #art{background-image:url(photos/rooms/locker.webp)}
+.ceremony{display:flex;align-items:end;position:relative;overflow:hidden;aspect-ratio:2/1;margin:8px 0 16px;border-radius:16px;background:center/cover}
+.ceremony.signing{background-image:url(photos/rooms/signing.webp)}
+.ceremony.podium{background-image:url(photos/rooms/podium.webp);background-position:center 38%}
+.ceremony strong,.debut{background:#0b3266;color:#fff;border-left:8px solid #ffcf58;padding:8px 16px;border-radius:0 16px 0 0}
+.debut{margin-bottom:16px;font-weight:900;font-size:var(--t3)}
+.trading,.playerFold[open],.parkPlan{border-radius:16px;overflow:hidden;margin:8px 0 16px;box-shadow:0 3px 0 #0b3b6a26;border:1px solid #8cb5dc}
+.trading .who,.playerFold[open] .pc,.parkPlan{display:flex;align-items:center;padding:16px;gap:8px;background:linear-gradient(120deg,#071f50 15%,#1068b5 76%,#0b559c 76%);color:white;border-bottom:4px solid #ffd259}
+.trading .who b,.trading .who .dim,.playerFold[open] .pc small,.playerFold[open] .pc b{color:white}
+.trading .who strong{margin-left:auto;color:#ffe28a;font-size:var(--t4);font-style:italic}
+.trading .who svg,.playerFold[open] .pc svg{width:clamp(64px,20vw,104px);height:auto;background:#d2edff;border-radius:50%;border:3px solid white}
+.trading .bars{margin:8px 16px 16px}
+.trading .bars div{grid-template-columns:minmax(5rem,36%) 1fr}
+.trading .bars i{height:12px;background:linear-gradient(90deg,#0a56b6,#12b4c6) left/calc(var(--v)*100%) 100% no-repeat #dce9f4}
+.seasonLine{display:grid;grid-template-columns:repeat(3,1fr);padding:8px;gap:8px;background:#e4f2ff;color:#103b6b;text-align:center;font-variant-numeric:tabular-nums;font-size:var(--t1)}
+.seasonLine strong{grid-column:1/-1}
+.seasonLine span{background:white;border-radius:8px;padding:8px 0}
+.seasonLine b,.parkPlan b{display:block;font-size:var(--t3)}
+.playerFold summary{cursor:pointer;list-style:none}
+.playerFold .pc:after{content:"＋";margin-left:auto}
+.playerFold[open] .pc:after{content:"−"}
+.parkPlan{padding:8px;justify-content:space-evenly;font-size:var(--t1);font-variant-numeric:tabular-nums}
+.parkPlan svg{width:48%;max-width:192px}
+.parkPlan b{color:#ffdb79;margin:8px 0;font-size:var(--t2)}
+#card .pk{aspect-ratio:1/1;object-position:center 65%}
+#card .scroll{border:1px solid #a3c3df;border-radius:12px;margin-bottom:16px}
+#card .scroll thead th{background:#123d70;color:#fff;font-weight:700}
+#card .scroll tbody tr:nth-child(even):not(.me) :is(td,th){background:#edf6ff;color:#102f54}
+#card .scroll .me th{box-shadow:inset 4px 0 #ed9b12}
+#card dl.aw>div{padding:8px;border-bottom:1px solid var(--line)}
+#card dl.aw>div:first-child{background:#fff2cd;color:#583900;border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+ .debut,.ceremony strong,.trading .who{animation:announce .45s ease-out both}
+ .champion:after,.podium:after{content:"";position:absolute;inset:-100% 0 100%;background:radial-gradient(ellipse 4px 2px,#ffce44 90%,transparent) 0 0/51px 63px,radial-gradient(ellipse 2px 5px,white 90%,transparent) 0 0/73px 81px;animation:medals 2.4s ease-in both}
+ @keyframes announce{from{transform:translateX(-24px);opacity:0}}
+ @keyframes medals{to{transform:translate(12px,200%)}}
+}
+#motion{position:absolute;inset:40px 0 0;width:100%;height:calc(100% - 40px);object-fit:contain;background:#092755}
+#tv:has(#motion) #clip{visibility:hidden}
+#park.tv #again{z-index:2}
+
+/* Club identities */
+.row>summary img.crest,h2 img.crest,.trading .who img.crest,.ceremony img.crest{width:56px;height:56px;object-fit:contain;vertical-align:middle}
+h2 img.crest{margin-right:8px}
+.trading .who strong{text-align:center}
+.trading .who img.crest{display:block}
+.ceremony img.crest{position:absolute;top:8px;right:8px}
+#score span img{width:32px;height:32px;vertical-align:middle;margin-right:8px}
+@media(max-width:540px){
+ #score span img{width:24px;height:24px;margin-right:0}
+ #park.tv #score:not([hidden]){column-gap:4px}
+ .trading .who img.crest{width:48px;height:48px}
+}
+@media(max-width:359px){
+ #park.tv #score:not([hidden]){height:auto;min-height:48px;flex-wrap:wrap}
+ #park.tv #score span:first-child{width:100%;text-align:center}
+ #motion{inset:48px 0 0;height:calc(100% - 48px)}
+}
+#card .go.slot{border-left:8px solid #1265bc;background:linear-gradient(105deg,#fafdff,#e0efff);color:#0b3362}
+#card .go.slot:disabled{border-left-color:#adbed3}

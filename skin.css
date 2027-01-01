@@ -297,3 +297,116 @@ h1 img{width:100%;display:block}
 @media(min-width:600px) and (max-width:859px){
   #park:not(.tv) #field:has(.spot),#park.tall:not(.tv) #field:has(.spot){transform:translateY(calc(396px - 72.5%))}
 }
+
+/* 중계 카메라 */
+#camera{position:absolute;inset:40px 0 0;display:grid;place-items:center;background:#10274e;overflow:hidden}
+#camera img{position:absolute;width:100%;height:100%;object-fit:cover;display:none}
+#camera b{display:none;position:absolute;bottom:8px;left:8px;padding:8px 16px;font-size:var(--t2);max-width:calc(100% - 128px);background:#063578;color:white;border:2px solid #a8ebff;border-radius:10px;box-shadow:0 3px #051738}
+#tv[data-shot=park] #camera :is(img:first-child,b:first-of-type),#tv[data-shot=plate] #camera :is(img:nth-child(2),img:nth-child(3),b:last-child){display:block}
+#tv[data-shot=park] #camera img{object-position:50% 52%}
+#tv:is([data-shot=park],[data-shot=plate]) #clip{visibility:hidden}
+#tv[data-shot=duel] #clip .call,#tv[data-shot=duel] #clip img:nth-child(3){display:none}
+#park.tv #tv[data-shot=duel] div#clip{grid-template:1fr/1fr 1fr}
+#tv[data-shot=duel] #clip img{object-position:center}
+#tv[data-shot=duel] #clip:after{content:"VS";position:absolute;top:49%;left:50%;transform:translate(-50%,-50%) skew(-12deg);background:#102557;color:#ffdf61;border:3px solid white;border-radius:50%;padding:8px;font-size:var(--t4);font-weight:900}
+@container (aspect-ratio < 6/5){
+ #park.tv #tv[data-shot=duel] div#clip{grid-template:1fr 1fr/1fr}
+ #tv[data-shot=plate] #camera img{object-fit:contain}
+ #tv[data-shot=plate] #camera{background:repeating-linear-gradient(-45deg,#102955 0 8px,#123161 8px 16px)}
+}
+
+/* 야구 중계 테마 */
+:root{
+ --paper:#f3f9ff;--ink:#092c59;--night:#072961;--red:#b51932;--edge:#78a3cc;--muted:#405776;
+ --color-accent:#ffd964;--color-primary:#094c9d;--line:#b5d3eb;--source:#074682;--r:12px;
+ --serif:"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif
+}
+#desk,[data-page=title] #desk{
+ background:linear-gradient(140deg,#ffffffa1,transparent 40%),repeating-linear-gradient(125deg,#1e76b308 0 2px,transparent 2px 10px),var(--paper);
+ border-color:#ffc836
+}
+#bar,#park.tv #score:not([hidden]),.night{
+ background:linear-gradient(180deg,#185dba,#0c418c 48%,#0a3474 49%,#06285c);
+ background-color:#0b3774;color:white;box-shadow:inset 0 1px 0 #6ed1ff
+}
+#bar{border-bottom:3px solid #ffce3f}
+#bar button,#park.tv #again{background:#05316b;color:white;border:2px solid #b8eeff;border-radius:24px;box-shadow:0 2px 0 #001e49}
+#card .ph{background:radial-gradient(ellipse at 45% 32%,white,#d5f4ff 47%,#80c5eb);border:2px solid #3276ae;border-radius:18%;box-shadow:0 2px #164d85}
+#card .who{align-items:center}
+.go:not(:disabled),.ob,.dc,.tabs{
+ border:2px solid #7faacd;background:linear-gradient(white 30%,#e3f3ff);background-color:white;color:var(--ink);
+ font-weight:800;box-shadow:inset 0 -2px #c7e1f5,0 2px #537aa8
+}
+.go.main:not(:disabled),[data-page=title] .main:not(:disabled){
+ background:linear-gradient(#ff6f46,#cf2733 44%,#b20f24 48%,#d92226);
+ background-color:#b21726;color:white;border:2px solid #ffcf51;box-shadow:0 3px #8f1729,0 5px 0 #173c6240;
+ text-shadow:0 2px 1px #701825;font-weight:900
+}
+.go.quiet:not(:disabled){background:#e3f3ff}
+.go.main:active:not(:disabled),.go:active:not(:disabled){box-shadow:inset 0 3px #061c4b33}
+[data-page=title] #card{text-align:center}
+.issue{color:var(--source);justify-content:center;gap:8px;margin-bottom:16px}
+.issue:after{display:none}
+.ticket{background:#e0f3ff;border:1px solid #90c7ed;border-radius:24px;justify-content:space-around;gap:8px;padding:8px}
+.opening{line-height:1.52;margin:16px 0}
+[data-page=title] .main{border-radius:32px}
+[data-page=title] h1{max-width:414px;margin:0 auto}
+[data-art=cover] #art{background-position:50% 48%}
+[data-season=winter] #view,[data-season=autumn] #view{filter:none}
+.spot span{border:1px solid #1764a4;border-radius:16px;background:white}
+.spot.on span{background:var(--red);border-color:#ffcd3b}
+.spot i svg{background:#e5faff;border-color:#1a4f91}
+.tabs button[aria-pressed=true],.tabs button[aria-selected=true]{background:#134c97;color:white}
+.st{border:2px solid #90b9d9;background:#c4def3}
+.st dt{color:var(--source)}
+.st dd{color:var(--ink)}
+.row>summary{border-radius:8px;color:var(--ink)}
+.row[open]>summary{color:#104f95}
+.paper,.journal,.truth{border-color:#93b4d5}
+#warning,.said li,.note{background:#fff3cc;border-radius:8px;border-left-color:#f5b321}
+.box thead th{background:#0b4089}
+#clip .call b:last-child{border:2px solid #fff;box-shadow:0 3px #032859;border-radius:0 12px 12px 12px;background:#ffdb58}
+#clip.tense .call b:last-child{background:#b91e29;color:white;border-color:#ffdb58}
+#clip .call b:first-child{background:#072e65;border-radius:8px 8px 0 0}
+#park.tv div#clip{background:#092552}
+#park.tv #score span:nth-child(3){color:#ffe576}
+#score.close span:first-child{border-radius:16px}
+@media(max-width:859px){
+ [data-page=title] #park.tall{height:min(87vw,43svh,460px)}
+ [data-page=title] #desk{padding-top:8px}
+ .issue{margin-bottom:8px}
+ [data-page=title] h1{max-width:min(84%,348px)}
+}
+/* 화면 비율에 맞춰 선수와 타석을 함께 보여 준다. */
+@media(max-width:859px) and (orientation:portrait){
+ #park.tv:has(#camera){height:min(calc(56.3vw + 104px),64svh)}
+}
+#tv[data-shot=plate] #camera{background:linear-gradient(120deg,#063879,#082556)}
+#tv[data-shot=plate] #camera img{height:calc(100% - 60px);top:0;object-fit:contain}
+@container (aspect-ratio < 6/5){
+ #park.tv #tv[data-shot=plate] div#clip{visibility:visible;background:none;grid-template:1fr/1fr 1fr;height:calc(100% - 56.3cqw - 64px);pointer-events:none}
+ #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip img:nth-child(3){display:none}
+ #tv[data-shot=plate] #camera img{height:56.3cqw;bottom:60px;top:auto}
+}
+@container (aspect-ratio > 2/1){
+ #tv[data-shot=plate] #camera img{height:100%}
+ #tv[data-shot=result] #clip img:nth-child(3){object-fit:contain}
+}
+@container (width < 19rem){
+ #park.tv #tv[data-shot=plate] div#clip{visibility:hidden}
+ #tv[data-shot=plate] #camera img{height:calc(100% - 128px);top:40px}
+ #camera b{font-size:var(--t1);padding:8px;max-width:calc(100% - 160px)}
+}
+#tv[data-shot=plate] #clip img{object-position:50% 50%}
+#tv[data-shot=plate] #camera b{bottom:8px}
+#tv[data-shot=plate] #again{bottom:8px}
+#tv[data-shot=result] #clip img:first-child{object-position:50% 44%}
+@container (aspect-ratio > 5/2){
+ #park.tv #tv[data-shot=plate] div#clip{
+   visibility:visible;background:none;pointer-events:none;
+   grid-template:1fr/1fr calc(177.62cqh - 71px) 1fr
+ }
+ #tv[data-shot=plate] #clip img:nth-child(2){grid-column:3}
+ #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip img:nth-child(3){display:none}
+ #tv[data-shot=plate] #camera b{z-index:1}
+}

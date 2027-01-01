@@ -11,7 +11,7 @@
 | `rules.js` | 화면과 상관없는 규칙. 씨앗이 같으면 같은 겨울 |
 | `ui.js`, `index.html` | 화면 |
 | `docs/PLAN.md` | 기획안 |
-| `docs/DESIGN.md` | 디자인 기조 v2.0 (기획자 원본) |
+| `docs/DESIGN.md` | 디자인 기조 (기획자 작성, 6장은 화면의 말) |
 
 ## 시험
 ```

@@ -50,7 +50,7 @@ const Panels = (() => {
       (x.G ? stats.map(([name,v]) => '<span>' + name + '<b>' + v + '</b></span>').join('') : '');
     return box;
   }
-  function wardrobe(letter, who, no) {
+  function wardrobe(letter, who, no, playerName) {
     const rack=document.createElement('div');
     rack.className='wardrobe';
     rack.setAttribute('role','group');
@@ -64,6 +64,15 @@ const Panels = (() => {
       image.src='photos/wear/'+letter+'-'+style+'.webp';
       const jersey=document.createElement('span');
       jersey.append(image);
+      if(who){
+        const k=ART.kit(letter,style);
+        const name=document.createElement('em');
+        name.textContent=playerName;
+        name.style.color=k.ink;
+        jersey.style.setProperty('--fabric',k.body);
+        jersey.append(name);
+        image.dataset.kit=letter+'-'+style;
+      }
       if(no!=null){
         const number=document.createElement('b');
         number.style.color=ART.kit(letter,style).ink;
@@ -80,10 +89,24 @@ const Panels = (() => {
             shirt.removeAttribute('data-file');
             shirt.setAttribute('href','photos/wear/'+letter+'-'+suffix+'uni.webp');
           }
-          for(const button of rack.children) button.setAttribute('aria-pressed',String(button===item));
+          for(const button of rack.querySelectorAll('button[aria-pressed]')) button.setAttribute('aria-pressed',String(button===item));
         });
       }
       rack.append(item);
+    }
+    if(who){
+      const flip=document.createElement('button');
+      flip.type='button';
+      flip.className='kitSide';
+      flip.textContent='등판 보기';
+      flip.addEventListener('click',()=>{
+        const back=rack.classList.toggle('kitBack');
+        flip.textContent=back?'앞면 보기':'등판 보기';
+        for(const img of rack.querySelectorAll('img[data-kit]')){
+          img.src='photos/wear/'+img.dataset.kit+(back?'-back':'')+'.webp';
+        }
+      });
+      rack.append(flip);
     }
     return rack;
   }
@@ -104,7 +127,7 @@ const Panels = (() => {
           number.prepend(crest(letter));
           const display = () => {
             if (!row.open) return;
-            who.after(wardrobe(letter,who,p.no));
+            who.after(wardrobe(letter,who,p.no,p.n));
             row.removeEventListener('toggle',display);
           };
           row.addEventListener('toggle',display);

@@ -87,14 +87,14 @@ for (const n of names) {
   for (const style of ['home','road','alt']) {
     const kit = ART.kit(letter,style);
     assert.notEqual(kit.body,kit.ink);
-    for (const suffix of [style, style==='home' ? 'uni' : style+'-uni']) {
+    for (const suffix of [style, style+'-back', style==='home' ? 'uni' : style+'-uni']) {
       const data = fs.readFileSync(__dirname + '/../photos/wear/' + letter + '-' + suffix + '.webp');
       assert.equal(data.toString('ascii',8,12),'WEBP');
       wardrobe.add(data.toString('base64'));
     }
   }
 }
-assert.equal(wardrobe.size,96);
+assert.equal(wardrobe.size,144);
 for (const mine of [false,true]) {
   for (const [day,op,expected] of [[4,1,'home'],[5,1,'alt'],[5,8,'home']]) {
     const play={t:'hr',home:1,mine,op,fin:[3,1],v:'pitcher'};
@@ -105,4 +105,14 @@ for (const mine of [false,true]) {
     assert.equal(m.pitcherNo,21);
   }
 }
-console.log('48 jerseys, portrait variants and kit rotation passed');
+console.log('48 jerseys, backs, portrait variants and kit rotation passed');
+s.G.ps.pitcher.n='강유진';
+s.G.ps.hitter={n:'이하늘',pos:'외야수',no:54};
+for(const type of ['hr','k','dp','go','sb']){
+  const play={t:type,pos:type==='dp'?'2루수':'유격수',home:1,mine:true,op:1,fin:[4,3],id:type==='k'?'pitcher':'hitter',
+    v:type==='hr'?'pitcher':'hitter',p:'pitcher'};
+  s.se.today={d:3,clip:Year.CLIP(play),play};
+  const m=match(s);
+  assert.equal(m.batterNo,type==='sb'?undefined:54);
+  assert.equal(m.pitcherName,['go','sb'].includes(type)?undefined:'강유진');
+}

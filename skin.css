@@ -500,3 +500,19 @@ h2 img.crest{margin-right:8px}
 #clip .still{position:relative;overflow:hidden}
 #clip .still>*{position:absolute;inset:0;width:100%;height:100%;object-fit:inherit;object-position:inherit}
 #tv[data-shot=plate] #camera canvas.fabric{display:block;pointer-events:none}
+
+/* Replay lower third. Leave the last 120px for the skip control. */
+#matchup{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 128px);border:2px solid #b3efff;border-radius:12px;background:linear-gradient(#1688c8,#0b467c 48%,#08325f 50%,#105792);color:white;box-shadow:0 3px 0 #04244599;font-size:var(--t1);font-weight:700;line-height:1.25;padding:8px 16px;pointer-events:none}
+#matchup span:first-child{font-size:var(--t2);font-weight:900}
+#matchup span:nth-child(2){color:#ffe58e}
+#matchup span:last-child{border-left:1px solid #80c8ec;padding-left:8px}
+@container (max-width:440px){
+ #matchup{padding:8px;gap:0 8px}
+ #matchup span:last-child{flex-basis:100%;padding:0;border:0}
+}
+.wardrobe .kitSide{grid-column:1/-1;padding:8px;border:1px solid #6998c3;background:#113659;color:#e2f3ff}
+.wardrobe .kitSide:hover{background:#1b5185}
+.wardrobe span em{display:none}
+.wardrobe.kitBack span em,.wardrobe.kitBack span b{position:absolute;left:50%;transform:translate(-50%,-50%);display:block;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:1.5cqw var(--fabric)}
+.wardrobe.kitBack span em{top:32%;max-width:53%;overflow:hidden;text-overflow:ellipsis;font:900 9cqw/1.2 sans-serif;letter-spacing:.04em}
+.wardrobe.kitBack span b{top:54%;font:900 32cqw/1 sans-serif}

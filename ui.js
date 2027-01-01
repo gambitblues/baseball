@@ -42,7 +42,7 @@ function tv(c) {
 const roll = () => { const p = $('clip').play(); if (p) p.then(() => { $('again').hidden = true; }, () => { $('again').hidden = false; }); };
 function bar() {
   const when = !s || ['final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '' : s.step === 'offers' ? `${Y0 - 1}년 11월` : `${Days.year(s)}년 ${Days.label(s)}`;
-  $('bar').innerHTML = Lg.show(s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">${Days.label(s)}</span><span class="rt"><b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '스무 번째 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`);
+  $('bar').innerHTML = Lg.show(s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">${Days.label(s)}</span><span class="rt"><b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '백 번의 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`);
   // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비. 지붕이 있으면 비가 와도 그대로다. 가을야구는 그 경기가 열리는 곳
   const night = !!s && ['month', 'day', 'fall'].includes(s.step), q = s && s.step === 'fall' && s.ps.now, home = q ? s.G.names[q.hi] : team() || '잠실', P = Lg.of(home), wet = night && (s.step === 'month' && s.se.m === 3) && !P.dome, day = !s || night || ['offers', 'end', 'fired', 'off', 'final', 'heir', 'cent'].includes(s.step) || s.se ? 'game' : 'clear', src = `parks/${P.look}-${wet ? 'rain' : day}.webp`;
   if ($('view').getAttribute('src') !== src) $('view').src = src; $('park').setAttribute('aria-label', P.park);
@@ -61,7 +61,7 @@ const pickOf = a => a[(s.seed + s.y * 7) % a.length], clampRank = v => Math.max(
 const HANG = ['편의점에 갔어요. 야구 얘기는 안 하고 라면만 먹었어요.', '목욕탕에 갔어요. 등을 밀어 주는데 너무 세서 눈물이 났어요.', '탁구를 쳤어요. 일부러 져 주는 것 같아서 더 기분이 나빴어요.', '관중이 다 빠질 때까지 더그아웃에 앉아 있었어요. 해바라기씨를 한 봉지 다 먹었고요.', '국밥을 먹었어요. 계산은 서로 하겠다고 하다가 사장님이 정해 주셨어요.'];
 const VISIT = () => { const v = s.f.visit; return v === 's' ? '빈 관중석에 앉아 있었어요. 청소하시던 분이 음료수를 하나 주셨어요.' : `${s.G.ps[v].n} 선수랑 ${HANG[s.y % 5]}`; };
 const V = {
-  title: () => `<h1 tabindex="-1">스무 번째 겨울</h1><p>새로 생기는 야구 리그에서 단장이 되어 스무 해를 보내요. 첫 선수를 뽑는 일부터 시작해요.</p><p>잘하면 우승하고, 못하면 중간에 잘려요.</p>${btn('new', '시작하기', '', 'main')}`,
+  title: () => `<h1 tabindex="-1">백 번의 겨울</h1><p>새로 생기는 야구 리그에서 단장이 되어 스무 해를 보내요. 은퇴하면 다음 단장이 이어받아요. 첫 선수를 뽑는 일부터 시작해요.</p><p>잘하면 우승하고, 못하면 중간에 잘려요.</p>${btn('new', '시작하기', '', 'main')}`,
   offers: () => `<h2 tabindex="-1">어느 팀을 맡을까요?</h2><p>${Y0}년, 열여섯 팀이 두 리그로 나뉘어 함께 출발해요. 선수는 지명으로 똑같이 모아요.</p>` + ['C', 'S'].map(k => `<h3>${Lg.NAME[k]}</h3>` + s.of.filter(o => Lg.lg(o.n) === k).map(o => { const O = LINES.own[Lg.city(o.n)], q = Style.of(o.n); return Office.fold('of' + o.t, o.n, Style.MARKET[q.market][0], Office.parkOf(o.n) + head(O.f, '구단주 ' + O.n, O.d, 'h3') + `<p>“${O.hi}”</p><p>${Style.PHIL[q.phil][0]}. ${Style.PHIL[q.phil][1]} ${Style.LEAN[q.lean]}.</p>` + btn('take:' + o.t, '이 팀을 맡는다', '', 'main')); }).join('')).join(''),
   market: () => {
     const p = person(s, sel), d = s.deal[sel], left = p.last ? p.last - used(s) : 0, n = s.mk.filter(q => open(s, q)).length, seen = s.seen[sel] || [];
@@ -70,11 +70,13 @@ const V = {
     if (!s.ring && !d) h += stats(p) + `<p>${p.why}</p>` + (s.act && left ? `<p class="note">${Math.ceil(left / 2)}주쯤 뒤에는 다른 팀으로 가요.</p>` : '');
     h += heard(p, 1);
     if (d && !(d === 'gone' && s.news.includes(sel))) h += `<p class="note">${done}</p>`;
+    const said = ['L', 'M'].map(k => [k, Nod.got(s, sel, k)]).filter(x => x[1]); if (said.length) { const O = Career.own(s); h += said.map(([, e]) => head(O.f, '구단주 ' + O.n, '', 'h3') + `<p>“${e.t}”</p>` + (e.st === 'no' && !d ? '<p class="dim">총액 60억 아래는 단장이 혼자 정할 수 있어요.</p>' : '')).join(''); }
     if (s.ring) return h + btn('ring', s.ring === 'event' && s.now.tel ? '전화 받기' : '문 열어 주기', s.ring === 'event' && s.now.tel ? '전화가 와요' : '누가 왔어요', 'main');
-    if (!d && s.act) {
-      if (seen.length < 3) h += `<p class="q">${seen.length ? '더' : '누구한테'} 물어볼까요?</p>` + asks(p, 'look', seen);
+    if (s.nod && s.nod.id === sel && !d) { const O = Career.own(s), c = s.nod.how === 'L' ? p.cL : p.cM; return head(O.f, '구단주 ' + O.n, '구단주실') + `<p>${p.n}, ${s.nod.how === 'L' ? p.yL : p.yM}년에 총액 ${Nod.total(p, s.nod.how)}억이에요. 60억 이상 계약은 구단주가 도장을 찍어야 해요.</p><p class="q">뭐라고 설득할까요?</p>` + Object.entries(Nod.WHY).map(([k, t]) => btn('nod:' + k, t)).join('') + btn('nod:back', '조금 더 생각해 본다'); }
+    if (!d && (s.act || said.length)) {
+      if (s.act && seen.length < 3) h += `<p class="q">${seen.length ? '더' : '누구한테'} 물어볼까요?</p>` + asks(p, 'look', seen);
       if (p.sal && !p.mine ) h += `<p>작년 연봉은 ${Squad.won(p.sal)} 원. ${Squad.keepN(p.sal) ? `데려오면 ${Squad.keepN(p.sal)}명을 묶고, 나머지 가운데 한 명을 보상으로 줘야 해요.` : '보상선수는 없어요.'}</p>`;
-      h += '<p class="q">계약할까요?</p>' + ['L', 'M'].map(k => { const c = k === 'L' ? p.cL : p.cM, no = c > s.cash; return btn('offer:' + k, p['t' + k], `1년에 ${c}억${no ? ', 돈이 모자라요' : ''}`, '', no ? 'disabled' : ''); }).join('') + '<p class="dim">선수가 거절하면 다른 팀으로 가요.</p>';
+      h += '<p class="q">계약할까요?</p>' + ['L', 'M'].map(k => { const e = Nod.got(s, sel, k), cut = e && /cut|no/.test(e.st), c = cut ? e.a : k === 'L' ? p.cL : p.cM, no = c > s.cash || !s.act && !e, N = Nod.need(p, k); return btn('offer:' + k, p['t' + k] + (cut ? ', 깎아서' : ''), `1년에 ${c}억${c > s.cash ? ', 돈이 모자라요' : !s.act && !e ? ', 시간이 없어요' : N && !e ? `, 총액 ${Nod.total(p, k)}억. 구단주 재가` : ''}`, '', no ? 'disabled' : ''); }).join('') + '<p class="dim">선수가 거절하면 다른 팀으로 가요.</p>';
     }
     if (s.act && n && !s.f.tour && !s.log.length) h += '<p class="note">야구장에서 다른 선수도 눌러 보세요.</p>';
     if (s.act) h += btn('wk', '이번 주를 이대로 보낸다', `남은 주 ${Math.ceil(s.act / 2)}번`);
@@ -131,7 +133,7 @@ const V = {
   end: () => {
     const G = s.G, o = {rank: Sim.rank(G)}, T0 = G.teams[0], f = s.f, hero = best(), se = s.se, tried = s.mk.filter(p => (s.seen[p.id] || []).length || ours(s.deal[p.id]) || s.deal[p.id] === 'no'), rest = s.mk.filter(p => !tried.includes(p)), n = tried.filter(p => right(s, p.id)).length, kidOK = s.kidOK;
     const O = Career.own(s), met = f.goal === 'win' ? s.ps.champ === 0 : f.goal === 'kid' ? kidOK : f.goal === 'five' ? o.rank <= 3 : o.rank <= 3, boss = `“${s.ps.champ === 0 ? O.win : f.goal === 'none' ? (o.rank <= 3 ? O.good[s.y % 2] : O.bad[s.y % 2]) : met ? O.ok : O.no}”`;
-    const more = [f.own === 'y' && person(s, f.ownId) ? (ours(s.deal[f.ownId]) ? `${Year.jo(person(s, f.ownId).n, '을', '를')} 데려온 걸 구단주가 여기저기 자랑하고 다녀요.` : `구단주가 ${person(s, f.ownId).n} 얘기를 또 꺼냈어요.`) : ''].filter(Boolean);
+    const more = [f.own === 'y' && person(s, f.ownId) ? (ours(s.deal[f.ownId]) ? `${Year.jo(person(s, f.ownId).n, '을', '를')} 데려온 걸 구단주가 여기저기 자랑하고 다녀요.` : `구단주가 ${person(s, f.ownId).n} 얘기를 또 꺼냈어요.`) : '', ...(f.nodT || [])].filter(Boolean);
     const card = p => { const d = s.deal[p.id]; return `<div class="truth">${head(p.id, p.n, ours(d) ? '우리 팀, ' + (d === 'L' ? p.tL : p.tM) : d === 'no' ? '거절하고 ' + p.club : p.club, 'h3')}<p><b>올해 ${Year.yearOf(s, p.id)}</b></p><p>${p.truth[s.w[p.id]]}</p>${heard(p)}</div>`; };
     return `<h1 class="big" tabindex="-1">${o.rank}위${o.rank <= 3 ? '로 가을야구!' : '로 끝났어요'}</h1><p>${T0.w}승 ${T0.l}패${T0.d ? ` ${T0.d}무` : ''}, 승률 ${Sim.f3(Sim.pct(T0))}. ${s.ps.champ === 0 ? '한국시리즈까지 우승했어요.' : s.ps.last ? s.ps.last.name + '까지 갔어요.' : Gen.log(s).length > 1 ? (s.log.at(-2).rk ? `작년에는 ${s.log.at(-2).rk}위였어요.` : '') : '단장으로 보낸 첫 시즌이 끝났어요.'}</p>${s.h2 && s.h2.a.length ? `<details><summary>라이벌과 붙은 성적</summary>${tableOf(['상대', '승', '패', '무'], s.h2.a.map(x => rows([`${x[0].split(' ')[0]}<small>${x[1]}</small>`, x[2], x[3], x[4]])))}</details>` : ''}<svg id="run" tabindex="0" role="slider" aria-label="경기마다 순위" aria-valuemin="1" aria-valuemax="144"></svg><p class="dim" id="read"></p>` + head(O.f, '구단주 ' + O.n, '시즌 마지막 날') + `<p>${boss}</p>${more.map(x => `<p>${x}</p>`).join('')}` +
       `<h2 class="sub">올해 우리 팀 최고 선수</h2><p><b>${hero.n}</b> ${Year.line(hero)}</p>` +
@@ -187,7 +189,8 @@ function act(a) {
   else if (k === 'take2') { Gen.next(s, +v); sel = s.sel || null; at = 143; touched = false; }
   else if (k === 'fired') { s.fired = 0; if (v === 'quit') { Gen.close(s); s.step = 'final'; } else if (v === 'team') { Career.move(s, s.off1.t); Career.rollover(s); sel = s.sel; } else { Career.rollover(s); Career.away(s); s.off1 = Career.offers(s); s.step = 'off'; } }
   else if (k === 'look') { look(s, sel, v); fresh1 = sel + v; top = false; tell = $q(); after(); if (s.news.length) top = true; }
-  else if (k === 'offer') { const ok = offer(s, sel, v); tell = ok ? '계약했어요' : '거절했어요'; after(); }
+  else if (k === 'offer') { const p = person(s, sel); if (Nod.need(p, v) && !Nod.got(s, sel, v)) s.nod = {id: sel, how: v}; else { const ok = Nod.sign(s, sel, v); tell = ok ? '계약했어요' : '거절했어요'; after(); } }
+  else if (k === 'nod') { const q = s.nod; s.nod = null; if (v !== 'back' && q) { const e = Nod.ask(s, q.id, q.how, v); tell = e ? e.t : ''; after(); } }
   else if (k === 'ring') { s.step = s.ring; s.ring = null; }
   else if (k === 'end') { close(s); s.news = []; Career.settle(s); s.step = 'squad'; }
   else if (k === 'tab') { s.tab = v; top = false; }

@@ -1,4 +1,4 @@
-# 스무 번째 겨울 (가제)
+# 백 번의 겨울
 
 야구단 단장으로 스무 해를 사는 게임. 지금은 다섯 해를 할 수 있다. 결말은 정해져 있지 않다.
 기록, 스카우트, 가까운 사람의 말을 견줘 선수의 진짜 모습을 짐작하고 계약한다.
@@ -17,6 +17,7 @@
 | `trade.js`, `abroad.js`, `world.js` | 트레이드, 외국인과 신인, 다른 리그들 (`docs/TRADE.md`, `docs/WORLD.md`) |
 | `days.js`, `daily.js`, `camp.js` | 달력, 하루와 한 주, 캠프와 시범경기 (`docs/TIME.md`, `docs/CAMP.md`) |
 | `rooms.js`, `talk.js`, `media.js`, `fin.js`, `rec.js` | 오피스, 단장실 대화, 언론, 살림, 기록실 (`docs/OFFICE.md`, `docs/MEDIA.md`, `docs/MONEY.md`) |
+| `nod.js` | 60억 이상 계약의 구단주 재가 (`docs/MONEY.md`) |
 | `gen.js`, `texts.js` | 다섯 세대를 잇는 규칙, 더한 글 (`docs/GENERATION.md`) |
 | `folk.js` | 등번호, 영구결번, 감독 경력, 기자, 구단 직원 (`docs/PEOPLE.md`) |
 | `style.js`, `history.js`, `face.js` | 팀의 색깔, 구단 역사, 얼굴과 옷 (`docs/STYLE.md`, `docs/HISTORY.md`) |
@@ -33,6 +34,7 @@
 ```
 node tests/league.cjs    # 일정, 라이벌, 구장, 가을야구, 숨은 능력치
 node tests/gen.cjs 3 10  # 다섯 세대: 돈, 기억, 구단주, 글의 되풀이
+node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지
 node tests/people.cjs    # 스무 해 동안의 나이, 인원, 영구결번, 명예의 전당
 node tests/real.cjs      # 진짜 KBO 기록과 견주기
 node tests/season.cjs    # 글과 경기 장면이 같은 일인지, 승패표

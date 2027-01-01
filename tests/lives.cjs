@@ -8,6 +8,8 @@ const MAN={
  첫번째만:{buy:(s,r)=>{for(const p of s.mk)if(s.act>0&&R.open(s,p))R.offer(s,p.id,'L')},pick:o=>o[0][0],camp:'start'},
  차가운:{buy:(s,r)=>{for(const p of s.mk)if(s.act>0&&R.open(s,p)&&!p.mine)R.offer(s,p.id,'M')},pick:o=>o.at(-1)[0],camp:'stay'},
  키우는:{buy:(s,r)=>{for(const p of [...s.mk].sort((a,b)=>a.age-b.age))if(s.act>3&&R.open(s,p))R.offer(s,p.id,'M')},pick:(o,r)=>o[1][0],camp:'start'}};
+// 60억이 넘으면 구단주 재가를 거친다
+const ND_=require('../nod.js'),raw_=R.offer;R.offer=(s,id,how)=>{const p=R.person(s,id);if(!ND_.need(p,how))return raw_(s,id,how);const o=ND_.auto(s,id,how,['win','gate','me'][(s.seed+s.y+p.age)%3]),e=ND_.got(s,id,how);if(e){ok('재가',e);const k=Fin_.type(s.G.names[0]);(NK[k]=NK[k]||{})[e.st]=((NK[k]||{})[e.st]||0)+1;NK.sign=(NK.sign||0)+(o?1:0)}return o};const Fin_=require('../fin.js'),NK={};process.on('exit',()=>console.log('재가',JSON.stringify(NK)));
 function rand(s,r){for(let i=0;i<14&&s.act>0;i++){const o=s.mk.filter(p=>R.open(s,p));if(!o.length)break;const p=o[r()*o.length|0];if(r()<.5)R.offer(s,p.id,r()<.5?'L':'M');else{const k=['num','eye','say'].filter(k=>!(s.seen[p.id]||[]).includes(k))[0];if(k)R.look(s,p.id,k)}}}
 function read(s){for(const p of [...s.mk].sort((a,b)=>b.cL-a.cL)){let c=[0,1,2];for(const k of ['num','eye','say'].sort((a,b)=>new Set(p.s[b]).size-new Set(p.s[a]).size)){if(c.length===1||s.act<2||s.deal[p.id]||new Set(c.map(w=>p.s[k][w])).size<2)continue;const t=R.look(s,p.id,k);c=c.filter(w=>p.s[k][w]===t)}if(s.deal[p.id]||s.act<1)continue;const how=c.includes(0)&&!c.includes(1)?'L':c.includes(2)&&!c.includes(1)?'M':null;if(how)R.offer(s,p.id,how)}}
 // 구단: 읽는 사람은 제일 나은 사람을 고르고 시설에 쓴다. 차가운 사람은 제일 싼 사람을, 나머지는 아무나

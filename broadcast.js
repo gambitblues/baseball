@@ -40,7 +40,7 @@ const Broadcast = (() => {
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
       park: venue.park, turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
-      field: kit(defense), bat: kit(offense), dome: !!venue.dome,
+      field: kit(defense), bat: kit(offense), host: kit(home ? 0 : op), dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
       away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense,
@@ -104,21 +104,21 @@ const Broadcast = (() => {
     get('camera')?.remove();
     const camera = document.createElement('div');
     camera.id = 'camera';
-    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field');
+    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field'), sign = game(m.host, 'field');
+    sign.className = 'sign';
     const venue = document.createElement('b');
     venue.textContent = m.park;
     const duel = document.createElement('b');
     duel.textContent = m.byline;
-    // The park owns the surface and scoreboard, independent of who is fielding.
     const turf = pic(m.turf);
-    camera.append(park, plate, field, turf, venue, duel);
+    camera.append(park, plate, turf, field, sign, venue, duel);
     tv.prepend(camera);
     get('again').hidden = false;
     cut(manual() ? 3 : 0);
     if (!manual()) {
       clearTimeout(timer);
       // Don't spend the first cut waiting for cold images. Skip failed cameras.
-      Promise.all([park,plate,field,turf,...shots].map(img => img.decode())).then(() => {
+      Promise.all([park,plate,turf,field,sign,...shots].map(img => img.decode())).then(() => {
         if (current === m && frame === 0) cut(0);
       }).catch(() => { if (current === m && frame === 0) cut(3); });
     }

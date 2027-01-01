@@ -19,6 +19,7 @@ for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
       assert.equal(m.field, m.cuts[0][0]);
       assert.equal(m.bat, m.cuts[1][0]);
       assert.equal(m.dome, !!home);
+      assert.equal(m.host, home ? 'T' : 'S');   // 전광판은 홈 팀 것
       assert.ok(fs.existsSync(__dirname + '/../' + m.stadium));
       assert.notEqual(m.cuts[1][0], m.cuts[0][0]);
       assert.equal(m.score.join(), home?'5,6':'6,5');

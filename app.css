@@ -1,0 +1,23 @@
+/* 휴대폰에서 앱처럼: 시계와 아래 막대 자리, 눌림, 튕김. 모양은 skin.css에 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(pointer:coarse){
+ *{-webkit-tap-highlight-color:transparent}
+ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+ button,summary,a{touch-action:manipulation}
+}
+@media(max-width:859px){
+ #bar{padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+}
+@media(min-width:860px){
+ #bar{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+}
+#desk::after{content:"";display:block;flex:none;height:env(safe-area-inset-bottom,0px)}
+html.app,html.app body{overscroll-behavior:none}
+/* 홈 화면에 넣기: 처음 화면에서만 */
+#install{max-width:720px;margin:16px auto 0;text-align:center}
+body:not([data-page=title]) #install{display:none}
+#install p{margin:8px 0;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9;background:#092755;color:#fff;border-radius:24px;padding:8px 24px;font-weight:700;white-space:nowrap;box-shadow:0 8px 24px #0006}
+/* 저장 옮기기 */
+.mv{display:block;margin:16px 0 8px;font-weight:700}
+#mvt{display:block;width:100%;margin:0 0 16px;padding:8px 16px;border:1px solid var(--edge);border-radius:8px;background:#fff;color:var(--text);font:inherit;resize:vertical;-webkit-user-select:text;user-select:text}

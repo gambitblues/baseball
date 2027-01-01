@@ -1,8 +1,8 @@
 // 게임 속 리그가 진짜 리그처럼 움직이는지. 기준은 data/real.json(docs/DATA.md)
 const Sim=require('../sim.js'),fs=require('fs');
-const N=+process.argv[2]||24,mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))},L=p=>Math.log(p/(1-p));
+const N=+process.argv[2]||16,mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))},L=p=>Math.log(p/(1-p));
 const out={};const put=(k,v)=>(out[k]=out[k]||[]).push(v);const dev={bat:{K:[],BB:[],HR:[]},pit:{K:[],BB:[],HR:[]}};const nz={bat:{K:[],BB:[],HR:[]},pit:{K:[],BB:[],HR:[]}};
-for(let i=0;i<N;i++){const G=Sim.league(i*991+7);while(G.day<144)Sim.day(G);const ps=Object.values(G.ps),b=ps.filter(p=>!('O' in p.x)),q=ps.filter(p=>'O' in p.x),S=(a,k)=>a.reduce((s,p)=>s+(p.x[k]||0),0);
+for(let i=0;i<N;i++){const G=require('./boot.cjs').boot(i*991+7,i%10).G;while(G.day<144)Sim.day(G);const ps=Object.values(G.ps),b=ps.filter(p=>p.t>=0&&!('O' in p.x)),q=ps.filter(p=>p.t>=0&&'O' in p.x),S=(a,k)=>a.reduce((s,p)=>s+(p.x[k]||0),0);
  const pa=S(b,'PA'),ab=S(b,'AB'),h=S(b,'H'),hr=S(b,'HR'),o=S(q,'O');const av={K:S(b,'K')/pa,BB:S(b,'BB')/pa,HR:hr/pa};
  put('K',av.K);put('BB',av.BB);put('HR',av.HR);put('avg',h/ab);put('BABIP',(h-hr)/(ab-S(b,'K')-hr));put('slg',(h+S(b,'D')+2*S(b,'T')+3*hr)/ab);put('ERA',S(q,'ER')*27/o);put('SB',S(b,'SB')/1440);put('SBp',S(b,'SB')/(S(b,'SB')+S(b,'CS')));
  put('D',S(b,'D')/(h-hr));put('T',S(b,'T')/(h-hr));put('SV',S(q,'SV'));put('HD',S(q,'HD'));

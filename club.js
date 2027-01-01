@@ -2,6 +2,7 @@
 // 인력풀 3,200명은 씨앗으로 언제든 다시 만들어진다. 세이브에는 우리 조직과 은퇴 선수만 남는다
 const Club = (({rng, remember, D}, Sim, World, C, Career, Year) => {
 const CLUBS = D.CLUBS, CITY = CLUBS.map(c => c.split(' ')[0]), H = World.H, g = Sim.gauss, pick = (r, a) => a[r() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (s, k) => rng(H(s.seed, s.y, k, 4242)), pit = p => 'st' in p.r, now = s => 2027 + s.y, HK = ['k', 'b', 'p', 'h'];
+const ST = () => typeof module !== 'undefined' ? require('./style.js') : globalThis.__style;
 const AB = {op: '경기 운영', disc: '기강', pit: '투수 코칭', bat: '타자 코칭', def: '수비 코칭', cat: '배터리 코칭', run: '주루 코칭', tac: '작전 코칭', dev: '육성', eye: '선수 보는 눈', net: '해외 인맥', num: '데이터 분석', sci: '스포츠과학', nego: '섭외', pr: '홍보', adm: '살림'};
 // 자리: [이름, 제일 중요한 능력, 그다음, 어디 소속, 누가 보고하나]
 const ROLE = {
@@ -19,15 +20,14 @@ function human(seed, i, y) {
   const r = rng(H(seed, 32, i, gen)), field = r() < .55, ex = r() < (field ? .95 : .3) ? pick(r, ['투수', '투수', '포수', '내야수', '내야수', '외야수', '외야수']) : null, age = y - b, yrs = ex ? 2 + (r() * 15 | 0) : 0, fem = !ex && !field && r() < .42, n0 = Sim.kname(r, b), n = fem ? n0.slice(0, -2) + pick(r, b < 1975 ? C.fem[0] : b < 1988 ? C.fem[1] : C.fem[2]) : n0, lab = field ? 'field' : 'front';
   const exl = ex ? (ex === '투수' ? `${yrs}시즌 ${yrs * (1 + r() * 7) | 0}승 ${yrs * (1 + r() * 6) | 0}패` : `${yrs}시즌 통산 타율 .${228 + (r() * 72 | 0)}`) : '', uni = ex && r() < .45 ? '고졸 프로 입단' : pick(r, ex ? C.majorEx : C.major), from = b + (ex ? 20 + yrs : 26), step = Math.max(3, (y - from) / 3 | 0), jobs = C.jobs[lab], hist = [];
   for (let k = 0, a = from; k < 3 && a < y; k++, a += step) hist.push([a, pick(r, jobs).replace('{c}', pick(r, CITY))]);
-  return {id: 'h' + i, n, b, age, ex, exl, uni, field, hist, ab: talent(r, field, ex), tr: r() * C.trait.length | 0};
+  return {id: 'h' + i, n, b, age, fem, ex, exl, uni, field, hist, ab: talent(r, field, ex), tr: r() * C.trait.length | 0};
 }
-const NAMED = {mgr0: {n: '최창도', b: 1968, ex: '내야수', exl: '14시즌 통산 타율 .261', uni: '고졸 프로 입단', field: true, hist: [[2009, '인천 2군 감독'], [2021, '인천 수석코치']], ab: {op: 52, disc: 58, pit: 35, bat: 50, def: 55, cat: 42, run: 48, tac: 55, dev: 50}, tr: 0}, sct0: {n: '조상구', b: 1966, ex: '투수', exl: '9시즌 31승 40패', uni: '체육교육과', field: false, hist: [[1999, '고교 야구부 감독'], [2011, '인천 스카우트']], ab: {dev: 50, eye: 58, net: 38, num: 30, sci: 32, nego: 48, pr: 40, adm: 35}, tr: 5}, ana0: {n: '문하린', b: 1993, ex: null, exl: '', uni: '통계학과', field: false, hist: [[2019, '게임 회사 데이터팀'], [2023, '인천 전력분석팀']], ab: {dev: 42, eye: 44, net: 35, num: 62, sci: 55, nego: 38, pr: 40, adm: 50}, tr: 7}};
 function who(s, id) {
-  if (!id) return null; let p; if (NAMED[id]) p = {...NAMED[id], id, age: now(s) - NAMED[id].b}; else if (id[0] === 'r') { const q = (s.rt || []).find(q => q.id === id); if (!q) return null; const r = rng(H(s.seed, 33, +id.slice(1))); p = {...q, age: now(s) - q.b, ex: q.ex, field: r() < 2, uni: q.sch || '고졸 프로 입단', hist: [[q.y, `${q.team}에서 은퇴`]], ab: {...talent(r, true, q.ex), ...talent(r, false, q.ex)}, tr: r() * C.trait.length | 0}; } else p = human(s.seed, +id.slice(1), now(s));
+  if (!id) return null; let p; if (id[0] === 'r') { const q = (s.rt || []).find(q => q.id === id); if (!q) return null; const r = rng(H(s.seed, 33, +id.slice(1))); p = {...q, age: now(s) - q.b, ex: q.ex, field: r() < 2, uni: q.sch || '고졸 프로 입단', hist: [[q.y, `${q.team}에서 은퇴`]], ab: {...talent(r, true, q.ex), ...talent(r, false, q.ex)}, tr: r() * C.trait.length | 0}; } else p = human(s.seed, +id.slice(1), now(s));
   const u = s.up && s.up[id]; if (u) { p.ab = {...p.ab}; for (const k in u) p.ab[k] = (p.ab[k] || 45) + u[k]; } return p;
 }
 // 은퇴한 선수도 지도자나 프런트가 될 수 있다
-function retire(s, p) { s.rt = s.rt || []; const ex = pit(p) ? '투수' : p.pos === '포수' ? '포수' : /루수|유격|내야/.test(p.pos) ? '내야수' : '외야수', id = 'r' + (s.rn = (s.rn || 0) + 1); s.rt.push({id, n: p.n, b: now(s) - p.age, ex, exl: p.tot && Year().line(p, p.tot) !== '기록 없음' ? Year().line(p, p.tot) : '', y: now(s), team: s.G.names[p.t] ? s.G.names[p.t].split(' ')[0] : 'KBO', pid: p.id, own: p.t === 0 ? 1 : 0, sch: p.sch && p.sch + ' 졸업'}); if (s.rt.length > 70) { const keep = new Set(Object.values(s.org || {}).map(o => o && o.id)); s.rt = s.rt.filter((q, i) => keep.has(q.id) || q.own || i > s.rt.length - 45).slice(-90); } return id; }
+function retire(s, p) { s.rt = s.rt || []; const ex = pit(p) ? '투수' : p.pos === '포수' ? '포수' : /루수|유격|내야/.test(p.pos) ? '내야수' : '외야수', id = 'r' + (s.rn = (s.rn || 0) + 1); s.rt.push({id, n: p.n, b: now(s) - p.age, ex, exl: p.tot && Year().line(p, p.tot) !== '기록 없음' ? Year().line(p, p.tot) : '', y: now(s), team: s.G.names[p.t] ? s.G.names[p.t].split(' ')[0] : 'KBO', pid: p.id, own: p.t === 0 ? 1 : 0, sch: p.sch && p.sch + ' 졸업'}); if (s.rt.length > 40) { const keep = new Set(Object.values(s.org || {}).map(o => o && o.id)); s.rt = s.rt.filter((q, i) => keep.has(q.id) || q.own && now(s) - q.y < 9 || i > s.rt.length - 22).slice(-60); } return id; }
 // 다른 팀의 조직. 세 해마다 조금씩 바뀐다
 const memo = new Map();
 function rival(s, t) { const ct = CLUBS.indexOf(s.G ? s.G.names[t] : CLUBS[t]), y = now(s), hired = new Set(Object.values(s.org || {}).map(o => o && o.id)), key = [s.seed, y, ct, [...hired].join()].join(); if (memo.has(key)) return memo.get(key); const o = {}; Object.keys(ROLE).forEach((k, j) => { const r = rng(H(s.seed, 35, ct, j, (y + j + ct) / 3 | 0)), [, a, b2, lab] = ROLE[k]; let best = null; for (let i = 0; i < 7; i++) { const p = human(s.seed, r() * N | 0, y); if (p.field !== (lab !== 'front') || hired.has(p.id)) continue; const v = p.ab[a] + (p.ab[b2] || 40) * .4; if (!best || v > best.v) best = {v, p}; } o[k] = best ? best.p : null; }); if (memo.size > 60) memo.clear(); memo.set(key, o); return o; }
@@ -39,24 +39,24 @@ const z = (s, k) => s.org ? clamp((str(s, k) - 52) / 10, -2.2, 2.6) : 0, fac = (
 const soft = o => { for (const k in o) o[k] *= .72; return o; };
 function crew(s, t) { // 경기에 들어가는 몫
   if (!s.org) return null; if (t) { const o = rival(s, t), v = k => clamp((main(o[k], k) - 52) / 10, -2, 2.2); return soft({bat: v('bat') * .035 + v('mgr') * .02 + .02, pit: v('pit') * .035 + v('cat') * .018 + v('mgr') * .02 + .02, def: v('def') * .1, run: v('run') * .02, tac: v('tac') * .025}); }
-  const c = s.cmp && s.cmp.y === s.y ? s.cmp.v : 0, a = z(s, 'ana') * .012 + z(s, 'mgr') * .02 + z(s, 'head') * .008 + c * .02;
-  return soft({bat: z(s, 'bat') * .035 + a + fac(s, 'pm') * .008 + fac(s, 'cage') * .006, pit: z(s, 'pit') * .035 + z(s, 'cat') * .018 + a + fac(s, 'bio') * .009 + fac(s, 'cage') * .004, def: z(s, 'def') * .1 + fac(s, 'turf') * .02, run: z(s, 'run') * .02, tac: z(s, 'tac') * .025});
+  const c = s.cmp && s.cmp.y === s.y ? s.cmp.v : 0, W = ST().weigh(s.G.names[0]), a = z(s, 'ana') * .012 * W.ana + (z(s, 'mgr') * .02 + z(s, 'head') * .008) * W.mgr + c * .02;
+  return soft({bat: z(s, 'bat') * .035 * W.coach + a + fac(s, 'pm') * .008 + fac(s, 'cage') * .006, pit: z(s, 'pit') * .035 * W.coach + z(s, 'cat') * .018 + a + fac(s, 'bio') * .009 + fac(s, 'cage') * .004, def: z(s, 'def') * .1 + fac(s, 'turf') * .02, run: z(s, 'run') * .02, tac: z(s, 'tac') * .025});
 }
-const apply = s => s.org && s.G.teams.forEach((T, t) => T.co = crew(s, t));
+const apply = s => s.org && s.G.teams.forEach((T, t) => T.co = ST().play(s, t, {...crew(s, t)}));
 // 2군에서 크는 속도
-const growth = (s, P) => s.org ? clamp(1 + z(s, 'dev') * .1 + z(s, 'fmgr') * .08 + z(s, 'fco') * .05 + z(s, P ? 'pit' : 'bat') * .03 + fac(s, 'farm') * .04 + fac(s, 'gym') * .025 + (P ? fac(s, 'bio') * .035 : fac(s, 'pm') * .02), .6, 1.7) : 1;
-const slow = s => s.org ? clamp(1 - fac(s, 'med') * .05 - z(s, 'dev') * .03, .65, 1.1) : 1;   // 나이 든 선수가 나빠지는 속도
+const growth = (s, P) => s.org ? clamp(1 + z(s, 'dev') * .1 + z(s, 'fmgr') * .08 + z(s, 'fco') * .05 + z(s, P ? 'pit' : 'bat') * .03 + fac(s, 'farm') * .04 + fac(s, 'gym') * .025 + (P ? fac(s, 'bio') * .035 : fac(s, 'pm') * .02), .6, 1.7) * ST().weigh(s.G.names[0]).grow : 1;
+const slow = s => s.org ? clamp(1 - fac(s, 'med') * .05 - z(s, 'dev') * .03, .65, 1.1) * ST().weigh(s.G.names[0]).old : 1;   // 나이 든 선수가 나빠지는 속도
 // ── 돈 ── 선수 연봉과 따로 쓰는 한 해 운영비(억)
 const pay = (s, p, k) => { const m = main(p, k), d = 1 - clamp(z(s, 'adm'), -1.5, 2) * .03, v = k === 'mgr' ? 3 + Math.max(0, m - 42) * .11 : 1 + Math.max(0, m - 42) * .03; return Math.round(v * d * 10) / 10; };
 const won = v => { const n = Math.round(v * 10), a = n / 10 | 0, b = n % 10; return (a ? a + '억' : '') + (b ? (a ? ' ' : '') + b + '천만' : '') + ' 원'.replace(' 원', '') || '0원'; };
 const MEM = .5, fixed = s => Object.values(s.org).reduce((a, o) => a + (o ? o.a : 0), 0) + LEADS.reduce((a, k) => a + s.tm[k].n * MEM, 0), left = s => Math.round((s.ob - fixed(s) - (s.sp || 0)) * 10) / 10;
 // ── 시작 ── 처음 맡은 팀에는 이미 사람들이 있다. 몇 자리는 계약이 끝나 있다
 function init(s, t0 = 0) {
-  const r = R(s, 1), y = now(s), org = s.org = {}, gun = s.y === 0 && !s.gen; s.tm = {}; s.fac = {}; s.up = s.up || {}; s.rt = s.rt || [];
+  const r = R(s, 1), y = now(s), org = s.org = {}; s.tm = {}; s.fac = {}; s.up = s.up || {}; s.rt = s.rt || [];
   Object.keys(ROLE).forEach(k => { let b = null; for (let i = 0; i < 5; i++) { const p = human(s.seed, r() * N | 0, y); if (p.field !== (ROLE[k][3] !== 'front') || Object.values(org).some(o => o && o.id === p.id)) continue; if (!b || main(p, k) > main(b, k)) b = p; } if (b) org[k] = {id: b.id, b: b.b, y: 1 + (r() * 3 | 0), a: 0, in: y - 1 - (r() * 3 | 0)}; else org[k] = null; });
-  if (gun) { org.mgr = {id: 'mgr0', y: 2, in: 2026}; org.sct = {id: 'sct0', y: 2, in: 2020}; org.ana = {id: 'ana0', y: 3, in: 2023}; } LEADS.forEach(k => s.tm[k] = {n: 4 + (r() * 3 | 0), q: 44 + r() * 10 | 0}); for (const k in org) if (org[k]) { org[k].b = who(s, org[k].id).b; org[k].a = pay(s, who(s, org[k].id), k); }
-  const ks = Object.keys(ROLE).filter(k => !['mgr', 'sct', 'ana'].includes(k)).sort(() => r() - .5); org[ks[0]] = null; org[ks[1]] = null; if (!gun && r() < .5) org.mgr = null; for (const k of ['pm', 'cage', 'bio', 'gym', 'med', 'farm', 'vid', 'turf', 'club']) s.fac[k] = Math.round(({low: .6, mid: 1.2, top: 2}[s.tier || 'low'] + g(r) * .5) * 10) / 10; for (const k in s.fac) s.fac[k] = clamp(s.fac[k], 0, 5);
-  s.ob = Math.round(fixed(s) + {low: 13, mid: 18, top: 27}[s.tier || 'low']); s.sp = 0; winter(s);
+  LEADS.forEach(k => s.tm[k] = {n: 4 + (r() * 3 | 0), q: 44 + r() * 10 | 0}); for (const k in org) if (org[k]) { org[k].b = who(s, org[k].id).b; org[k].a = pay(s, who(s, org[k].id), k); }
+  const ks = Object.keys(ROLE).filter(k => k !== 'mgr').sort(() => r() - .5); org[ks[0]] = null; org[ks[1]] = null; if (r() < .5) org.mgr = null; for (const k of ['pm', 'cage', 'bio', 'gym', 'med', 'farm', 'vid', 'turf', 'club']) s.fac[k] = Math.round(({low: .6, mid: 1.2, top: 2}[s.tier || 'low'] + g(r) * .5) * 10) / 10; for (const k in s.fac) s.fac[k] = clamp(s.fac[k], 0, 5);
+  s.ob = Math.round(fixed(s) + {low: 13, mid: 18, top: 27}[s.tier || 'low'] + ST().MARKET[ST().of(s.G.names[0]).market][2]); s.sp = 0; winter(s);
 }
 // ── 5배수 보고 ── 보고하는 팀장의 눈이 좋을수록 좋은 사람이 올라오고 적힌 숫자가 정확하다
 const clear = (s, k) => clamp(9 - z(s, ROLE[k][4]) * 2.6, 2.5, 15);

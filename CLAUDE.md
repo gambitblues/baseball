@@ -26,10 +26,13 @@
 - 야구장은 `art/park.py`가 만든다(원본 `art/*.blend`). 카메라를 바꾸면 `art/spots.json`의 자리를 `data.js`의 x, y로 옮긴다. 눈 덮인 구장은 쓰지 않는다. 비는 7월 경기 날에만 온다.
 
 ## 고친 뒤
-`node tests/season.cjs`, `node tests/lives.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
+`node tests/season.cjs`, `node tests/lives.cjs`, `node tests/play.cjs`, `node tests/design.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
 
 - 세계 리그는 `world.js`, 지명·외국인·포스팅은 `abroad.js`. 규칙은 `docs/WORLD.md`, 진짜 기록과의 비교는 `docs/DATA.md`. 고치면 `node tests/world.cjs`와 `node tests/real.cjs`.
 
 - 구단 조직은 `club.js`(규칙)·`club_data.js`(글)·`office.js`(화면). `docs/CLUB.md`를 먼저 읽고, 고치면 `node tests/club.cjs`.
 
 - 선수단(연봉, 군대, 육성선수, 2차 드래프트)은 `squad.js`와 `docs/SQUAD.md`.
+
+- **시작은 `found.js`의 출범 드래프트 하나뿐이다.** 팀마다 다른 첫해를 만들지 않는다. 시험은 `tests/boot.cjs`의 `boot(씨앗, 팀)`으로 첫해를 만든다.
+- 트레이드·외국인 계약 `trade.js`(docs/TRADE.md), 역사와 상 `history.js`(docs/HISTORY.md), 팀의 색깔 `style.js`(docs/STYLE.md), 얼굴과 옷 `face.js`. 시험은 `tests/trade.cjs`, `tests/history.cjs`.

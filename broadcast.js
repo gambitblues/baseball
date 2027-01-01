@@ -234,6 +234,31 @@ const Broadcast = (() => {
     if(m.stadium.includes('-rain'))rect(0,0,960,540,'#29436147');
     return surface;
   }
+  // The mark shares the head transform. Keep the brim and highlights clear.
+  const capPaths = new Map();
+  function monogram(c,team,helmet){
+    const [face,edge,outline]=ART.monograms[team];
+    if(!capPaths.has(team)) capPaths.set(team,new Path2D(outline));
+    const path=capPaths.get(team);
+    c.save();
+    c.translate(helmet?-14:0,-104);
+    const width = (helmet ? .268 : .29) * (team==='W' ? 1.16 : 1);
+    c.transform(width,-.007,helmet ? -.019 : 0,.32,0,0);
+    c.translate(-50,-50);
+    c.lineJoin='round';
+    c.save();
+    c.translate(0,2);
+    c.strokeStyle='#050c225e';
+    c.lineWidth=11;
+    c.stroke(path);
+    c.restore();
+    c.strokeStyle='#'+edge;
+    c.lineWidth=7;
+    c.stroke(path);
+    c.fillStyle='#'+face;
+    c.fill(path,'evenodd');
+    c.restore();
+  }
   function action(c, bg, m, time, reverse) {
     const {type,field,bat} = m;
     const arc = n => Math.sin(Math.PI*n);
@@ -389,12 +414,12 @@ const Broadcast = (() => {
       shape('M0 -136Q-29 -120 -24 -76M0 -136Q29 -120 24 -76',null,'#06132e61',1);
       oval(0,-136,5,2,color);
       haze(-20,-115,26,'#fffad671');
-      oval(-24,-121,10,2,'#fffee24f',-.38);
+      if(!helmet) oval(-24,-121,10,2,'#fffee24f',-.38);
       shape('M-57 -78Q0 -69 57 -78',null,'#ffffff66',1.4);
       if(helmet){
         shape(cap,ramp(-30,-131,15,-70,'#fff4ce44','#24293911','#080b22aa'));
-        oval(-25,-122,15,3,'#fffde699',-.31);
-        shape('M-55 -78L-81 -72Q-74 -67 -44 -72Z',color,'#091632',1.4);
+        oval(-31,-121,10,2.5,'#fffde679',-.45);
+        if(back) shape('M-55 -78L-81 -72Q-74 -67 -44 -72Z',color,'#091632',1.4);
         gloss(back?-50:49,-70,11,19,color);
         oval(back?-53:52,-70,4,7,'#101426');
       }
@@ -403,10 +428,11 @@ const Broadcast = (() => {
         shape('M-13 -75Q0 -94 13 -75Z','#231923');
         stroke(-13,-75,13,-75,4,color);
       }else if(!back){
-        shape('M-56 -78Q-5 -88 56 -78Q68 -75 64 -71Q0 -74 -64 -71Q-68 -75 -56 -78',color,'#13152a',2);
-        c.font='italic 900 30px serif'; c.fillStyle=styleFor(m,team)==='alt'?k.body:'#fff8e5';
-        c.strokeStyle='#0d1a38'; c.lineWidth=2;
-        c.strokeText(team,0,-87); c.fillText(team,0,-87);
+        const bill=helmet ? 'M-55 -79Q-11 -87 46 -79L51 -74Q-10 -76 -72 -69Q-82 -70 -55 -79' :
+          'M-56 -78Q-5 -88 56 -78Q68 -75 64 -71Q0 -74 -64 -71Q-68 -75 -56 -78';
+        shape(bill,color,'#13152a',1.5);
+        shape(bill,ramp(0,-83,0,-70,'#fff2','#09102e99'));
+        monogram(c,team,helmet);
       }
       if(mask){
         const cage='M-47 -70L-37 -31Q0 -17 37 -31L47 -70M-47 -67H47M-42 -49H42M-18 -66V-26M18 -66V-26';

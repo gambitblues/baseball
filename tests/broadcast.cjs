@@ -125,3 +125,13 @@ for(const type of ['hr','k','dp','go','sb']){
   for (const t in ART.clubs) for (const k of ['home','road','alt']) { const {body,ink} = ART.kit(t,k), a = L(body), b = L(ink); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 2.8, t+' '+k); }
 }
 console.log('유니폼 번호 48벌 읽힘');
+// One scalable contour per club, including the counters of B, P and R.
+const contours = new Set();
+for (const name of names) {
+  const [face,welt,path] = ART.monograms[Face.letter(name)];
+  for (const color of [face,welt]) assert.match(color,/^[0-9a-f]{6}$/i);
+  assert.match(path,/^M.*Z$/);
+  contours.add(path);
+}
+assert.equal(contours.size,16);
+console.log('16 distinct helmet monograms passed');

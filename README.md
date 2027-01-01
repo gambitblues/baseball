@@ -10,6 +10,8 @@
 | `data.js` | 선수 여섯 명과 글. 사람마다 진짜 모습이 셋이다 |
 | `rules.js` | 화면과 상관없는 규칙. 씨앗이 같으면 같은 겨울 |
 | `ui.js`, `index.html` | 화면 |
+| `park-clear.webp`, `park-rain.webp` | 야구장 그림(맑은 밤, 비 오는 날) |
+| `art/park.py` | 야구장을 Blender로 만드는 코드. `pip install bpy` 뒤 `python3 art/park.py clear 1200 32` |
 | `docs/PLAN.md` | 기획안 |
 | `docs/DESIGN.md` | 디자인 기조 (기획자 작성, 6장은 화면의 말) |
 

@@ -14,6 +14,8 @@
 - 게임 글을 쓰거나 고치면 6장대로 쓴다. 어려운 말과 겹치는 말은 `tests/design.cjs`가 막는다(새로 찾은 어려운 말은 `HARD`에 더한다).
 - 되돌릴 수 없는데 실수로 누르기 쉬운 것만 한 번 더 묻는다.
 - 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다(`ui.js` draw).
+- 색은 셋: 배경 `#F3F3F3`, 글자와 주요 요소 `#545556`, 포인트 `#DCD1B7`(글자색으로 쓰지 않는다).
+- 야구장은 `art/park.py`가 만든다(원본 `art/*.blend`). 카메라를 바꾸면 `art/spots.json`의 자리를 `data.js`의 x, y로 옮긴다. 눈 덮인 구장은 쓰지 않는다. 비는 7월 경기 날에만 온다.
 
 ## 고친 뒤
 `node tests/balance.cjs`, `node tests/play.cjs`, `node tests/design.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.

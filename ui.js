@@ -4,7 +4,7 @@ let s = null, sel = null, fresh1 = null, sure = false, last = 0;
 const LOOK = {dg:['#c98f68','#2a2320',2],jh:['#e3b48d','#1f1b1a',0],dh:['#d9a47a','#3b2a20',1],mg:['#c48a62','#171412',3],so:['#d39d75','#4a3428',2],mj:['#ecc3a0','#2b211c',0],ga:['#e6b892','#1b1817',1],ow:['#dbab86','#c9c9c4',4]};
 function face(k) {
   const [c, h, t] = LOOK[k], cap = t !== 4;
-  return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M8 80Q10 58 32 56H48Q70 58 72 80Z" fill="${cap ? '#fff' : '#2b3140'}"/><path d="M33 48h14v12q-7 7-14 0z" fill="${c}"/><path d="M33 52q7 7 14 0v4q-7 5-14 0z" fill="#000" opacity=".16"/><path d="M21 30Q21 56 40 57 59 56 59 30Z" fill="${c}"/><path d="M20 34q-1-20 20-20t20 20l-4 8-1-10H25l-1 10z" fill="${h}"/>${cap ? '<path d="M19 30Q19 9 40 9t21 21Z" fill="#c3231c"/><path d="M17 29q23-8 46 0v5q-23-7-46 0z" fill="#8f1712"/><path d="M37 14h6l3 11H34z" fill="#fff"/>' : ''}<g fill="#1b1d1a"><circle cx="32" cy="39" r="2.1"/><circle cx="48" cy="39" r="2.1"/></g><path d="M28 34.5h8M44 34.5h8" stroke="${h}" stroke-width="2.2"/><path d="${t === 3 ? 'M35 49h10' : 'M34 47q6 5 12 0'}" stroke="#7a3b2c" stroke-width="2" fill="none"/>${t === 2 ? `<path d="M30 52q10 8 20 0-4 6-10 6t-10-6" fill="${h}" opacity=".5"/>` : ''}<path d="M36 60l4 6 4-6" stroke="#c3231c" stroke-width="2" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M8 80Q10 58 32 56H48Q70 58 72 80Z" fill="${cap ? '#fff' : '#3d3e3f'}"/><path d="M33 48h14v12q-7 7-14 0z" fill="${c}"/><path d="M33 52q7 7 14 0v4q-7 5-14 0z" fill="#000" opacity=".16"/><path d="M21 30Q21 56 40 57 59 56 59 30Z" fill="${c}"/><path d="M20 34q-1-20 20-20t20 20l-4 8-1-10H25l-1 10z" fill="${h}"/>${cap ? '<path d="M19 30Q19 9 40 9t21 21Z" fill="#545556"/><path d="M17 29q23-8 46 0v5q-23-7-46 0z" fill="#3d3e3f"/><path d="M37 14h6l3 11H34z" fill="#dcd1b7"/>' : ''}<g fill="#1b1d1a"><circle cx="32" cy="39" r="2.1"/><circle cx="48" cy="39" r="2.1"/></g><path d="M28 34.5h8M44 34.5h8" stroke="${h}" stroke-width="2.2"/><path d="${t === 3 ? 'M35 49h10' : 'M34 47q6 5 12 0'}" stroke="#7a3b2c" stroke-width="2" fill="none"/>${t === 2 ? `<path d="M30 52q10 8 20 0-4 6-10 6t-10-6" fill="${h}" opacity=".5"/>` : ''}<path d="M36 60l4 6 4-6" stroke="#a89c7e" stroke-width="2" fill="none"/></svg>`;
 }
 const SUB = {dg:'서이안', jh:'오지훈', dh:'윤가온', mg:'하성무', so:'임채호'};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
@@ -17,6 +17,10 @@ const head = (k, t, d, h = 'h2') => `<div class="who">${face(k)}<div><${h} tabin
 function bar() {
   const when = !s ? '' : {owner:'12월', first:'12월', phone:'12월', kid:'1월', camp:'2월', end:'10월'}[s.step] || ['5월', '7월', '9월'][s.n];
   $('bar').innerHTML = s && s.step === 'market' ? `<span>남은 기회 <b>${s.act}번</b></span><span>남은 돈 <b>${s.cash}억</b></span>` : `<span>군산 등대</span><span>${when}</span>`;
+  // 7월 경기 날에는 비가 온다. 비 오는 그림은 그 전에 미리 받아 둔다
+  const wet = !!s && s.n === 1 && ['night', 'visit'].includes(s.step);
+  if (s && (wet || ['camp', 'night'].includes(s.step)) && !$('wet').src) $('wet').src = 'park-rain.webp';
+  $('wet').hidden = $('rain').hidden = !wet; $('park').className = s ? '' : 'tall';
   const live = s && s.step === 'market' && !s.ring;
   $('spots').innerHTML = !s || ['owner', 'first'].includes(s.step) ? '' : PEOPLE.map(p => {
     const d = s && s.deal[p.id], us = ours(d), off = d === 'no' || d === 'gone';
@@ -50,7 +54,7 @@ const V = {
   camp: () => `<h2 tabindex="-1">봄 훈련이 시작됐어요</h2><p>남은 예산으로 딱 하나만 할 수 있대요.</p><p class="q">뭘 할까요?</p>` + btn('camp:care', '아픈 선수를 돌볼 트레이너 뽑기') + btn('camp:farm', '2군 연습장에 조명 달기') + btn('camp:fan', '어린이는 공짜로 들여보내기'),
   night: () => {
     const i = s.n, id = s.ids[i], p = person(id);
-    return `<div class="night"><p class="dim" tabindex="-1">지금 ${s.out.path[[40, 88, 131][i]]}위</p><p>${nightText(s, id)}</p></div>` + (i === 1 ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + (ours(s.deal[id]) ? btn('visit:p', p.n) : '') + btn('visit:g', '윤가온') + btn('visit:s', '혼자 있기') : btn('next', i ? '시즌 끝으로' : '7월로', '', 'main'));
+    return `<div class="night"><p class="dim" tabindex="-1">${i === 1 ? '비 오는 날, ' : ''}지금 ${s.out.path[[40, 88, 131][i]]}위</p><p>${nightText(s, id)}</p></div>` + (i === 1 ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + (ours(s.deal[id]) ? btn('visit:p', p.n) : '') + btn('visit:g', '윤가온') + btn('visit:s', '혼자 있기') : btn('next', i ? '시즌 끝으로' : '7월로', '', 'main'));
   },
   visit: () => `<p class="say" tabindex="-1">${{p: `${person(s.ids[1]).n} 선수랑 편의점에 갔어요. 야구 얘기는 안 하고 라면만 먹었어요.`, g: '윤가온이 혼자 연습하고 있었어요. 공을 서른 개쯤 던져 줬더니 다음 날 팔이 안 올라가요.', s: '빈 관중석에 앉아 있었어요. 청소하시던 분이 음료수를 하나 주셨어요.'}[s.f.visit]}</p>` + btn('next', '9월로', '', 'main'),
   end: () => {
@@ -70,7 +74,7 @@ function chart() {
   const g = $('run'); if (!g) return;
   const W = g.clientWidth, H = 144, L = 40, x = i => L + i / 143 * (W - L - 8), y = r => 12 + (r - 1) / 9 * (H - 44), p = s.out.path;
   g.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  g.innerHTML = [1, 5, 10].map(r => `<path d="M${L} ${y(r)}H${W - 8}" stroke="${r === 5 ? '#123c2c' : '#dcd8cc'}" ${r === 5 ? 'stroke-dasharray="4 4"' : ''}/><text x="0" y="${y(r) + 5}">${r}위</text>`).join('') + `<polyline fill="none" stroke="#c3231c" stroke-width="2.5" stroke-linejoin="round" points="${p.map((r, i) => x(i) + ',' + y(r)).join(' ')}"/>${touched ? `<path d="M${x(at)} 8V${H - 28}M${L} ${y(p[at])}H${W - 8}" stroke="#1b1d1a"/>` : ''}<circle cx="${x(at)}" cy="${y(p[at])}" r="5" fill="#c3231c" stroke="#fff" stroke-width="2"/><text x="${L}" y="${H - 4}">1경기</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">144경기</text>`;
+  g.innerHTML = [1, 5, 10].map(r => `<path d="M${L} ${y(r)}H${W - 8}" stroke="${r === 5 ? '#85868a' : '#dadada'}" ${r === 5 ? 'stroke-dasharray="4 4"' : ''}/><text x="0" y="${y(r) + 5}">${r}위</text>`).join('') + `<polyline fill="none" stroke="#545556" stroke-width="2.5" stroke-linejoin="round" points="${p.map((r, i) => x(i) + ',' + y(r)).join(' ')}"/>${touched ? `<path d="M${x(at)} 8V${H - 28}M${L} ${y(p[at])}H${W - 8}" stroke="#a89c7e"/>` : ''}<circle cx="${x(at)}" cy="${y(p[at])}" r="6" fill="#dcd1b7" stroke="#545556" stroke-width="2"/><text x="${L}" y="${H - 4}">1경기</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">144경기</text>`;
   const t = `${at + 1}번째 경기 뒤 ${p[at]}위`; $('read').textContent = touched ? t : '그래프를 누르면 그날 순위가 나와요'; g.setAttribute('aria-valuenow', at + 1); g.setAttribute('aria-valuetext', t);
 }
 const move = i => { touched = true; at = Math.max(0, Math.min(143, Math.round(i))); chart(); };

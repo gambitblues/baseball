@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>스무 번째 겨울</title>
-<meta name="claude:search" content="야구단 단장이 되어 한 번의 겨울을 보내는 짧고 쉬운 게임. 기록, 스카우트, 주변 사람의 말을 견줘 선수의 진짜 모습을 짐작하고 계약한 뒤 한 시즌의 결과를 본다. 눈 덮인 야구장 그림에서 자리를 눌러 진행한다. 야구 단장 시뮬레이션, 스토브리그 게임.">
+<meta name="claude:search" content="야구단 단장이 되어 한 번의 겨울을 보내는 짧고 쉬운 게임. 기록, 스카우트, 주변 사람의 말을 견줘 선수의 진짜 모습을 짐작하고 계약한 뒤 한 시즌의 결과를 본다. 밤 야구장 그림에서 자리를 눌러 진행한다. 야구 단장 시뮬레이션, 스토브리그 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* 글자 다섯 단계, 간격은 8의 배수, 색은 역할 이름으로. 기준은 docs/DESIGN.md */
 :root{--t1:.8125rem;--t2:1rem;--t3:1.25rem;--t4:1.5rem;--t5:2rem;--s1:8px;--s2:16px;--s3:24px;--s4:32px;--s6:48px;
---surface:#fdfcf8;--raised:#fff;--text:#1b1d1a;--muted:#5b5e57;--line:#dcd8cc;--edge:#85857b;--night:#123c2c;--on-night:#fff;--night-muted:#cfe0d6;--source:#a3441f;--accent:#c3231c;--signed:#ffe9b8;--r:8px}
+--color-bg:#f3f3f3;--color-primary:#545556;--color-accent:#dcd1b7;
+--surface:var(--color-bg);--raised:#fff;--text:var(--color-primary);--muted:#66686a;--line:#dadada;--edge:#85868a;--night:var(--color-primary);--on-night:#fff;--night-muted:#f3f3f3;--source:var(--color-primary);--accent:var(--color-primary);--signed:var(--color-accent);--r:8px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}html{scroll-padding:4rem 0 var(--s2)}
 body{background:var(--night);color:var(--text);color-scheme:light;font:var(--t2)/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
@@ -15,16 +16,22 @@ button{font:inherit;color:inherit}
 main{display:grid;min-height:100%;grid-template-rows:auto auto 1fr}
 #skip{position:absolute;left:var(--s1);top:-100px;z-index:3;background:var(--raised);color:var(--text);padding:var(--s1) var(--s2)}#skip:focus{top:var(--s1)}
 #bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2);background:var(--night);color:var(--on-night);padding:var(--s1) var(--s2);font-variant-numeric:tabular-nums}
-#park{overflow:hidden}
-#field{position:relative;width:min(88%,352px);margin:auto;aspect-ratio:1/.82}
-#field svg.f{position:absolute;inset:0;width:100%;height:100%}
+/* 야구장 그림은 1200×1560. 휴대폰에서는 그라운드만, 첫 화면에서는 등대까지 보인다 */
+#park{position:relative;overflow:hidden;height:min(74vw,440px)}#park.tall{height:min(104vw,480px)}
+#field{position:absolute;width:100%;aspect-ratio:1/1.3;top:0;left:0;transform:translateY(-27%)}#park.tall #field{transform:none}
+#field img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#field [hidden]{display:none}
+#rain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#rain i{position:absolute;inset:-60% -20%;transform:rotate(9deg);opacity:.5;background:radial-gradient(ellipse .8px 11px,#dff1ff 60%,#0000) 0 0/31px 113px,radial-gradient(ellipse .7px 9px,#dff1ff 60%,#0000) 13px 41px/47px 113px;animation:drop .55s linear infinite}
+#rain i+i{opacity:.3;background-size:19px 113px,29px 56.5px;animation-duration:.8s}
+@keyframes drop{from{translate:0 -113px}to{translate:0 0}}
 .spot{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;min-width:64px;min-height:56px;font-weight:500;font-size:var(--t1);line-height:1.25;cursor:pointer}
 .spot i{position:relative;font-style:normal;display:block;width:36px;height:36px;margin:0 auto 2px}
 .spot i svg{display:block;width:100%;height:100%;border-radius:50%;background:var(--raised);border:2px solid var(--text)}
-.spot span{background:var(--surface);padding:1px 6px;border-radius:4px;white-space:nowrap}
-.spot u{position:absolute;top:-6px;left:26px;text-decoration:none;white-space:nowrap;background:var(--accent);color:#fff;border-radius:8px;padding:0 6px}
-.spot.ours u{background:var(--text);outline:1px solid var(--surface)}
-.spot.on i svg{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:1px}
+.spot span{position:relative;background:var(--surface);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.spot u{position:absolute;top:-6px;left:26px;text-decoration:none;white-space:nowrap;background:var(--color-accent);color:var(--text);font-weight:700;border-radius:8px;padding:0 6px}
+.spot.ours u{background:var(--text);color:#fff;outline:1px solid var(--surface)}
+.spot.on i svg{border-color:var(--accent);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--color-primary)}.spot.on span{background:var(--color-primary);color:#fff}
 .spot.ours i svg{background:var(--signed)}
 .spot.away i svg{filter:grayscale(1);border-style:dashed}.spot.away span{color:var(--muted)}
 .spot:disabled{cursor:default}
@@ -42,13 +49,13 @@ p{margin:0 0 var(--s1)}.dim{color:var(--muted);font-size:var(--t1)}
 .go:disabled{border:1px dashed var(--edge);color:var(--muted);background:none;cursor:default}
 .go:active:not(:disabled){transform:scale(.985)}
 :focus-visible{outline:3px solid var(--source);outline-offset:2px}#bar :focus-visible,.spot:focus-visible{outline-color:#fff}[tabindex="-1"]:focus{outline:0}#run:focus-visible{outline-offset:0}
-@media(hover:hover){.go:hover:not(:disabled):not(.main){background:#f3efe2}}
-.who{display:flex;gap:var(--s2);align-items:center;margin-bottom:var(--s2)}.who svg{flex:none;width:72px;height:72px;border-radius:var(--r);background:#d9e4dc}
+@media(hover:hover){.go:hover:not(:disabled):not(.main){background:var(--color-bg)}}
+.who{display:flex;gap:var(--s2);align-items:center;margin-bottom:var(--s2)}.who svg{flex:none;width:72px;height:72px;border-radius:var(--r);background:var(--color-accent)}
 .who h2,.who p{margin:0}
 .said{margin:var(--s2) 0;padding:0;list-style:none}.said li{padding:var(--s1) 0;border-top:1px solid var(--line)}.said li:last-child{border-bottom:1px solid var(--line)}
-.said b{display:block;font-size:var(--t1);color:var(--source)}
+.said b{display:block;font-weight:700;font-size:var(--t1);color:var(--source)}
 .said li.new{animation:in .3s cubic-bezier(.16,1,.3,1)}@keyframes in{from{opacity:0;transform:translateY(8px)}}
-.note{color:var(--accent);font-weight:500}
+.note{width:fit-content;max-width:100%;background:var(--color-accent);font-weight:700;padding:0 var(--s1);border-radius:4px}
 .paper{border-top:4px double var(--text);border-bottom:1px solid var(--text);padding:var(--s1) 0;margin:0 0 var(--s2)}
 .night{background:var(--night);color:var(--on-night);border-radius:var(--r);padding:var(--s2);margin:0 0 var(--s2)}.night .dim{color:var(--night-muted)}.night p:last-child{margin:0;font-size:var(--t3)}
 .say{font-size:var(--t3);margin-bottom:var(--s2)}
@@ -56,25 +63,16 @@ p{margin:0 0 var(--s1)}.dim{color:var(--muted);font-size:var(--t1)}
 .big{font-family:"Black Han Sans",sans-serif;font-size:var(--t5);line-height:1.2;margin:0}
 #run{width:100%;height:144px;display:block;margin:var(--s1) 0 0;touch-action:pan-y;cursor:crosshair}#run text{font-size:var(--t1);fill:var(--muted)}#read{min-height:1.6em;font-variant-numeric:tabular-nums;margin-bottom:var(--s2)}
 details{margin:var(--s1) 0 var(--s2)}summary{cursor:pointer;min-height:48px;padding:var(--s1) 0;font-weight:500}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:var(--s1) 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}th:last-child,td:last-child{text-align:right}thead th{font-size:var(--t1);color:var(--muted)}.me td{font-weight:700;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:var(--s1) 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}th:last-child,td:last-child{text-align:right}thead th{font-size:var(--t1);color:var(--muted)}.me td{font-weight:700;background:var(--color-accent)}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(min-width:860px){main{grid-template:auto 1fr/minmax(0,1.1fr) minmax(0,1fr);height:100%}#bar{position:static;padding:var(--s2) var(--s3);font-size:var(--t3)}#park{grid-area:2/1;display:grid}#field{width:min(100%,720px)}#desk{grid-area:1/2/3/3;overflow:auto;padding:var(--s6) var(--s4)}.spot{font-size:var(--t2)}.spot i{width:48px;height:48px}.spot u{left:36px;font-size:var(--t1)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.go:active:not(:disabled){transform:none}}
+@media(min-width:860px){main{grid-template:auto 1fr/minmax(0,1.1fr) minmax(0,1fr);height:100%}#bar{position:static;padding:var(--s2) var(--s3);font-size:var(--t3)}#park,#park.tall{grid-area:2/1;height:auto;container-type:size}#field,#park.tall #field{width:max(100cqw,calc(100cqh/1.3));left:50%;top:50%;transform:translate(-50%,-50%)}#desk{grid-area:1/2/3/3;overflow:auto;padding:var(--s6) var(--s4)}.spot{font-size:var(--t2)}.spot i{width:48px;height:48px}.spot u{left:36px;font-size:var(--t1)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.go:active:not(:disabled){transform:none}}
 @media(forced-colors:active){.spot.on span{outline:2px solid Highlight}}
 </style></head><body>
 <a id="skip" href="#card">야구장 건너뛰기</a>
 <main>
 <div id="bar"></div>
 <section id="park" aria-label="군산 등대 야구장"><div id="field">
-<svg class="f" viewBox="0 0 400 328" aria-hidden="true">
-<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e6e9df"/></linearGradient></defs>
-<path d="M0 0H400V328H0Z" fill="#123c2c"/><path d="M8 120Q200-70 392 120L215 322H185Z" fill="#0b2a1e"/>
-<path d="M20 128Q200-48 380 128L212 318H188Z" fill="url(#g1)"/>
-<path d="M60 134Q90 100 150 96T250 74 330 120Q300 150 250 128T140 146 60 134Z" fill="#7ea66f" opacity=".55"/><path d="M236 160Q290 140 316 168T262 206Z" fill="#7ea66f" opacity=".5"/>
-<path d="M200 118Q268 128 296 196L212 318H188L104 196Q132 128 200 118Z" fill="#b9552f"/><path d="M200 158L262 220 200 284 138 220Z" fill="#f4f3ea"/><path d="M200 262L176 238 200 284Z" fill="#7ea66f" opacity=".5"/>
-<path d="M200 296L20 128M200 296L380 128" stroke="#fff" stroke-width="2.5"/>
-<ellipse cx="200" cy="222" rx="15" ry="11" fill="#b9552f"/><path d="M194 220h12v3h-12zM194 154l6-5 6 5-6 5zM258 220l6-5 6 5-6 5zM130 220l6-5 6 5-6 5z" fill="#fff"/><circle cx="200" cy="292" r="17" fill="#b9552f"/><path d="M194 288h12v5l-6 5-6-5z" fill="#fff"/>
-<g fill="#e8eee9"><path d="M36 20h5v84h-5zM359 20h5v84h-5z"/><path d="M20 8h37v18H20zM343 8h37v18h-37z" fill="#fff"/></g><g fill="#ffdf8a"><circle cx="28" cy="17" r="4"/><circle cx="39" cy="17" r="4"/><circle cx="50" cy="17" r="4"/><circle cx="351" cy="17" r="4"/><circle cx="362" cy="17" r="4"/><circle cx="373" cy="17" r="4"/></g>
-</svg><div id="spots"></div></div></section>
+<img id="clear" src="park-clear.webp" width="1200" height="1560" alt=""><img id="wet" alt="" width="1200" height="1560" hidden><div id="rain" hidden><i></i><i></i></div><div id="spots"></div></div></section>
 <section id="desk"><div id="card" tabindex="-1"></div></section>
 </main>
 <div id="live" role="status"></div>

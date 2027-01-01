@@ -15,7 +15,7 @@ fs.writeFileSync(path.join(out,'pack.js'),`// 묶음 속 사진을 꺼내 주소
 })();
 `);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<title>','<meta name="robots" content="noindex,nofollow">\n<title>').replace('<script src="data.js">','<script src="pack.js"></script><script src="data.js">');fs.writeFileSync(path.join(out,'index.html'),html);
-const js=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>f!=='pack.js');for(const f of [...js,'skin.css','app.css','app.webmanifest','sw.js',...fs.readdirSync(path.join(root,'icons')).map(f=>'icons/'+f),'ball.webp','bolt.webp',...fs.readdirSync(path.join(root,'parks')).map(f=>'parks/'+f),...fs.readdirSync(path.join(root,'photos')).filter(f=>/\./.test(f)&&f[0]!=='.').map(f=>'photos/'+f),...fs.readdirSync(path.join(root,'photos/rooms')).map(f=>'photos/rooms/'+f)])cp(f);
+const js=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>f!=='pack.js');for(const f of [...js,'skin.css','app.css','stats.css','app.webmanifest','sw.js',...fs.readdirSync(path.join(root,'icons')).map(f=>'icons/'+f),'ball.webp','bolt.webp',...fs.readdirSync(path.join(root,'parks')).map(f=>'parks/'+f),...fs.readdirSync(path.join(root,'photos')).filter(f=>/\./.test(f)&&f[0]!=='.').map(f=>'photos/'+f),...fs.readdirSync(path.join(root,'photos/rooms')).map(f=>'photos/rooms/'+f)])cp(f);
 console.log(JSON.stringify({js,pack:Object.keys(G).map(k=>[k,(fs.statSync(path.join(out,'pack',k+'.json')).size/1e6).toFixed(1)+'MB'])}));
 fs.writeFileSync(path.join(out,'.nojekyll'),'');fs.writeFileSync(path.join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
 // 홈 화면에 넣은 사람이 받아 둘 목록. 지문이 바뀐 파일만 다시 받는다(sw.js)

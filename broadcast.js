@@ -70,7 +70,7 @@ const Broadcast = (() => {
     c.fillRect(x,y,w,h);
     if(k.spacing){
       const step=w*k.spacing/115;
-      c.fillStyle=k.ink;
+      c.fillStyle=k.pin;
       c.globalAlpha=.44;
       for(let i=x;i<x+w;i+=step) {
         c.fillRect(i,y,Math.max(.7,w/65),h);
@@ -361,7 +361,7 @@ const Broadcast = (() => {
       for(const d of [-1,1]){
         gloss(d*32,-25,10,12,k.sleeve);
         if(k.cut!=='plain') stroke(d*25,-17,d*37,-16,1.6,k.trim);
-        if(k.cut==='double') stroke(d*24,-21,d*39,-20,1.6,k.trim);
+        if(k.cut==='double') stroke(d*24,-21,d*39,-20,1.6,k.cuff);
         stroke(d*24,-7,d*21,8,k.classic?1:2,k.classic?k.base:k.trim);
       }
       oval(0,-45,34,10,'#0b102453');
@@ -385,8 +385,22 @@ const Broadcast = (() => {
           c.save(); c.translate(6,-33); c.scale(.14,.14);
           c.fillStyle=k.ink; c.fill(new Path2D(ART.monograms[team][2]),'evenodd'); c.restore();
         }else{
-          const block=k.lettering==='block'||k.lettering==='arch';
-          word(block?k.name.toUpperCase():k.name,block?11:13,-21,52,block?'':'italic ');
+          // Leave the batter's raised arm clear of the wordmark.
+          c.save();
+          if(helmet) c.translate(-5,0);
+          const width=helmet?39:50;
+          if(k.lettering==='arch'){
+            const label=k.name.toUpperCase(), step=width/label.length;
+            for(let i=0;i<label.length;i++){
+              const x=(i-(label.length-1)/2)*step;
+              c.save(); c.translate(x,-22+x*x/115); c.rotate(x/62);
+              word(label[i],10,0,step*.94); c.restore();
+            }
+          }else{
+            const block=k.lettering==='block';
+            word(block?k.name.toUpperCase():k.name,block?11:13,-21,width,block?'':'italic ');
+          }
+          c.restore();
         }
         if(number!=null && helmet){
           c.save(); c.translate(13,0); word(String(number),8,-12,16,'',k.frontNumber); c.restore();
@@ -437,6 +451,7 @@ const Broadcast = (() => {
           'M-56 -78Q-5 -88 56 -78Q68 -75 64 -71Q0 -74 -64 -71Q-68 -75 -56 -78';
         shape(bill,k.brim,'#13152a',1.5);
         shape(bill,ramp(0,-83,0,-70,'#fff2','#09102e99'));
+        if(k.capEdge) shape("M-55 -79Q-7 -87 46 -79",null,k.capEdge,1.7);
         monogram(c,team,helmet);
       }
       if(mask){

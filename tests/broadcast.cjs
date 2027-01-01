@@ -89,6 +89,8 @@ for (const n of names) {
   for (const style of ['home','road','alt']) {
     const kit = ART.kit(letter,style);
     assert.notEqual(kit.body,kit.ink);
+    for(const key of ['brim','trim','pin','cuff','sleeve','frontNumber'])
+      assert.match(kit[key],/^#[0-9a-f]{6}$/i,letter+' '+style+' '+key);
     for (const suffix of [style, style+'-back', style==='home' ? 'uni' : style+'-uni']) {
       const data = fs.readFileSync(__dirname + '/../photos/wear/' + letter + '-' + suffix + '.webp');
       assert.equal(data.toString('ascii',8,12),'WEBP');

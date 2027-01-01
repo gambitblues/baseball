@@ -1,7 +1,7 @@
 // 시즌 엔진. 한 해 1,152경기를 타석마다 계산한다. 화면과 상관없고, 씨앗과 선택이 같으면 같은 시즌이 나온다.
 // 능력은 리그 평균이 0, 1이면 리그에서 손꼽히는 수준. 타자 k 삼진 덜 당함 · b 볼넷 · p 장타 · h 타구질 · s 발 · d 수비, 투수 k 탈삼진 · b 제구 · p 피홈런 억제 · h 맞혀 잡기 · st 한 경기 아웃
 const Sim = (({rng, D}) => {
-const BASE = {k: .195, bb: .092, hbp: .012, hr: .0228, hit: .313};   // 타석당. 2024~2026년 KBO 리그 평균 근처(docs/SEASON.md)
+const BASE = {k: .195, bb: .092, hbp: .012, hr: .0228, hit: .313};   // 타석당. 리그 평균이 여기서 나온다(docs/SEASON.md)
 const LG = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg, SOUL = () => typeof module !== 'undefined' ? require('./soul.js') : globalThis.__soul;
 const logit = p => Math.log(p / (1 - p)), inv = x => 1 / (1 + Math.exp(-x)), LK = logit(BASE.k), LB = logit(BASE.bb), LH = logit(BASE.hr);
 const B = 'G PA AB H D T HR RBI R BB K SB CS E GDP OA'.split(' '), P = 'G GS W L SV HD BS O H R ER HR BB K QS'.split(' ');

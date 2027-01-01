@@ -10,6 +10,38 @@ function save() {
 const btn = (a, t, r = '', c = '', d = '') => `<button class="go ${c}" data-a="${a}" ${d}><span>${t}</span>${r ? `<small>${r}</small>` : ''}</button>`;
 const srcName = (p, k) => k === 'say' ? p.by : s.org ? `${k === 'num' ? '전력분석팀장' : '스카우트팀장'} ${Club.nm(s, k === 'num' ? 'ana' : 'sct')}` : SRC[k].who;
 let pg = '';
+// ── 이어하기, 새로 하기, 저장 칸 ── kept: 처음 화면에서 기다리는 하던 판. scr: new 새로 하기 전에, load 불러오기, put:칸·get:칸 확인
+let kept = null, scr = '', said = '';
+const ON = 'winter20-on', onair = v => { try { v ? sessionStorage.setItem(ON, 1) : sessionStorage.removeItem(ON); } catch (e) {} }, wasOn = () => { try { return !!sessionStorage.getItem(ON); } catch (e) { return false; } };
+const tagOf = q => { const ended = ['final', 'heir', 'cent'].includes(q.step), g = (q.gens || []).length + (q.gd ? 0 : 1); return q.step === 'offers' ? '팀 고르는 중' : `${q.G.names[0]}, ${Y0 + q.y}년${ended ? ' 마침' : ''}${g > 1 ? `, ${g}대` : ''}`; };
+const metaOf = q => ({t: tagOf(q), at: new Date().toLocaleString('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'})});
+const slots = (a, f) => Saves.list.map((m, i) => btn(`${a}:${i + 1}`, `${i + 1}번 칸${f ? f(m) : ''}`, m ? `${m.t}<br>${m.at}` : '비어 있음', 'slot', a === 'get' && !m ? 'disabled' : '')).join('');
+function shelf() {
+  const [k, n] = scr.split(':'), m = n && Saves.list[n - 1], cur = s || kept, H = t => `<h2 tabindex="-1">${t}</h2>`, no = Saves.ok() ? '' : '<p class="note">이 브라우저에서는 저장 칸을 쓸 수 없어요. 하던 판은 저절로 저장돼요.</p>';
+  if (k === 'new') return H('새로 하기') + `<p>하던 판: <b>${tagOf(cur)}</b></p><p>새로 시작하면 이 판은 사라져요. 칸에 남겨 둘까요?</p>` + (no || slots('keepnew', m => m ? '에 덮어쓰고 시작' : '에 남기고 시작')) + btn('new!', '남기지 않고 새로 하기') + btn('back', '돌아가기', '', 'main');
+  if (k === 'put') return H(`${n}번 칸에 덮어쓸까요?`) + `<p>지금 들어 있는 판: <b>${m.t}</b></p><p>덮어쓰면 되돌릴 수 없어요.</p>` + btn('put!:' + n, '덮어쓴다') + btn('back', '그만둔다', '', 'main');
+  if (k === 'get') return H(`${n}번 칸을 불러올까요?`) + `<p>불러올 판: <b>${m.t}</b></p><p>지금 하던 판: <b>${tagOf(cur)}</b></p><p>지금 하던 판은 사라져요. 아까우면 먼저 다른 칸에 저장해 주세요.</p>` + btn('get!:' + n, '불러온다') + btn('back', '그만둔다', '', 'main');
+  if (k === 'load') return H('불러오기') + no + slots('get') + btn('back', '돌아가기', '', 'main');
+  return H('저장과 불러오기') + (said ? `<p class="note" role="status">${said}</p>` : '') + '<p>하는 판은 누를 때마다 저절로 저장돼요. 칸에 따로 남겨 두면 나중에 그때로 돌아갈 수 있어요.</p>' + (no || '<h3>저장하기</h3>' + slots('put') + '<h3>불러오기</h3>' + slots('get')) + btn('home', '처음 화면으로') + btn('pg:menu', '돌아가기', '', 'main');
+}
+const enter = q => { s = q; kept = null; scr = pg = said = ''; sel = s.sel || null; fresh1 = null; sure = false; at = 143; touched = false; onair(1); save(); draw(true, true); };
+const fail = () => { scr = ''; said = '저장 칸을 쓰지 못했어요. 브라우저의 저장 공간을 확인해 주세요.'; draw(true, true); };
+// 판을 다루는 단추면 여기서 끝낸다
+function keep(a) {
+  const [k, n] = a.split(':'), cur = s || kept; if (k !== 'put!' && k !== 'put') said = '';
+  if (k === 'cont') enter(kept);
+  else if (k === 'home') { save(); kept = s; s = null; scr = pg = ''; onair(0); draw(true, true); }
+  else if (k === 'new' && cur && cur.step !== 'offers') { scr = 'new'; draw(true, true); }
+  else if (k === 'new' || k === 'new!') { kept = null; scr = pg = ''; onair(1); act('new'); }
+  else if (k === 'keepnew') Saves.put(+n, metaOf(cur), JSON.stringify(cur)).then(() => keep('new!')).catch(fail);
+  else if (k === 'load') { scr = 'load'; draw(true, true); }
+  else if (k === 'back') { scr = ''; draw(true, true); }
+  else if (k === 'put' && Saves.list[n - 1]) { scr = a; draw(true, true); }
+  else if (k === 'put' || k === 'put!') Saves.put(+n, metaOf(s), JSON.stringify(s)).then(() => { scr = ''; said = `${n}번 칸에 저장했어요.`; draw(true, true); }).catch(fail);
+  else if (k === 'get' && cur) { scr = a; draw(true, true); }
+  else if (k === 'get' || k === 'get!') Saves.get(+n).then(z => { const q = JSON.parse(z); if (!V[q.step] || !q.mk) throw 0; enter(q); }).catch(fail);
+  else return false; return true;
+}
 let Office = null;
 const heard = (p, mark) => { const k = s.seen[p.id] || []; return k.length ? `<ul class="said">${k.map(x => `<li class="${mark && fresh1 === p.id + x ? 'new' : ''}"><b>${srcName(p, x)}</b>“${p.s[x][s.w[p.id]]}”</li>`).join('')}</ul>` : ''; };
 const asks = (p, a, seen) => ['num', 'eye', 'say'].filter(k => !seen.includes(k)).map(k => btn(a + ':' + k, srcName(p, k), SRC[k].t)).join('');
@@ -56,7 +88,7 @@ const pickOf = a => a[(s.seed + s.y * 7) % a.length], clampRank = v => Math.max(
 const HANG = ['편의점에 갔어요. 야구 얘기는 안 하고 라면만 먹었어요.', '목욕탕에 갔어요. 등을 밀어 주는데 너무 세서 눈물이 났어요.', '탁구를 쳤어요. 일부러 져 주는 것 같아서 더 기분이 나빴어요.', '관중이 다 빠질 때까지 더그아웃에 앉아 있었어요. 해바라기씨를 한 봉지 다 먹었고요.', '국밥을 먹었어요. 계산은 서로 하겠다고 하다가 사장님이 정해 주셨어요.'];
 const VISIT = () => { const v = s.f.visit; return v === 's' ? '빈 관중석에 앉아 있었어요. 청소하시던 분이 음료수를 하나 주셨어요.' : `${s.G.ps[v].n} 선수랑 ${HANG[s.y % 5]}`; };
 const V = {
-  title: () => Panels.title(btn('new', '구단 선택하기', '', 'main')),
+  title: () => scr ? shelf() : Panels.title(kept ? btn('cont', '이어하기', tagOf(kept), 'main') + btn('new', '새로 하기') + (Saves.list.some(Boolean) ? btn('load', '불러오기') : '') : btn('new', '구단 선택하기', '', 'main') + (Saves.list.some(Boolean) ? btn('load', '불러오기') : '')),
   offers: () => `<h2 tabindex="-1">어느 팀을 맡을까요?</h2><p>${Y0}년, 열여섯 팀이 두 리그로 나뉘어 함께 출발해요. 선수는 지명으로 똑같이 모아요.</p>` + ['C', 'S'].map(k => `<h3>${Lg.NAME[k]}</h3>` + s.of.filter(o => Lg.lg(o.n) === k).map(o => { const O = LINES.own[Lg.city(o.n)], q = Style.of(o.n); return Office.fold('of' + o.t, o.n, Style.MARKET[q.market][0], Office.parkOf(o.n) + head(O.f, '구단주 ' + O.n, O.d, 'h3') + `<p>“${O.hi}”</p><p>${Style.PHIL[q.phil][0]}. ${Style.PHIL[q.phil][1]} ${Style.LEAN[q.lean]}.</p>` + btn('take:' + o.t, '이 팀을 맡는다', '', 'main')); }).join('')).join(''),
   market: () => {
     const p = person(s, sel), d = s.deal[sel], left = p.last ? p.last - used(s) : 0, n = s.mk.filter(q => open(s, q)).length, seen = s.seen[sel] || [];
@@ -164,7 +196,7 @@ let draft = '';
 function draw(top, focus) {
   if (pg) draft = '';
   if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar();
-  Panels.render(s, pg, Lg.show(s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
+  Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
   chart();
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
@@ -227,14 +259,14 @@ function act(a) {
 }
 $('again').addEventListener('click', Broadcast.replay);
 // 두 번 눌린 것은 막고, 다른 단추를 빨리 누른 것은 받는다
-$('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < (Math.hypot(e.clientX - lastA[0], e.clientY - lastA[1]) < 24 || b.dataset.a === lastA[2] ? GAP : Math.min(GAP, 60))) return; last = now; lastA = [e.clientX, e.clientY, b.dataset.a]; act(b.dataset.a); });
+$('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < (Math.hypot(e.clientX - lastA[0], e.clientY - lastA[1]) < 24 || b.dataset.a === lastA[2] ? GAP : Math.min(GAP, 60))) return; last = now; lastA = [e.clientX, e.clientY, b.dataset.a]; if (!keep(b.dataset.a)) act(b.dataset.a); });
 $('card').addEventListener('pointerdown', point);
 $('card').addEventListener('pointermove', point);
 $('card').addEventListener('keydown', e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12, Home: -999, End: 999}[e.key]; if (d && e.target.id === 'run') { e.preventDefault(); move(at + d); } });
-$('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') || !s) return; pg = pg ? '' : 'menu'; draw(true, true); });
+$('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') || !s) return; scr = ''; pg = pg ? '' : 'menu'; draw(true, true); });
 $('spots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && s && s.step === 'market' && !s.ring) { draft = ''; if (b.dataset.p !== sel) s.f.tour = 1; sel = b.dataset.p; s.sel = sel; s.news = []; fresh1 = null; sure = false; save(); draw(); $('desk').scrollTop = 0; const again = document.querySelector(`[data-p="${sel}"]`); if (again) again.focus({preventScroll: true}); $('live').textContent = `${person(s, sel).pos} ${person(s, sel).n}`; } });
 addEventListener('keydown', e => { if (draft && e.key === 'Escape') act('cancel'); });
 addEventListener('resize', chart);
-const start = d => { try { s = d && d.s || JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; } if (s && (!V[s.step] || !s.mk)) s = null; if (s) sel = s.sel || null; draw(); };
+const start = d => { try { s = d && d.s || JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; } if (s && (!V[s.step] || !s.mk)) s = null; if (s && !(d && d.s) && !wasOn()) { kept = s; s = null; } if (s) { sel = s.sel || null; onair(1); } draw(); Saves.load().then(() => { if (!s || pg === 'sv') draw(); }); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({s})); if (hot && hot.ready) hot.ready(start); else start();
 }

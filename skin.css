@@ -432,7 +432,7 @@ h1 img{width:100%;display:block}
 .ceremony strong,.debut{background:#0b3266;color:#fff;border-left:8px solid #ffcf58;padding:8px 16px;border-radius:0 16px 0 0}
 .debut{margin-bottom:16px;font-weight:900;font-size:var(--t3)}
 .trading,.playerFold[open],.parkPlan{border-radius:16px;overflow:hidden;margin:8px 0 16px;box-shadow:0 3px 0 #0b3b6a26;border:1px solid #8cb5dc}
-.trading .who,.playerFold[open] .pc,.parkPlan{display:flex;align-items:center;padding:16px;gap:8px;background:linear-gradient(120deg,#071f50 15%,#1068b5 76%,#0b559c 76%);color:white;border-bottom:4px solid #ffd259}
+.trading .who,.playerFold[open] .pc,.parkPlan{display:flex;align-items:center;padding:16px;gap:8px;background:#0b559c linear-gradient(120deg,#071f50 15%,#1068b5 76%,#0b559c 76%);color:white;border-bottom:4px solid #ffd259}
 .trading .who b,.trading .who .dim,.playerFold[open] .pc small,.playerFold[open] .pc b{color:white}
 .trading .who strong{margin-left:auto;color:#ffe28a;font-size:var(--t4);font-style:italic}
 .trading .who svg,.playerFold[open] .pc svg{width:clamp(64px,20vw,104px);height:auto;background:#d2edff;border-radius:50%;border:3px solid white}
@@ -475,7 +475,7 @@ h2 img.crest{margin-right:8px}
 #score span img{width:32px;height:32px;vertical-align:middle;margin-right:8px}
 @media(max-width:540px){
  #score span img{width:24px;height:24px;margin-right:0}
- #park.tv #score:not([hidden]){column-gap:4px}
+ #park.tv #score:not([hidden]){column-gap:8px}
  .trading .who img.crest{width:48px;height:48px}
 }
 @media(max-width:359px){

@@ -37,8 +37,10 @@ const SAY = {
   greed: [['계약서를 읽지도 않고 도장을 찍으려고 해요.', '돈보다 집에서 가까운 팀이 좋대요.', '옵션이 뭔지 작년에 처음 알았대요.'], ['연봉 얘기를 먼저 꺼내요.', '다른 선수 계약 금액을 다 외워요.', '에이전트를 세 번 바꿨어요.']],
   frail: [['치료실 위치를 모른대요.', '넘어져도 툭툭 털고 일어나요.', '3년 동안 하루도 안 쉬었대요.'], ['테이프를 안 감은 날이 드물어요.', '날씨가 흐리면 무릎이 먼저 안대요.', '트레이너하고 제일 친해요.']]
 };
+// 투수에게는 타석 얘기를 하지 않는다
+const ARM = {'같은 공에 또 속아요.': '맞은 공을 또 던져요.', '상대 투수 버릇을 먼저 찾아내요.': '상대 타자 버릇을 먼저 찾아내요.', '수비 위치를 스스로 옮겨요.': '타자마다 던지는 순서를 바꿔요.', '지는 날이면 헬멧부터 던져요.': '지는 날이면 글러브부터 던져요.', '자기 타순 얘기를 사람들 앞에서 해요.': '자기 등판 얘기를 사람들 앞에서 해요.', '삼진을 당하면 심판부터 쳐다봐요.': '볼넷을 주면 심판부터 쳐다봐요.', '볼이 스트라이크가 돼도 표정이 없어요.': '스트라이크가 볼이 돼도 표정이 없어요.', '만루에서 초구를 쳐요.': '만루에서 한가운데로 던져요.', '장난으로 반대쪽 타석에서 쳤는데 담장을 넘겼어요.': '장난으로 반대쪽 팔로 던졌는데 스트라이크였어요.'};
 const known = (s, p) => p.t === 0 && !(p.tr === s.y || p.ny === s.y) && (s.y > 0 && !(p.dy === s.y) || !!(s.se && s.se.m >= 2));
-function hint(s, p, n = 2) { if (!known(s, p)) return []; const o = of(p); return KEYS.map(k => [k, o[k] - 50]).filter(x => Math.abs(x[1]) >= 13).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, n).map(([k, v]) => SAY[k][v > 0 ? 1 : 0][String(p.n).charCodeAt(1) % 3]); }
+function hint(s, p, n = 2) { if (!known(s, p)) return []; const o = of(p); return KEYS.map(k => [k, o[k] - 50]).filter(x => Math.abs(x[1]) >= 13).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, n).map(([k, v]) => SAY[k][v > 0 ? 1 : 0][String(p.n).charCodeAt(1) % 3]).map(t => 'st' in p.r ? ARM[t] || t : t); }
 return {young, risk, KEYS, NAME, SAY, of, z, grow, burst, clutch, room, ask, hint, known};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng});
 globalThis.__soul = Soul;

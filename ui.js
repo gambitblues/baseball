@@ -1,6 +1,6 @@
 {
 const $ = id => document.getElementById(id), KEY = 'winter20-v12', GAP = navigator.webdriver ? 20 : 250;
-let s = null, sel = null, fresh1 = null, sure = false, last = 0;
+let s = null, sel = null, fresh1 = null, sure = false, last = 0, lastA = [-99, -99, ''];
 const face = k => Face.of(s, k);
 const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0]   : '', year = () => Y0 + (s ? s.y : 0);
 let unsaved = false;
@@ -25,7 +25,7 @@ const standing = () => { const k = Lg.lg(s.G.names[0]); return one(k) + one(k ==
 const roster = () => { const a = Object.values(s.G.ps).filter(p => p.t === 0), b = a.filter(p => p.x.PA > 0).sort((x, y) => y.x.PA - x.x.PA), q = a.filter(p => p.x.O > 0).sort((x, y) => y.x.O - x.x.O), hot = p => s.cast.some(z => z.id === p.id); return `<h2 class="sub">타자</h2>` + tableOf(['이름', '타율', '홈런', '타점', '도루', 'OPS'], b.map(p => rows([`${p.n}<small>${p.pos}</small>`, Sim.f3(Sim.avg(p.x)), p.x.HR, p.x.RBI, p.x.SB, o3(Sim.ops(p.x))], hot(p)))) + `<h2 class="sub">투수</h2>` + tableOf(['이름', '평균자책', '승패', '세·홀', '이닝', '삼진'], q.map(p => rows([`${p.n}<small>${p.pos.replace('투수', '')}</small>`, Sim.era(p.x).toFixed(2), `${p.x.W}-${p.x.L}`, p.x.SV ? p.x.SV + '세' : p.x.HD ? p.x.HD + '홀' : '-', Sim.ip(p.x.O), p.x.K], hot(p)))); };
 const leaders = (G = s.G, cl = t => club(t), me = 0) => `<div class="lead">${['타율', '홈런', '타점', 'OPS', '안타', '도루', '다승', '평균자책', '탈삼진', '세이브', '홀드', 'WHIP'].map(k => `<div><h3>${k}</h3><ol>${Year.lead(G, k).map(x => `<li class="${x.p.t === me ? 'me' : ''}"><span>${x.p.n}<small>${cl(x.p.t)}</small></span><b>${x.v}</b></li>`).join('')}</ol></div>`).join('')}</div>`;
 // 다른 리그도 같은 표로 본다
-const world = () => { const k = s.wv, tabs = `<div class="tabs">${Object.entries(World.LG).map(([i, l]) => `<button data-a="w:${i}" aria-pressed="${k === i}">${l.n}</button>`).join('')}</div>`; if (!k) return tabs; const G = World.season(s.seed, k, year(), Abroad.xs(s)), t = G.teams.map((T, i) => ({...T, i, p: T.w / (T.w + T.l || 1)})).sort((a, b) => b.p - a.p).slice(0, k === 'NPB' ? 12 : 10), ours = Object.values(G.ps).filter(p => s.mem.some(m => m.id === p.id));
+const world = () => { const k = s.wv, tabs = `<div class="tabs">${Object.entries(World.LG).map(([i, l]) => `<button data-a="w:${i}" aria-pressed="${k === i}">${l.n}</button>`).join('')}</div>`; if (!k) return tabs; const G = k === 'FUT' && Club.farm(s) || World.season(s.seed, k, year(), Abroad.xs(s)), t = G.teams.map((T, i) => ({...T, i, p: T.w / (T.w + T.l || 1)})).sort((a, b) => b.p - a.p).slice(0, k === 'NPB' ? 12 : 10), ours = Object.values(G.ps).filter(p => s.mem.some(m => m.id === p.id));
   return tabs + (ours.length ? `<h3>우리와 인연이 있는 선수</h3>${ours.map(p => `<p><b>${p.n}</b> ${World.short(k, p.t)}, ${Year.line(p)}</p>`).join('')}` : '') + (k === 'HS' ? tableOf(['전국대회', '우승'], G.cups.map(c => rows([c[0], World.name('HS', c[1])]))) : tableOf(['팀', '승', '패', '무', '승률'], t.map((x, i) => rows([`${i + 1} ${G.names[x.i]}`, x.w, x.l, x.d, Sim.f3(x.p)])))) + leaders(G, i => World.short(k, i), -1); };
 const sheet = k => k === 'rank' ? standing() : k === 'team' ? roster() : k === 'ana' ? Office.analysis() : leaders();
 const papers = a => a.map(([h, t]) => `<div class="paper"><b>${h}</b><br>${t}</div>`).join('');
@@ -140,7 +140,7 @@ const V = {
       `<h2 class="sub">올해 우리 팀 최고 선수</h2><p><b>${hero.n}</b> ${Year.line(hero)}</p>` +
       (tried.length ? `<h2 class="sub">사실은 이랬어요</h2><p>${tried.length}명 중 ${n ? n + '명을 잘 봤어요.' : '잘 본 선수가 없어요. 사람 보는 거 어렵죠?'}</p>` + tried.map(card).join('') : '') +
       (rest.length ? `<details><summary>못 물어본 선수 ${rest.length}명</summary>${rest.map(card).join('')}</details>` : '') +
-      (s.aws ? Office.awards(s.aws) : '') + `<h2 class="sub">올해 뽑은 신인</h2>${(se.picks || []).map((i, n) => G.ps[i] ? `<p>${n + 1}라운드 <b>${G.ps[i].n}</b> ${G.ps[i].sch}, ${G.ps[i].pos}</p>` : '').join('')}` +
+      (s.aws ? Office.awards(s.aws) : '') + `<h2 class="sub">올해 뽑은 신인</h2>${(se.picks || []).map((i, n) => G.ps[i] ? `<p>${G.ps[i].rd || n + 1}라운드 <b>${G.ps[i].n}</b> ${G.ps[i].sch}, ${G.ps[i].pos}</p>` : '').join('')}` +
       (se.after ? `<p>5월에 보낸 ${Year.jo(se.after.split(': ')[0], '은', '는')} ${se.after.split(': ')[1]}</p>` : '') +
       `<details><summary>전체 순위</summary>${standing()}</details><details><summary>우리 팀 기록</summary>${roster()}</details><details><summary>리그 기록</summary>${leaders()}</details><details id="wv"${s.wv ? ' open' : ''}><summary>고교, NPB, AAA, MLB 기록</summary>${world()}</details>` + (Gen.over(s) ? btn('final', '지난 해들을 돌아보기', '', 'main') : btn('next', s.fired ? '구단주가 부른다' : '다음 겨울로', '', 'main'));
   }
@@ -187,8 +187,8 @@ function act(a) {
   else if (k === 'next') { if (s.fired) { s.off1 = Career.offers(s); s.step = 'fired'; } else { const r = s.log.at(-1).rk; Career.rollover(s); if (r > 3) { Camp.open(s, 'f'); s.step = 'fcamp'; } } sel = s.sel || sel; }
   else if (k === 'final') { Gen.close(s); s.step = 'final'; }
   else if (k === 'heir' || k === 'cent') s.step = k;
-  else if (k === 'take2') { Gen.next(s, +v); sel = s.sel || null; at = 143; touched = false; }
-  else if (k === 'fired') { s.fired = 0; if (v === 'quit') { Gen.close(s); s.step = 'final'; } else if (v === 'team') { Career.move(s, s.off1.t); Career.rollover(s); sel = s.sel; } else { Career.rollover(s); Career.away(s); s.off1 = Career.offers(s); s.step = 'off'; } }
+  else if (k === 'take2') { const rk = Gen.next(s, +v); if (rk > 3) { Camp.open(s, 'f'); s.step = 'fcamp'; } sel = s.sel || null; at = 143; touched = false; }
+  else if (k === 'fired') { s.fired = 0; if (v === 'quit') { Gen.close(s); s.step = 'final'; } else if (v === 'team') { Career.move(s, s.off1.t); const rk = Sim.rank(s.G); Career.rollover(s); if (rk > 3) { Camp.open(s, 'f'); s.step = 'fcamp'; } sel = s.sel; } else { Career.rollover(s); Career.away(s); s.off1 = Career.offers(s); s.step = 'off'; } }
   else if (k === 'look') { look(s, sel, v); fresh1 = sel + v; top = false; tell = $q(); after(); if (s.news.length) top = true; }
   else if (k === 'offer') { const p = person(s, sel); if (Nod.need(p, v) && !Nod.got(s, sel, v)) s.nod = {id: sel, how: v}; else { const ok = Nod.sign(s, sel, v); tell = ok ? '계약했어요' : '거절했어요'; after(); } }
   else if (k === 'nod') { const q = s.nod; s.nod = null; if (v !== 'back' && q) { const e = Nod.ask(s, q.id, q.how, v); tell = e ? e.t : ''; after(); } }
@@ -208,7 +208,8 @@ function act(a) {
 }
 $('again').addEventListener('click', () => { $('clip').currentTime = 0; roll(); });
 $('clip').addEventListener('ended', () => { $('again').hidden = false; });
-$('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < GAP) return; last = now; act(b.dataset.a); });
+// 두 번 눌린 것은 막고, 다른 단추를 빨리 누른 것은 받는다
+$('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < (Math.hypot(e.clientX - lastA[0], e.clientY - lastA[1]) < 24 || b.dataset.a === lastA[2] ? GAP : Math.min(GAP, 60))) return; last = now; lastA = [e.clientX, e.clientY, b.dataset.a]; act(b.dataset.a); });
 $('card').addEventListener('pointerdown', point);
 $('card').addEventListener('pointermove', point);
 $('card').addEventListener('keydown', e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12, Home: -999, End: 999}[e.key]; if (d && e.target.id === 'run') { e.preventDefault(); move(at + d); } });

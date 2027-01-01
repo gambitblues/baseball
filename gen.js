@@ -15,7 +15,7 @@ function next(s, t) {
   // 앞 단장의 기억은 기록실에만 남는다. 선수들의 마음은 조금 남는다
   s.mem = []; for (const k in s.rel) { s.rel[k] = Math.round(s.rel[k] * 40) / 100; if (!s.G.ps[k] || s.G.ps[k].t < 0 || Math.abs(s.rel[k]) < .1) delete s.rel[k]; }
   for (const k in s.G.ps) if (s.G.ps[k].t === -1) delete s.G.ps[k]; for (const k in s.ct) if (!s.G.ps[k]) delete s.ct[k]; s.cast = s.cast.filter(c => s.G.ps[c.id] && s.G.ps[c.id].t === 0); s.old = []; s.hb = {ask: 0, sign: 0, kid: 0, cold: 0, warm: 0, bold: 0};
-  Object.assign(s, {st: null, gd: 0, g0: s.y + 1, debt: 0, coach: null, fired: 0, off: null, off1: null, h2: null}); Career().rollover(s); s.hand = {y: s.y, t: note(s, !t)}; return true;
+  Object.assign(s, {st: null, gd: 0, g0: s.y + 1, debt: 0, coach: null, fired: 0, ng: 0, off: null, off1: null, h2: null}); Career().rollover(s); s.hand = {y: s.y, t: note(s, !t)}; return rk;
 }
 // 책상 서랍의 메모. 지금 팀에 실제로 있는 사람과 계약만 쓴다
 function note(s, same) {

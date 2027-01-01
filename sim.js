@@ -40,15 +40,16 @@ function lineup(G, T, r) {
 // 한 경기. h 홈, a 원정. 우리 경기면 기억할 만한 순간을 적는다
 function game(G, h, a, r, opt = {}) {
   const T = [G.teams[a], G.teams[h]], L = [lineup(G, T[0], r), lineup(G, T[1], r)], day = G.day, us = G.world ? -1 : h === 0 ? 1 : a === 0 ? 0 : -1, SL = G.world ? null : SOUL(), ev = [], sc = [0, 0], line = [[], []], idx = [0, 0];
-  const pick = t => { const s = G.ps[T[t].sp[(opt.sp ? opt.sp[t] : day) % T[t].sp.length]]; if (!opt.sp && r() < .03 + (s.z || Z0)[2] * .42) { const q = [5, 6, 4].map(i => G.ps[T[t].rp[i]]).find(q => q && !q.dl && !(q.u >= day - 2)); if (q) { q.u2 = q.u; q.u = day; return q; } } return s; };
+  // 선발은 네 경기를 쉬어야 다시 던진다
+  const pick = t => { let s = G.ps[T[t].sp[(opt.sp ? opt.sp[t] : day) % T[t].sp.length]]; if (!opt.sp && !G.world && s.sd !== undefined && day - s.sd < 4) s = T[t].sp.map(i => G.ps[i]).filter(q => q && !q.dl && (q.sd === undefined || day - q.sd >= 4)).sort((a, b) => (a.sd ?? -9) - (b.sd ?? -9))[0] || T[t].rp.map(i => G.ps[i]).filter(q => q && !q.dl && !(q.u >= day - 1)).at(-1) || s; if (!opt.sp && r() < .03 + (s.z || Z0)[2] * .42) { const q = [5, 6, 4].map(i => G.ps[T[t].rp[i]]).find(q => q && !q.dl && !(q.u >= day - 2)); if (q) { q.u2 = q.u; q.u = day; return q; } } return s; };
   const now = [pick(0), pick(1)], usedP = [[now[0]], [now[1]]], pl = [0, 1].map(t => ({o: 0, r: 0, bf: 0, h: 0, k: 0, goal: (now[t].r.st < 8 ? 12 : now[t].r.st + 1.1 + (T[t].tc || TC).leash) + gauss(r) * 3.2})), lead = {w: null, l: null}; let svOf = null;
-  const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; });
+  const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; if (!opt.sp && !G.world) p.sd = day; });
   L.forEach(l => l.all.forEach(x => x.o.x.G++));
   const note = o => { if (us >= 0) ev.push({d: day, op: us ? a : h, home: us, ...o, sc: [sc[us], sc[1 - us]]}); };
   const change = (t, inn) => {                                       // t가 수비. 점수 차를 보고 다음 투수를 고른다
     const d = sc[t] - sc[1 - t], R = T[t].rp, free = i => R[i] && !usedP[t].includes(G.ps[R[i]]) && !(G.ps[R[i]].u >= day - 1 && G.ps[R[i]].u2 >= day - 2); let i = -1;
     if (inn >= 9 && (d > 0 && d <= 3 || d === 0) && free(0)) i = 0; else if (inn === 8 && d >= 0 && d <= 4 && free(1)) i = 1; else if (inn === 7 && d >= 0 && d <= 4 && free(2)) i = 2;
-    if (i < 0) { const c = [3, 4, 5, 6, 2, 1, 0].filter(free); if (!c.length) return; i = d > -3 && d < 5 ? c[r() < .55 || c.length < 2 ? 0 : 1] : c[Math.min(c.length - 1, 1 + (r() * 2 | 0))]; }
+    if (i < 0) { const c = [3, 4, 5, 6, 7, 2, 1, 0].filter(free); if (!c.length) return; i = d > -3 && d < 5 ? c[r() < .55 || c.length < 2 ? 0 : 1] : c[Math.min(c.length - 1, 1 + (r() * 2 | 0))]; }
     const p = G.ps[R[i]], old = now[t]; if (svOf && svOf.p === old && sc[t] > sc[1 - t] && svOf.t === t && old.x && pl[t].o > 0) old.x.HD++;
     now[t] = p; usedP[t].push(p); p.u2 = p.u; p.u = day; p.x.G++; pl[t] = {o: 0, r: 0, bf: 0, h: 0, k: 0, goal: i < 3 ? 3 : 4 + r() * 2}; svOf = d > 0 && d <= 3 ? {p, t, inn} : svOf && svOf.t !== t ? svOf : null;
   };
@@ -86,7 +87,7 @@ function game(G, h, a, r, opt = {}) {
         const e0 = hp + .03 * def, oa = v => near.o.x.OA += .017 * def + .24 * v;              // OAA: 평균 수비수보다 아웃을 얼마나 더 잡았나
         if (r() < hp) { oa(e0 - 1);
           x.H++; p.x.H++; pl[f].h++; const q2 = r(), two = q2 < .188 + R.p * .035, three = !two && q2 > .982 - R.s * .008, n = three ? 3 : two ? 2 : 1; if (two) x.D++; if (three) x.T++;
-          for (let i = 2; i >= 0; i--) if (base[i]) { const to = i + n + (n < 3 && r() < (n === 1 ? .42 + base[i].o.r.s * .08 + (base[i].o.sn || 0) * .03 : .45 + (base[i].o.sn || 0) * .03) && !(i + n + 1 < 3 && base[i + n + 1]) ? 1 : 0); if (to >= 3) score(base[i], bt, 1); else if (!base[to]) base[to] = base[i]; else base[to - 1 >= 0 ? to - 1 : 0] = base[i]; if (to !== i) base[i] = base[i] && to < 3 && base[to] !== base[i] ? base[i] : null; }
+          for (let i = 2; i >= 0; i--) if (base[i] && !walkoff) { const to = i + n + (n < 3 && r() < (n === 1 ? .42 + base[i].o.r.s * .08 + (base[i].o.sn || 0) * .03 : .45 + (base[i].o.sn || 0) * .03) && !(i + n + 1 < 3 && base[i + n + 1]) ? 1 : 0); if (to >= 3) score(base[i], bt, 1); else if (!base[to]) base[to] = base[i]; else base[to - 1 >= 0 ? to - 1 : 0] = base[i]; if (to !== i) base[i] = base[i] && to < 3 && base[to] !== base[i] ? base[i] : null; }
           base[n - 1] = {...bt, p}; if (walkoff) note({t: 'wh', id: o.id, v: p.id, mine: t === us, inn, out, w: 5.5}); else if (late && runs && sc[t] > sc[f] && before[t] <= before[f]) note({t: 'rh', id: o.id, v: p.id, mine: t === us, inn, out, n: sc[t] - before[t], w: 3}); continue;
         }
         oa(e0);
@@ -118,6 +119,9 @@ function day(G) {
   const d = G.day, r = rng(G.seed * 31 + d * 7919 + 17 ^ (G.salt || 0)); if (!G.cal) G.cal = LG().plan(G.names, G.ord, G.seed * 7 + (G.salt || 0) | 0); let us; for (const [h, a] of LG().today(G.cal, d)) { const q = game(G, h, a, r); if (q.ev) us = q; }
   G.day++; G.path = G.path || []; G.path.push(rank(G)); return us;
 }
+// ── 팀을 옮긴 선수의 기록 나누기 ── 팀 기록은 그 팀에서 뛴 만큼만 센다. tx: 떠난 팀에서 남긴 기록, gone: 리그를 떠난 선수가 남긴 기록
+function part(G, p, t, out) { if (!G.day || !(p.x.PA || p.x.O)) return; const P = 'O' in p.x, tx = p.tx || {}, o = {...(tx[t] || {})}; for (const k in p.x) { let v = p.x[k]; for (const q in tx) v -= tx[q][k] || 0; if (v) o[k] = (o[k] || 0) + v; } p.tx = {...tx, [t]: o}; if (out) { const g = G.gone = G.gone || {}; for (const q in p.tx) { const d = (g[q] = g[q] || {b: {}, p: {}})[P ? 'p' : 'b']; for (const k in p.tx[q]) d[k] = (d[k] || 0) + p.tx[q][k]; } } }
+function club(G, t) { const o = {b: {...zero(0)}, p: {...zero(1)}}, add = (d, x, m = 1) => { for (const k in x) d[k] = (d[k] || 0) + x[k] * m; }; for (const p of Object.values(G.ps)) { if (p.t !== t && !(p.tx && p.tx[t])) continue; if (p.t < 0) continue; const d = o['O' in p.x ? 'p' : 'b']; if (p.t === t) { add(d, p.x); if (p.tx) for (const q in p.tx) add(d, p.tx[q], -1); } if (p.tx && p.tx[t]) add(d, p.tx[t]); } const g = G.gone && G.gone[t]; if (g) { add(o.b, g.b); add(o.p, g.p); } return o; }
 const pct = T => T.w / (T.w + T.l || 1);
 const table = G => G.teams.map((T, i) => ({i, w: T.w, l: T.l, d: T.d, p: pct(T)})).sort((a, b) => b.p - a.p || b.w - a.w || a.i - b.i);
 const div = (G, t = 0) => { const k = LG().lg(G.names[t]); return table(G).filter(x => LG().lg(G.names[x.i]) === k); };            // 그 팀이 속한 리그의 순위표
@@ -125,6 +129,6 @@ const rank = (G, t = 0) => 1 + div(G, t).findIndex(x => x.i === t);
 // 기록
 const f3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-', ip = o => `${Math.floor(o / 3)}${o % 3 ? '.' + o % 3 : ''}`;
 const avg = x => x.H / x.AB, obpOf = x => (x.H + x.BB) / (x.AB + x.BB || 1), slgOf = x => (x.H + x.D + 2 * x.T + 3 * x.HR) / x.AB, ops = x => obpOf(x) + slgOf(x), era = x => x.ER * 27 / x.O, whip = x => (x.H + x.BB) * 3 / x.O;
-return {weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
+return {part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 if (typeof module !== 'undefined') module.exports = Sim;

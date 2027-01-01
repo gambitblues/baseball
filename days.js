@@ -7,9 +7,11 @@ function opening(y) { const a = [25, 26, 27, 28, 29, 30].map(d => utc(y, 3, d));
 // 월요일은 쉰다. 달마다 남는 날은 비로 쉬거나, 7월에는 올스타 휴식기
 function season(seed, y) {
   const k = seed + '|' + y; if (keep.has(k)) return keep.get(k); const r = rng(seed * 3 + y * 977 | 0), o = opening(y), from = [o, utc(y, 5, 1), utc(y, 6, 1), utc(y, 7, 1), utc(y, 8, 1), utc(y, 9, 1)], to = [utc(y, 4, 30), utc(y, 5, 31), utc(y, 6, 30), utc(y, 7, 31), utc(y, 8, 31), utc(y, 10, 20)], out = [];
-  for (let m = 0; m < 6; m++) { const need = ENDS[m] - (m ? ENDS[m - 1] : 0); let a = []; for (let t = from[m]; t <= to[m]; t += DAY) if (md(t)[2] !== 1 || t === o) a.push(t); if (m === 3) a = a.filter(t => { const d = md(t)[1]; return d < 13 || d > 18; }); if (m === 5) a = a.slice(0, need + 4); while (a.length > need) a.splice(m || out.length ? r() * a.length | 0 : 1 + (r() * (a.length - 1) | 0), 1); for (let t = to[m]; a.length < need; t -= DAY) if (!a.includes(t)) a.push(t); a.sort((p, q) => p - q); out.push(...a); }
+  for (let m = 0; m < 6; m++) { const need = ENDS[m] - (m ? ENDS[m - 1] : 0); let a = []; for (let t = Math.max(from[m], out.length ? out.at(-1) + DAY : 0); t <= to[m]; t += DAY) if (md(t)[2] !== 1 || t === o) a.push(t); if (m === 3) a = a.filter(t => { const d = md(t)[1]; return d < 13 || d > 18; }); if (m === 5) a = a.slice(0, need + 4); while (a.length > need) a.splice(m || out.length ? r() * a.length | 0 : 1 + (r() * (a.length - 1) | 0), 1); for (let t = to[m] + DAY; a.length < need; t += DAY) if (md(t)[2] !== 1) a.push(t); a.sort((p, q) => p - q); out.push(...a); }
   if (keep.size > 6) keep.clear(); keep.set(k, out); return out;
 }
+// 올스타 휴식기 전까지 치르는 경기 수
+const brk = s => season(s.seed, Y0 + s.y).filter(t => { const [m, d] = md(t); return m < 7 || m === 7 && d < 13; }).length;
 const game = (s, d) => season(s.seed, Y0 + s.y)[Math.max(0, Math.min(143, d))];
 // 시범경기 3월 8일~20일, 월요일은 쉰다
 function spring(y) { const a = []; for (let d = 8; d <= 20; d++) { const t = utc(y, 3, d); if (md(t)[2] !== 1) a.push(t); } return a; }
@@ -24,7 +26,7 @@ function label(s) {
   if (s.step === 'day') return short(game(s, s.G.day)); if (['month', 'card', 'told'].includes(s.step)) return short(game(s, s.G.day - 1)); if (s.step === 'fall') return s.ps && s.ps.now ? short(fall(s, s.ps.st, s.ps.live ? s.ps.live.g.length : 0)) : short(fall(s, 4, 6)); if (s.step === 'end') return '11월'; return '';
 }
 const year = s => Y0 + s.y - (['winter', 'office', 'found', 'fcamp'].includes(s.step) || ['market', 'event'].includes(s.step) ? 1 : 0);
-return {ENDS, opening, season, game, spring, fall, label, year, say, short, DAY};
+return {brk, ENDS, opening, season, game, spring, fall, label, year, say, short, DAY};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng});
 globalThis.__days = Days;
 if (typeof module !== 'undefined') module.exports = Days;

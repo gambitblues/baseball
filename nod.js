@@ -1,7 +1,7 @@
 // 구단주 재가: 총액 60억 이상 계약은 구단주가 도장을 찍어야 한다(docs/MONEY.md). 허락, 조건부 허락, 거절
 const Nod = (({rng, person, offer, used}, Sim, Soul, World, Fin, Career, Rec) => {
 const LINE = 60, H = World.H, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), city = s => String(s.G.names[0]).split(/[ \u00a0]/)[0];
-const SOFT = ['인천', '광주', '동대문', '목포', '수원'];                     // 말을 놓는 구단주. 물려받은 사람도 집안 말투를 따른다
+const SOFT = ['인천', '광주', '동대문', '목포', '수원'];                     // 말을 놓는 구단주. 물려받은 사람은 말을 높인다
 const box = s => s.ap && s.ap.y === s.y ? s.ap.a : (s.ap = {y: s.y, a: {}}).a, cost = (p, how) => p[how === 'L' ? 'cL' : 'cM'], years = (p, how) => p[how === 'L' ? 'yL' : 'yM'], total = (p, how) => cost(p, how) * years(p, how), need = (p, how) => total(p, how) >= LINE, got = (s, id, how) => box(s)[id + how];
 // 설득하는 말 셋. 구단주마다 잘 듣는 말이 다르다
 const WHY = {win: '우승하려면 이 선수가 필요합니다', gate: '관중이 늘고 유니폼이 팔립니다', me: '잘못되면 제가 책임지겠습니다'};
@@ -17,7 +17,7 @@ const SAY = {
   cut: [['선수는 좋은데 값이 너무 세. {a}억이면 찍어 주지.', '조금만 깎아 와. 한 해 {a}억까지는 눈 감을게.'], ['한 해 {a}억까지만 쓸 수 있어요. 그 안에서 해 보세요.', '숫자를 조금 줄여 주세요. 한 해 {a}억이면 찍을게요.']],
   no: [['안 돼. 그 돈이면 2군 아이들을 몇 명을 먹이는데.', '지금은 아니야. 그냥 다른 선수를 알아봐.'], ['이번엔 어렵겠어요. 지금 살림에는 너무 큰 돈이에요.', '미안하지만 도장은 못 찍겠어요.']],
   own: [['내가 데려오라고 했잖아. 뭘 물어봐.'], ['제가 먼저 얘기한 선수잖아요. 당연히 좋죠.']]};
-const line = (s, k, v, n) => { const a = SAY[k][SOFT.includes(city(s)) ? 0 : 1]; return a[(s.seed % 89 + s.y + n) % a.length].replace('{a}', v); };
+const line = (s, k, v, n) => { const a = SAY[k][SOFT.includes(city(s)) && !Career().own(s).f.includes('j') ? 0 : 1]; return a[(s.seed % 89 + s.y + n) % a.length].replace('{a}', v); };
 const low = (p, how, st) => { const y = years(p, how), a = cost(p, how); return st === 'cut' ? Math.max(Math.round(a * .85), Math.floor((LINE - 1) / y)) : Math.floor((LINE - 1) / y); };
 // 재가를 받으러 간다. 반 주가 지나고, 그사이 다른 팀이 데려갈 수도 있다
 function ask(s, id, how, why) {
@@ -26,9 +26,9 @@ function ask(s, id, how, why) {
 }
 // 도장을 받은 뒤의 계약. 깎은 조건은 선수가 거절할 수 있다
 function sign(s, id, how) {
-  const p = person(s, id), e = got(s, id, how); if (!need(p, how)) return offer(s, id, how); if (!e || s.deal[id]) return null; const keep = s.act, full = e.st === 'ok' || e.st === 'vow'; let ok;
-  if (full) { ok = offer(s, id, how); } else { const was = cost(p, how); if (e.a > s.cash) return null; const q = s.G && s.G.ps[id], r = rng(H(s.seed, s.y, 882, p.age, p.n.charCodeAt(1), was)), v = clamp(.2 + (e.a / was - .7) * 2.1 + (s.rel[id] || 0) * .12 + (s.G ? Rec().pull(s, s.G.names[0]) * .15 : 0) - (q ? Soul.z(q, 'greed') * .08 : 0), .05, .92); if (r() < v) { p[how === 'L' ? 'cL' : 'cM'] = e.a; ok = offer(s, id, how); } else { s.deal[id] = 'no'; ok = false; } }
-  s.act = keep; if (ok && full) bind(s, id, e.st, e.why); return ok;
+  const p = person(s, id), e = got(s, id, how); if (!need(p, how)) return offer(s, id, how); if (!e || s.deal[id]) return null; const full = e.st === 'ok' || e.st === 'vow'; let ok;
+  if (full) { ok = offer(s, id, how, 1); } else { const was = cost(p, how); if (e.a > s.cash) return null; const q = s.G && s.G.ps[id], r = rng(H(s.seed, s.y, 882, p.age, p.n.charCodeAt(1), was)), v = clamp(.2 + (e.a / was - .7) * 2.1 + (s.rel[id] || 0) * .12 + (s.G ? Rec().pull(s, s.G.names[0]) * .15 : 0) - (q ? Soul.z(q, 'greed') * .08 : 0), .05, .92); if (r() < v) { p[how === 'L' ? 'cL' : 'cM'] = e.a; ok = offer(s, id, how, 1); } else { s.deal[id] = 'no'; ok = false; } }
+  if (ok && full) bind(s, id, e.st, e.why); return ok;
 }
 // 도장을 받은 계약은 시즌이 끝나고 다시 따진다
 function bind(s, id, st, why) { (s.f.nod = s.f.nod || []).push({id, me: why === 'me' ? 1 : 0, vow: st === 'vow' ? 1 : 0}); }

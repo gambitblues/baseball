@@ -48,3 +48,5 @@
 - 서울 네 팀은 화면에서 '서울 타이거즈'처럼 부르고 연고는 구로 보인다. 안의 열쇠는 연고 이름 그대로이며 `Lg.show`가 화면 직전에 바꾼다(docs/LEAGUE.md). 중계권료는 전액 균등 배분이다.
 - **디자인 합치기**: 디자이너는 `design` 브랜치에 올린다. 일을 시작하기 전과 올리기 전에 `git fetch`로 `origin/design`과 `origin/main`에 새 커밋이 있는지 본다. 합칠 때는 `node tests/handoff.cjs origin/design` → `git merge` → `tests/art.cjs`·`design.cjs`·`play.cjs` → `tests/shots.cjs`로 앞뒤를 눈으로 본다. 디자인 파일은 디자이너 것을, 규칙과 글은 main 것을 지킨다. `main`에 바로 올라왔으면 되돌리지 말고 같은 검사를 한 뒤 이어서 한다. 강제로 밀지 않는다.
 - 게임, 글, 문서에 무엇을 본보기로 했는지 적지 않는다(기획자). 사용 조건이 있는 자료만 `NOTICE.md`에 적는다.
+- **검수에 API 키를 쓰지 않는다(기획자).** Codex는 ChatGPT 계정으로 로그인해서만 돌린다(`codex login --device-auth`). `api.openai.com`으로 직접 보내지 않는다.
+- 2027-01-01 전체 검수에서 고친 것은 `node tests/fixed.cjs`가 지킨다. 팀 기록은 `Sim.club`으로 센다(옮긴 선수는 그 팀에서 뛴 만큼만).

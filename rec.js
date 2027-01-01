@@ -13,11 +13,11 @@ function close(s) {
   const B = of(s), G = s.G, y = now(s), all = Object.values(G.ps).filter(p => p.t >= 0), K = {y};
   for (const g of ['bat', 'pit']) { const a = all.filter(p => pit(p) === (g === 'pit'));
     for (const k in ONE[g]) { const L = B.one[k] = B.one[k] || [], v = a.map(p => [ONE[g][k](p.x), p.n, city(G.names[p.t]), y]).filter(e => e[0]).sort((m, n) => LOW[k] ? m[0] - n[0] : n[0] - m[0]).slice(0, KEEP); if (KING.includes(k) && v[0]) K[k] = [v[0][1], v[0][2], v[0][0]]; v.forEach(e => put(L, e, LOW[k])); }
-    for (const k in CAR[g]) { const L = B.car[k] = B.car[k] || [], q = CAR[g][k]; L.forEach(e => { const p = G.ps[e[3]]; e[4] = p && p.t >= 0 ? 1 : 0; }); a.map(p => [(p.tot && p.tot[q] || 0) + p.x[q], p]).filter(e => e[0]).sort((m, n) => n[0] - m[0]).slice(0, KEEP).forEach(([v, p]) => put(L, [v, p.n, city(G.names[p.t]), p.id, 1], 0, e => e[3] === p.id)); } }
+    for (const k in CAR[g]) { const L = B.car[k] = B.car[k] || [], q = CAR[g][k]; L.forEach(e => { const p = G.ps[e[3]]; e[4] = p && (p.t >= 0 || p.t === -2 || p.t === -3) ? 1 : 0; }); a.map(p => [(p.tot && p.tot[q] || 0) + p.x[q], p]).filter(e => e[0]).sort((m, n) => n[0] - m[0]).slice(0, KEEP).forEach(([v, p]) => put(L, [v, p.n, city(G.names[p.t]), p.id, 1], 0, e => e[3] === p.id)); } }
   B.king.push(K);
   const P = s.ps, last = P.hist.at(-1), ru = last[2], po = new Set([...P.L.C, ...P.L.S]);
   G.teams.forEach((T, t) => { const c = city(G.names[t]), q = B.tm[c] = B.tm[c] || {w: 0, l: 0, d: 0, ch: [], ru: [], fall: 0, top: 0}; q.w += T.w; q.l += T.l; q.d += T.d; if (P.champ === t) q.ch.push(y); if (ru === t) q.ru.push(y); if (po.has(t)) q.fall++; if (P.L.C[0] === t || P.L.S[0] === t) q.top++;
-    const b = {}, p = {}; all.forEach(z => { if (z.t !== t) return; const d = pit(z) ? p : b; for (const k in z.x) d[k] = (d[k] || 0) + z.x[k]; }); const V = {'한 시즌 최다승': T.w, '팀 타율': Sim.avg(b), '팀 홈런': b.HR, '팀 득점': b.R, '팀 도루': b.SB, '팀 평균자책': Sim.era(p)}; for (const k in V) put(B.tt[k] = B.tt[k] || [], [V[k], c, y], k === '팀 평균자책'); });
+    const {b, p} = Sim.club(G, t); const V = {'한 시즌 최다승': T.w, '팀 타율': Sim.avg(b), '팀 홈런': b.HR, '팀 득점': b.R, '팀 도루': b.SB, '팀 평균자책': Sim.era(p)}; for (const k in V) put(B.tt[k] = B.tt[k] || [], [V[k], c, y], k === '팀 평균자책'); });
 }
 const tsay = (k, v) => k === '팀 타율' ? f3(v) : k === '팀 평균자책' ? f2(v) : v + ({'한 시즌 최다승': '승', '팀 득점': '점'}[k] || '개');
 // ── 명문 ── 우승은 오래 남고, 가까운 해의 성적이 더 크다

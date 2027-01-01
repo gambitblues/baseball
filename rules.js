@@ -7,12 +7,12 @@ const remember = (s, id, k, t, v = 0) => { s.mem.push({y: s.y, id, k, t}); s.rel
 const used = s => 8 - s.act;
 const open = (s, p) => !s.deal[p.id];
 function look(s, id, k, free) { (s.seen[id] = s.seen[id] || []).push(k); s.hb.ask++; if (!free) spend(s); return person(s, id).s[k][s.w[id]]; }
-function offer(s, id, how) {
+function offer(s, id, how, free) {
   const p = person(s, id), cost = p[how === 'L' ? 'cL' : 'cM'];
   if (cost > s.cash) return null;
   const pull = globalThis.__rec && s.G ? globalThis.__rec.pull(s, s.G.names[0]) * .8 : 0, like = s.rel[id] || 0, ok = like > -2 - pull && (how === 'L' || s.w[id] !== 0 || like + pull >= 2);
   s.deal[id] = ok ? how : 'no'; if (ok) { s.cash -= cost; s.ct[id] = {a: cost, y: how === 'L' ? p.yL : p.yM}; s.hb.sign++; }
-  spend(s); return ok;
+  if (!free) spend(s); return ok;
 }
 function spend(s) {
   s.act--;

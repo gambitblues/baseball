@@ -40,7 +40,7 @@ function fa(s) { const G = s.G, us = d => d === 'L' || d === 'M'; for (const m o
 function trade(s, t, give, take, say) { const G = s.G, n = a => a.map(k => G.ps[k]).filter(Boolean).sort((x, y) => Sim.lvl(y) - Sim.lvl(x))[0], p = n(give), q = n(take); if (!p && !q) return; const love = give.reduce((a, k) => a + (G.ps[k] && (G.ps[k].aw || s.cast.some(c => c.id === k)) ? 1 : 0), 0); post(s, 'deal', {p: p ? p.n : '지명권', q: q ? q.n : '지명권', o: city(G.names[t]), say}, {who: {p: p && p.n, pi: p && p.id, q: q && q.n, qi: q && q.id}, c: 5}); bump(s, (p && q ? (Sim.lvl(q) - Sim.lvl(p)) * 3 : 0) - love * .8); }
 const dealx = (s, a, b, h, say) => post(s, 'dealx', {h, say, o: city(s.G.names[a])}, {c: 2});
 const alien = (s, p) => post(s, 'alien', {p: p.n, say: `${p.nat || '미국'} 출신 ${p.pos}, ${p.pay}만 달러`}, {c: 4}), bye = (s, p) => post(s, 'bye', {p: p.n}, {c: 3});
-const draft = (s, x, n) => post(s, 'rookie', {p: x.n, n, say: `${x.sch} ${x.pos}`}, {who: {p: x.n}});
+const draft = (s, x, n) => post(s, 'rookie', {p: x.n, n, rd: x.rd || 1, say: `${x.sch} ${x.pos}`}, {who: {p: x.n}});
 const mgr = (s, p) => post(s, 'mgr', {m: p.n});
 function start(s) { const p = Object.values(s.G.ps).filter(p => p.t === 0 && p.fr === 1)[0]; post(s, 'launch', {p: p ? p.n : ''}, {c: 5}); }
 function autumn(s) { if (Object.values(s.ps.L).some(a => a.includes(0))) { const T = s.G.teams[0]; post(s, 'fall', {v: `${T.w}승 ${T.l}패, ${base(s).L} ${Sim.rank(s.G)}위`}); bump(s, 8); } }

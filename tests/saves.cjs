@@ -9,4 +9,6 @@ await p.click('[data-club]');await p.waitForTimeout(260);const sv=await B();if(!
 await go('new');await shot('new');ok(await st()===one,'묻는 동안 판이 그대로');ok((await B()).includes('keepnew:2'),'남기고 새로 하기');await go('keepnew:2');await p.waitForTimeout(300);ok((await st()).split(',')[1]==='offers','새 판');await p.evaluate(()=>document.querySelectorAll('[data-a^="take:"]')[9].click());await p.waitForTimeout(260);const two=await st();ok(two!==one,'새 판이 같은 판');await p.close();
 await open();await go('load');await go('get:2');ok((await B()).includes('get!:2'),'불러오기 전에 묻기');await shot('get');await go('get!:2');await p.waitForTimeout(300);ok(await st()===one,'칸에서 불러온 판',await st(),one);await p.reload();await p.waitForTimeout(300);ok(await st()===one,'불러온 뒤 새로고침');
 // 이미 남긴 판이 두 번 눌러도 안전
-await p.click('[data-club]');await p.waitForTimeout(260);ok(!/undefined|null|NaN/.test(await T()),'깨진 글');console.log('저장 문제',bad);await b.close();if(bad)process.exit(1)})()
+await p.click('[data-club]');await p.waitForTimeout(260);ok(!/undefined|null|NaN/.test(await T()),'깨진 글');// 옛 연고지 이름이 남은 판도 열린다
+await p.evaluate(()=>localStorage.setItem('winter20-v12',localStorage.getItem('winter20-v12').replaceAll('제주','목포')));await p.reload();await p.waitForTimeout(300);await p.evaluate(()=>{const x=document.createElement('button');x.dataset.a='pg:parks';document.querySelector('#card').append(x);x.click()});await p.waitForTimeout(300);{const t=await T();ok(/제주 시호크스/.test(t)&&!/목포/.test(t),'옛 이름이 남은 판')}
+console.log('저장 문제',bad);await b.close();if(bad)process.exit(1)})()

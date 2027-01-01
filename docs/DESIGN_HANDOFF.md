@@ -47,7 +47,7 @@ git add -A && git commit -m "무엇을 바꿨는지" && git push origin design-b
 - 구단마다 셋: `<글자>-uni`(유니폼), `<글자>-train`(훈련복), `<글자>-cap`(모자). `uni`에는 등번호 자리를 비워 둔다.
 - 모두 함께: `office`(프런트), `suit`(구단주), `plain`(기자).
 - 서울 네 팀(서울 타이거즈, 스왈로즈, 팔콘스, 팬서스)은 아래에서 연고로 적었다.
-- 글자: 강남 T, 잠실 S, 용산 F, 동대문 N, 인천 L, 수원 P, 원주 B, 대전 W, 광주 G, 전주 H, 대구 E, 부산 D, 울산 O, 창원 R, 나주 A, 목포 K.
+- 글자: 강남 T, 잠실 S, 용산 F, 동대문 N, 인천 L, 수원 P, 원주 B, 대전 W, 광주 G, 전주 H, 대구 E, 부산 D, 울산 O, 창원 R, 나주 A, 제주 K.
 
 **켜는 법**: `art-pack.js`에 얼굴 수, 나이대, 옷 이름을 적는다.
 ```js
@@ -62,7 +62,7 @@ faces: {km: 240, kf: 40, fm: 60, am: 20}, ages: ['a', 'b', 'c'], wear: ['T-uni',
 
 ## 구장과 장면
 - 구장: `parks/<이름>-game|clear|rain.webp`, 900×1170. 돔은 `rain`이 없다. FA 시장에서 선수 얼굴이 그라운드 위에 놓이므로 **홈, 마운드, 베이스의 위치를 지금 그림과 맞춘다.**
-- 강남 tower, 잠실 river, 용산 rail, 동대문 gate, 인천 harbor, 수원 castle, 원주 peak, 대전 science, 광주 ridge, 전주 hanok, 대구 sun, 부산 bridge, 울산 whale, 창원 crane, 나주 pear, 목포 islands.
+- 강남 tower, 잠실 river, 용산 rail, 동대문 gate, 인천 harbor, 수원 castle, 원주 peak, 대전 science, 광주 ridge, 전주 hanok, 대구 sun, 부산 bridge, 울산 whale, 창원 crane, 나주 pear, 제주 islands.
 - 장면: `play/<이름>.mp4`, `.webm`, `.webp`(마지막 장면), 736×544, 소리 없음. 이름 끝의 `h`는 우리 수비, `a`는 우리 공격. 지금은 모든 팀이 같은 영상이다.
 
 ## 넣은 뒤 확인

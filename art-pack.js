@@ -7,6 +7,8 @@ const ART = {
   wear: ['office','plain','suit', ...Array.from('TSFNLPBWGHEDORAK').flatMap(l => ['uni','cap','train'].map(k => l+'-'+k))],                              // 있는 옷. 예: 'T-uni', 'T-train', 'T-cap', 'office', 'suit', 'plain'
   number: [56, 78]                       // 유니폼 등번호 자리(80×80 안에서)
 };
+// Display aliases for legacy franchise keys. Saves and fixture IDs keep their original spelling.
+ART.location = text => text.replaceAll('목포','제주');
 // Club wardrobe
 // Wardrobe order. Name, cap, accent, wordmark, cut, home / road / alternate.
 // Each fabric lists its ink and optionally pin spacing, sleeve, stripe and trim.

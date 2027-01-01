@@ -62,7 +62,7 @@ faces: {km: 240, kf: 40, fm: 60, am: 20}, ages: ['a', 'b', 'c'], wear: ['T-uni',
 
 ## 구장과 장면
 - 구장: `parks/<이름>-game|clear|rain.webp`, 900×1170. 돔은 `rain`이 없다. FA 시장에서 선수 얼굴이 그라운드 위에 놓이므로 **홈, 마운드, 베이스의 위치를 지금 그림과 맞춘다.**
-- 강남 tower, 잠실 river, 용산 rail, 동대문 gate, 인천 harbor, 수원 castle, 원주 peak, 대전 science, 광주 ridge, 전주 hanok, 대구 sun, 부산 bridge, 울산 whale, 창원 crane, 나주 pear, 목포 islands.
+- 강남 tower, 잠실 river, 용산 rail, 동대문 gate, 인천 harbor, 수원 castle, 원주 peak, 대전 science, 광주 ridge, 전주 hanok, 대구 sun, 부산 bridge, 울산 whale, 창원 crane, 나주 pear, 제주 islands.
 - 장면: `play/<이름>.mp4`, `.webm`, `.webp`(마지막 장면), 736×544, 소리 없음. 이름 끝의 `h`는 우리 수비, `a`는 우리 공격. 지금은 모든 팀이 같은 영상이다.
 
 ## 넣은 뒤 확인
@@ -73,3 +73,8 @@ node tests/broadcast.cjs && node tests/reactions.cjs   # 중계 컷과 표정이
 node tests/spots.cjs     # FA 선수 단추가 어느 폭에서도 잘리지 않는지
 node tests/design.cjs    # 글자 크기, 대비, 간격, 키보드, 200% 글자
 ```
+
+## 제주 시호크스와 중계 그림
+- 시호크스는 K와 islands 파일명을 계속 쓴다. 이전 저장 데이터의 목포 표기는 ART.location에서 제주로 보여 준다. 구단과 지역을 찾을 때는 저장된 키를 그대로 쓴다. 리그의 위치와 이동 거리는 개발 쪽에서 관리한다.
+- 16개 구장의 전경과 타석용 배경은 WebP에 조명과 관중을 미리 그려 넣는다. 타석 배경 위쪽의 투명 영역은 타자와 전광판이 보이는 자리다. 돔 5곳에는 우천 배경이 없다.
+- 중계 때 배트와 공의 마모, 타르, 로진은 broadcast.js에서 그린다. 경기 결과나 저장값을 바꾸지 않는다. 선수별로 같은 위치에 자국이 남도록 장비별 시드를 쓴다.

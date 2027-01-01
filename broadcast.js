@@ -29,7 +29,7 @@ const Broadcast = (() => {
     const runner = type === 'cs' || type === 'sb';
     const attacking = ['hr','sb','k'].includes(type);
     const hero = type === 'k' ? defense : attacking ? offense : defense;
-    const city = team => Lg.show(Lg.city(s.G.names[team]));
+    const city = team => ART.location(Lg.show(Lg.city(s.G.names[team])));
     const kit = team => Face.letter(s.G.names[team]);
     const player = s.G.ps[['cs','bk'].includes(type) ? e.c : e.id]?.n;
     const prefix = e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : '';
@@ -52,7 +52,10 @@ const Broadcast = (() => {
       intro: hitter ? [hitter.n,hitter.pos] : [city(offense),'공격'],
       mound: thrower ? thrower.n : city(defense),
       homeKit: !fall && !clash && Number.isInteger(q.d) && (q.d+1)%6===0 ? 'alt' : 'home',
-      type, park: venue.park, turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
+      night:fall || !!venue.dome || venue.look==='science',
+      batSeed:equipmentSeed(kit(offense),batter??hitter?.n),
+      fieldSeed:equipmentSeed(kit(defense),pitcher??thrower?.n), inning:e.inn||1,
+      type, park: ART.location(venue.park), turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
       visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
@@ -134,6 +137,14 @@ const Broadcast = (() => {
       c.lineWidth=1.7;
       c.stroke(new Path2D(piping));
     }
+    const key=team===m.bat?m.batSeed:m.fieldSeed;
+    const dirt=c.createRadialGradient(x+w*.7,y+h*.7,0,x+w*.7,y+h*.7,w*.23);
+    dirt.addColorStop(0,'#a354304a'); dirt.addColorStop(1,'#94472600');
+    c.fillStyle=dirt; c.fillRect(x,y,w,h);
+    for(let j=0;j<14;j++){
+      const u=Math.sin(key+j*13),v=Math.cos(key+j*19);
+      c.fillStyle='#71361461'; c.fillRect(x+w*(.7+.16*u),y+h*(.7+.14*v),w*.026,h*.023);
+    }
     const shade=c.createLinearGradient(x,y,x+w,y+h*.3);
     shade.addColorStop(0,'#07123388'); shade.addColorStop(.45,'#fff3'); shade.addColorStop(1,'#1a133c55');
     c.fillStyle=shade; c.fillRect(x,y,w,h); c.restore();
@@ -169,16 +180,16 @@ const Broadcast = (() => {
       g.fillStyle=color; g.font='900 '+size+'px sans-serif'; g.textAlign='center';
       g.fillText(text,x,y);
     };
-    g.drawImage(park,0,0,900,m.dome?410:287,0,0,960,267);
-    if(!m.dome) {
-      rect(0,0,960,267,'#b8d9e947');
-      for(const x of [139,820]){
-        line('M'+x+' 265v-128',11,'#61788a');
-        line('M'+(x-3)+' 265v-128',3,'#d0e4eb');
-        for(let i=0;i<7;i++){
-          rect(x-40+i*3,108+i*6,80-i*6,6,'#344659');
-          for(let j=0;j<13-i;j++)rect(x-38+i*3+j*6,109+i*6,3,3,'#e1ecf6');
-        }
+    g.drawImage(park,0,0,900,m.dome?320:215,0,0,960,264);
+    rect(0,0,960,264,'#c5eaff14');
+    if(m.night && !m.dome){
+      const sky=g.createLinearGradient(0,0,0,265);
+      sky.addColorStop(0,'#071640d9');sky.addColorStop(1,'#1019434f');
+      rect(0,0,960,265,sky);
+      for(const x of [57,903]){
+        const glow=g.createRadialGradient(x,94,1,x,94,106);
+        glow.addColorStop(0,'#fff');glow.addColorStop(.27,'#dbf5ffb0');glow.addColorStop(1,'#50abff00');
+        rect(x-106,-12,212,212,glow);
       }
     }
     // Crowd and outfield wall follow the curve toward the foul poles.
@@ -201,7 +212,9 @@ const Broadcast = (() => {
     rect(378,198,204,77,'#081f30');
     rect(369,183,222,20,'#edeeea');
     label(m.park,480,198,15,'#1a3754');
+    g.save();g.shadowColor='#ffcd65';g.shadowBlur=8;
     label(club,480,251,25,'#fff4bd');
+    g.restore();
     for(const x of [389,545]){
       for(let i=0;i<5;i++)rect(x,209+4*i,23+i,1,'#8cc6e37a');
     }
@@ -215,9 +228,14 @@ const Broadcast = (() => {
       g.drawImage(bg,480-w/2,277+y*.65,w,1,0,350+y,960,2);
     }
     rect(0,350,960,94,'#5573404d');
+    for(let j=0;j<7;j++){
+      const x=j*160;
+      g.fillStyle='#d7ff9a15';
+      g.fill(new Path2D('M'+x+' 350h68l'+(x-370)*.2+' 94h-82Z'));
+    }
     const dirt=(path,x,y,w,h)=>{
       g.save(); g.clip(new Path2D(path));
-      g.drawImage(bg,147,397,650,63,x,y,w,h);
+      g.drawImage(bg,178,462,604,72,x,y,w,h);
       rect(x,y,w,h,'#efa46222'); g.restore();
     };
     dirt('M0 366H960V392Q480 359 0 392Z',0,366,960,26);
@@ -256,6 +274,33 @@ const Broadcast = (() => {
     c.fill(path,'evenodd');
     c.restore();
   }
+  // Read-only, deterministic surface variation. No random draws from the season.
+  function equipmentSeed(team,player) {
+    let h=37;
+    for(const ch of team+'/'+(player??'')) h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
+    return h;
+  }
+  // Cache the dielectric GGX specular lobe for each curved surface in local UV space.
+  const highlights=new Map();
+  function highlight(roughness){
+    if(highlights.has(roughness))return highlights.get(roughness);
+    const tile=document.createElement('canvas');
+    tile.width=128; tile.height=96;
+    const ctx=tile.getContext('2d'),pixels=ctx.createImageData(128,96);
+    const a=roughness**4;
+    const visibility=t=>2*t/(t+Math.sqrt(a+(1-a)*t*t));
+    for(let y=0;y<96;y++)for(let x=0;x<128;x++){
+      const u=(x-64)/65,v=(y-48)/49,z=Math.sqrt(Math.max(0,1-u*u-v*v));
+      const nl=-.54*u-.72*v+.436*z;
+      if(nl<=0 || z<.01)continue;
+      const nh=(-.54*u-.72*v+1.436*z)/Math.sqrt(2.872);
+      const lobe=.04*a*visibility(nl)*visibility(z)/(4*z*(1+(a-1)*nh*nh)**2);
+      const k=(y*128+x)*4;
+      pixels.data.set([255,250,231,Math.round(178*lobe/(lobe+.28))],k);
+    }
+    ctx.putImageData(pixels,0,0);highlights.set(roughness,tile);
+    return tile;
+  }
   function action(c, bg, m, time, reverse) {
     const {type,field,bat} = m;
     const arc = n => Math.sin(Math.PI*n);
@@ -292,11 +337,39 @@ const Broadcast = (() => {
       light.addColorStop(1,'#0c112980');
       oval(0,0,1,1,color);
       oval(0,0,1,1,light);
+      if(w>=15)c.drawImage(highlight(.64),-1,-1,2,2);
       c.restore();
     }
     function stroke(x,y,X,Y,width,color) {
       c.beginPath(); c.moveTo(x,y); c.lineTo(X,Y);
       c.lineCap='round'; c.lineWidth=width; c.strokeStyle=color; c.stroke();
+    }
+    // Stable marks move with each piece of equipment, including through cuts.
+    const seed=m.batSeed??equipmentSeed(bat,m.batterName??m.batterNo);
+    const wear=.42+.58*unit((m.inning||1)/9);
+    function flecks(key,x,y,w,h,count,color,size=1){
+      let n=key|1;
+      const next=()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296);
+      for(let j=0;j<count;j++){
+        const a=next()*Math.PI*2,r=next(),z=(.24+next())*size;
+        oval(x+w*r*Math.cos(a),y+h*r*Math.sin(a),1.6*z,z*.67,color,-.6+next()*.4);
+      }
+    }
+    function batFinish(x,y,X,Y){
+      const length=Math.hypot(X-x,Y-y);
+      c.save();c.translate(x,y);c.rotate(Math.atan2(Y-y,X-x));
+      for(let i=0;i<6;i++)stroke(16+i*4,-4,19+i*4,4,1.3,'#ffe4b591');
+      for(let i=0;i<4;i++)stroke(.58*length+i*3,-5+i*3,length-3-i*2,-4+i*3,.65,'#7f401e72');
+      flecks(seed,.81*length,0,16,5,22,'#64301a85',1.16);
+      stroke(.69*length,4,.73*length,-3,1.4,'#fff0bcab');
+      stroke(.87*length,-5,.91*length,2,1.2,'#573426a1');
+      c.restore();
+    }
+    function shadow(x,y,w,h,opacity){
+      c.save();c.translate(x,y);c.scale(w,h);
+      const a=c.createRadialGradient(0,0,0,0,0,1);
+      a.addColorStop(0,'#160f20');a.addColorStop(.75,'#231522e0');a.addColorStop(1,'#2c172000');
+      c.globalAlpha*=opacity;c.fillStyle=a;c.fillRect(-1,-1,2,2);c.restore();
     }
     // Integrate a short shutter interval along the actual flight path.
     function ball(x,y,r,dx=0,dy=0) {
@@ -312,6 +385,15 @@ const Broadcast = (() => {
       gloss(x,y,r,r,'white');
       c.save();
       c.translate(x,y); c.rotate(.55+time*16); c.scale(r,r);
+      if(r>6){
+        flecks(seed,.22,.22,.41,.34,13,'#99634090',.095);
+        stroke(-.44,-.26,-.2,-.47,.085,'#8f654782');
+        for(let j=-2;j<=2;j++){
+          const y=j*.23,u=.42+y*y*.6;
+          stroke(-u-.09,y-.06,-u+.09,y+.06,.052,'#8d2634');
+          stroke(u-.09,y+.06,u+.09,y-.06,.052,'#8d2634');
+        }
+      }
       shape('M-.68 -.64Q-.16 0 -.68 .64M.68 -.64Q.16 0 .68 .64',null,'#bb3a39',.105);
       c.restore();
     }
@@ -334,10 +416,12 @@ const Broadcast = (() => {
       c.save();
       c.translate(x,y); c.scale(scale,scale);
       const k=ART.kit(team,styleFor(m,team)), color=k.base;
-      oval(24,0,73,11,'#23162965',.07);
-      oval(9,1,51,5,'#1e112943');
+      const dirtKey=helmet?seed:(m.fieldSeed||71);
+      shadow(32,0,87,13,.46);
+      shadow(7,1,55,7,.34);
       for(const d of [-1,1]) {
         const dx=d*(23+stride), dy=-9-(d<0?lift:0);
+        shadow(dx,0,26,4+Math.abs(dy+9)*.06,.56/(1+Math.abs(dy+9)/11));
         c.save(); c.translate(dx,dy); c.scale(d,1);
         const shoe='M-23 7Q-24 -13 -6 -13Q23 -12 25 6Q16 12 -23 7';
         shape(shoe,color);
@@ -351,6 +435,13 @@ const Broadcast = (() => {
       c.save();
       c.beginPath(); c.ellipse(0,-28,35,33,0,0,2*Math.PI); c.clip();
       cloth(c,k,-35,-53,70,59);
+      if(scale>.8){
+        c.save();c.globalAlpha=wear;
+        const side=dirtKey%2?1:-1;
+        flecks(dirtKey,side*21,-14,12,9,21,'#9047256e',1.9);
+        flecks(dirtKey+5,-side*24,-32,7,5,10,'#be804c77',1);
+        c.restore();
+      }
       for(const d of [-1,1]){
         if(k.cut==='pipe') stroke(24*d,-39,24*d,-9,1,k.trim);
         stroke(22*d,-39,22*d,-9,1,'#fff5');
@@ -430,6 +521,20 @@ const Broadcast = (() => {
       shape(cap,k.classic ? ramp(0,-136,0,-75,'#f7edd936','#fff0','#09090d90') :
         ramp(0,-136,0,-75,'#c8edff47','#fff0','#050920ae'));
       shape(cap,ramp(-59,-95,59,-95,'#060f2699','#fff0','#050c2580'));
+      c.save();c.clip(new Path2D(cap));
+      c.drawImage(highlight(helmet ? .32 : .63),-61,-139,122,91);
+      if(helmet && scale>.8){
+        c.globalAlpha=wear;
+        stroke(-46,-99,-37,-104,1,'#f4edde6b');
+        stroke(-45,-96,-41,-99,.65,'#fff7eb80');
+        if(seed%3===0){
+          const x=back?-35:36;
+          flecks(seed,x,-96,13,17,36,'#24150fc2',2.75);
+          flecks(seed+1,x-2,-96,9,12,14,'#97562380',1.65);
+          flecks(seed+4,x-4,-104,6,6,7,'#f8d59883',.78);
+        }
+      }
+      c.restore();
       shape('M0 -136Q-29 -120 -24 -76M0 -136Q29 -120 24 -76',null,'#06132e61',1);
       if(!helmet) oval(0,-136,5,2,color);
       haze(-20,-115,k.classic?37:26,k.classic?'#fff5df44':'#fffad671');
@@ -451,6 +556,7 @@ const Broadcast = (() => {
           'M-56 -78Q-5 -88 56 -78Q68 -75 64 -71Q0 -74 -64 -71Q-68 -75 -56 -78';
         shape(bill,k.brim,'#13152a',1.5);
         shape(bill,ramp(0,-83,0,-70,'#fff2','#09102e99'));
+        c.save();c.clip(new Path2D(bill));c.drawImage(highlight(.29),-64,-87,121,16);c.restore();
         if(k.capEdge) shape("M-55 -79Q-7 -87 46 -79",null,k.capEdge,1.7);
         monogram(c,team,helmet);
       }
@@ -484,8 +590,8 @@ const Broadcast = (() => {
       for(const x of [6,222,509,720,954])stroke(x,317,x,368,5,'#0b443f');
       c.fillStyle='#eee6c9'; c.font='italic 900 23px sans-serif'; c.textAlign='center';
       for(const x of [114,480,846]) c.fillText(ART.clubs[m.host][0].toUpperCase(),x,350);
-      c.drawImage(bg,0,278,960,54,0,368,960,172);
-      c.drawImage(bg,204,408,552,68,0,427,960,113);
+      c.drawImage(bg,0,311,960,64,0,368,960,172);
+      c.drawImage(bg,204,462,552,70,0,427,960,113);
       stroke(20,488,920,488,6,'#fff9df');
       stroke(0,209,960,209,3,'#49726b');
       stroke(60,208,224,208,22,ART.kit(bat,styleFor(m,bat)).base);
@@ -499,6 +605,7 @@ const Broadcast = (() => {
         const tip=88-17*arc(ease);
         stroke(47,-28,tip,-161,10,'#582616');
         stroke((47+tip)/2,-94,tip,-161,16,ramp(tip-7,0,tip+8,0,'#6f351e','#ffd186','#fff0ce','#b46d34'));
+        batFinish(47,-28,tip,-161);
         stroke(24,-27,47,-33,18,ART.kit(bat,styleFor(m,bat)).base);
         gloss(51,-43,15,15,skin);gloss(45,-24,16,16,skin);
       },false,true);
@@ -538,6 +645,7 @@ const Broadcast = (() => {
         stroke(hand,y,x1,y1,9,'#773923');
         stroke((hand+x1)/2,(y+y1)/2,x1,y1,17,'#e7b666');
         stroke((hand+x1)/2-2,(y+y1)/2-2,x1-2,y1-2,5,'#fff0b7');
+        batFinish(hand,y,x1,y1);
         stroke(swing>.5?24:-24,-27,hand,y,19,ART.kit(bat,styleFor(m,bat)).base);
         gloss(hand,y,18,18,skin); gloss(hand+8*Math.cos(angle(swing)),y+8*Math.sin(angle(swing)),16,16,skin);
       },false,true);
@@ -564,12 +672,12 @@ const Broadcast = (() => {
       c.drawImage(bg,0,0,960,196,0,0,960,222);
       c.drawImage(seats(bg),0,0,960,143);
       haze(164,66,499,'#ffeca62e');
-      c.drawImage(bg,0,283,960,35,0,222,960,318);
+      c.drawImage(bg,0,311,960,65,0,222,960,318);
       c.save();
       c.beginPath();
       c.ellipse(490,389,640,102,0,0,Math.PI*2);
       c.clip();
-      c.drawImage(bg,236,396,450,68,0,285,960,210);
+      c.drawImage(bg,236,462,450,70,0,285,960,210);
       c.restore();
       oval(490,375,53,17,'white');
       if(steal){
@@ -619,14 +727,25 @@ const Broadcast = (() => {
       stroke(x,y,X,Y,10,'#44251e');
       const nx=8*Math.sin(angle),ny=-8*Math.cos(angle);
       stroke((x+X)/2,(y+Y)/2,X,Y,17,ramp(X-nx,Y-ny,X+nx,Y+ny,'#864627','#efb465','#fff2b8','#b97134'));
+      batFinish(x,y,X,Y);
       gloss(x,y,17,17,skin); gloss(x+14,y+5,16,16,skin);
     });
+    // Rosin bag and chalk stay on the mound. The short plume trails the throwing hand.
+    shadow(359,469,22,4,.48);
+    shape('M340 468L346 459Q357 455 369 461L375 469Q357 474 340 468Z',ramp(0,457,0,472,'#fffdf1','#e3ddcf','#a29181'));
+    flecks(41,360,471,32,6,26,'#fff7d7ad',1.2);
     // Release point is transformed with the pitching shoulder.
     let origin;
     player(field,198+59*fire,468-30*fire,1.78,-.22*wind+.74*fire,11*fire,52*arc(unit(time/.93)),true,()=>{
       const x=50+27*arc(fire)-32*fire+42*pitch, y=-26-78*wind-28*arc(fire)-12*fire+76*pitch;
       glove(-44,-27-18*wind+19*fire);
       gloss(x,y,18,18,skin);
+      flecks(m.fieldSeed||31,x-1,y-5,12,9,18,'#fff9e6ac',1.35);
+      if(fire>0&&pitch<1){
+        c.save(); c.globalAlpha=.72*arc((fire+pitch)*.5);
+        flecks(m.fieldSeed||31,x-13*fire,y+19*fire,7+24*fire,7+25*fire,28,'#fff9e6ae',1.35);
+        c.restore();
+      }
       origin=c.getTransform().transformPoint({x:x+7-42*pitch,y:y-10-76*pitch});
       if(!pitch)ball(x+7,y-10,9);
     });

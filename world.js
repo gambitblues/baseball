@@ -43,7 +43,7 @@ function who(r, lg, y) {
   return [`${pick(r, LA1)} ${pick(r, LA2)}`, pick(r, ['도미니카', '도미니카', '도미니카', '베네수엘라', '베네수엘라', '쿠바', '푸에르토리코', '멕시코'])];
 }
 function man(seed, lg, t, i, y, x) {
-  const L = LG[lg], r0 = rng(H(seed, L.no, t, i)), [pos, dq] = SLOT[i], P = i > 12; let from = 2012 + (r0() * 5 | 0), gen = 0, span = 0;
+  const L = LG[lg], r0 = rng(H(seed, L.no, t, i)), [pos, dq] = SLOT[i], P = i > 12; let from = Y0 - 15 + (r0() * 5 | 0), gen = 0, span = 0;
   for (; ; gen++) { span = 2 + (r0() * (lg === 'AAA' ? 4 : lg === 'FUT' ? 3 : 7) | 0); if (y < from + span) break; from += span; }
   let id = `${lg}${t}-${i}-${gen}`, salt = 0; while (x && x.out && x.out[id] <= y) { salt++; id = `${lg}${t}-${i}-${gen}s${salt}`; }
   const r = rng(H(seed, L.no, t, i, gen, salt, 77)), a0 = (lg === 'NPB' || lg === 'FUT' ? 20 : lg === 'AAA' ? 23 : 24) + (r() * 6 | 0), [n, nat] = who(r, lg, from), q = dq * .9 + g(r) * .42 + (lg === 'NPB' && nat === '미국' ? .35 : 0) + (rng(H(seed, L.no, t, y))() - .5) * .3, age = a0 + y - from, b = body(r, P, pos, q, .42), ry = rng(H(seed, L.no, t, i, gen, salt, y)), d = bend(age) + .12 + g(ry) * .14;
@@ -58,7 +58,7 @@ function kid(seed, t, i, y) {
   return {id: `HS${t}-${i}-${c}`, n: Sim.kname(r, y - 15 - gr), nat: '한국', pos: pos0 === '내야수' ? '2루수' : pos0 === '외야수' ? '좌익수' : pos0, slot: pos0, age: 16 + gr, gr, t, lg: 'HS', r: b, gift, pt: -1.05 + gift * .72 + g(r) * .62, x: Sim.zero(P), z: Sim.style(r, pos0, P)};
 }
 function build(seed, lg, y, x) {
-  const L = LG[lg], ps = {}, teams = [], wx = Sim.weather(H(seed, L.no), y - 2026), rp = rng(H(seed, L.no, 9)), park = Array.from({length: L.teams}, () => lg === 'HS' ? 1 : .85 + rp() * .3);
+  const L = LG[lg], ps = {}, teams = [], wx = Sim.weather(H(seed, L.no), y - Y0 + 1), rp = rng(H(seed, L.no, 9)), park = Array.from({length: L.teams}, () => lg === 'HS' ? 1 : .85 + rp() * .3);
   for (let t = 0; t < L.teams; t++) {
     const T = {bat: {}, bench: [], sp: [], rp: [], w: 0, l: 0, d: 0, log: []};
     if (lg === 'HS') {

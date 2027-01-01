@@ -1,7 +1,7 @@
 // 선수단: 1군 28명과 2군까지 일흔 명. 연봉, 군 입대, 육성선수, 2차 드래프트, 국가대표. 규정과 근거는 docs/SQUAD.md
 const Squad = (({rng, remember}, Sim, World, L, Club, Career, Year) => {
 const g = Sim.gauss, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = (r, a) => a[r() * a.length | 0], pit = p => 'st' in p.r, R = (s, k) => rng(World.H(s.seed, s.y, k, 5151)), hx = (s, p, k) => rng(World.H(s.seed, k, ...[...String(p.id)].map(c => c.charCodeAt(0)))), kr = p => !p.fx && !p.aq, r2 = v => Math.round(v * 100) / 100;
-const MIN = .33, SIZE = 70, FIRSTSIZE = 64, FIRST = 28, now = s => 2027 + s.y, ours = s => Object.values(s.G.ps).filter(p => p.t === 0);
+const MIN = .33, SIZE = 70, FIRSTSIZE = 64, FIRST = 28, now = s => Y0 + s.y, ours = s => Object.values(s.G.ps).filter(p => p.t === 0);
 // ── 연봉 ── 여덟 층. 지난해 기록이 정하고, 아직 어린 선수는 연차만큼 덜 받는다(억)
 const CLASS = {nat: ['국가대표', 7.5], star: ['팀의 간판', 6], all: ['올스타급', 4], reg: ['주전', 1.9], bk: ['백업', .8], rep: ['대체 선수', .5], pro: ['유망주', .36], farm: ['2군', .34], dev: ['육성선수', MIN]};
 const val = p => { const x = p.lx || p.x; return pit(p) ? x.O > 60 ? (4.5 - Sim.era(x)) / 1.15 + Math.min(1, x.O / 430) * .5 + (x.SV + x.HD) * .018 : -2 : x.PA > 60 ? (Sim.ops(x) - .735) / .1 + Math.min(1, x.PA / 500) * .4 + ({유격수: .4, 포수: .4, 중견수: .25}[p.pos] || 0) : -2; };
@@ -70,7 +70,7 @@ function closeComp(s) {
 function finish(s) { closeComp(s); if (isYear(s)) closeSecond(s); closeTalks(s); enlist(s); for (let t = 1; t < NT; t++) Career().relist(s, t); }
 function winter(s) { s.spent2 = 0; s.tk = null; if (s.pb !== undefined) s.pb = Math.round(s.pb * 1.02 * 10) / 10; }
 const count = s => { const a = ours(s), f = a.filter(p => p.farm).length; return {all: a.length, one: a.length - f, two: f, army: Object.values(s.G.ps).filter(p => p.t === -3 && p.home === s.G.names[0]).length}; };
-return {MIN, SIZE, FIRSTSIZE, FIRST, CLASS, FEE, level, val, wage, won, bill, total, init, extra, talks, price, settleTalk, closeTalks, money, nation, mil, waiting, sang, order, enlist, discharge, army, free, sign, isYear, guard, hold, second, closeSecond, comp, hold5, take5, keepN, finish, winter, count, kr, ours, sv};
+return {worth, MIN, SIZE, FIRSTSIZE, FIRST, CLASS, FEE, level, val, wage, won, bill, total, init, extra, talks, price, settleTalk, closeTalks, money, nation, mil, waiting, sang, order, enlist, discharge, army, free, sign, isYear, guard, hold, second, closeSecond, comp, hold5, take5, keepN, finish, winter, count, kr, ours, sv};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim, typeof module !== 'undefined' ? require('./world.js') : World, typeof module !== 'undefined' ? require('./lines.js') : LINES, () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club, () => typeof module !== 'undefined' ? require('./career.js') : Career, () => typeof module !== 'undefined' ? require('./season.js') : Year);
 globalThis.__squad = Squad;
 if (typeof module !== 'undefined') module.exports = Squad;

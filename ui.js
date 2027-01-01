@@ -1,8 +1,8 @@
 {
-const $ = id => document.getElementById(id), KEY = 'winter20-v9', GAP = navigator.webdriver ? 20 : 250;
+const $ = id => document.getElementById(id), KEY = 'winter20-v10', GAP = navigator.webdriver ? 20 : 250;
 let s = null, sel = null, fresh1 = null, sure = false, last = 0;
 const face = k => Face.of(s, k);
-const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0]   : '', year = () => 2027 + (s ? s.y : 0);
+const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0]   : '', year = () => Y0 + (s ? s.y : 0);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
 const btn = (a, t, r = '', c = '', d = '') => `<button class="go ${c}" data-a="${a}" ${d}><span>${t}</span>${r ? `<small>${r}</small>` : ''}</button>`;
 const srcName = (p, k) => k === 'say' ? p.by : s.org ? `${k === 'num' ? '전력분석팀장' : '스카우트팀장'} ${Club.nm(s, k === 'num' ? 'ana' : 'sct')}` : SRC[k].who;
@@ -41,7 +41,7 @@ function tv(c) {
 }
 const roll = () => { const p = $('clip').play(); if (p) p.then(() => { $('again').hidden = true; }, () => { $('again').hidden = false; }); };
 function bar() {
-  const when = !s ? '' : (['final', 'fired', 'off', 'offers'].includes(s.step) ? '' : ['winter', 'office', 'found'].includes(s.step) ? `${year() - 1}년 ` : `${year()}년 `) + ({winter:'12월', event:'1월', farm:'2월', style:'2월', fall:'10월', end:'11월', fired:'11월', off:'11월', final:'', offers:'2026년 11월', imports:'1월', office:'12월', found:'12월', squad:'1월'}[s.step] ?? (s.se ? Year.MONTH[s.se.m] : ''));
+  const when = !s ? '' : (['final', 'fired', 'off', 'offers'].includes(s.step) ? '' : ['winter', 'office', 'found'].includes(s.step) ? `${year() - 1}년 ` : `${year()}년 `) + ({winter:'12월', event:'1월', farm:'2월', style:'2월', fall:'10월', end:'11월', fired:'11월', off:'11월', final:'', offers:`${Y0 - 1}년 11월`, imports:'1월', office:'12월', found:'12월', squad:'1월'}[s.step] ?? (s.se ? Year.MONTH[s.se.m] : ''));
   $('bar').innerHTML = s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">남은 기회 <b>${s.act}번</b></span><span class="rt">남은 돈 <b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '스무 번째 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`;
   // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비. 지붕이 있으면 비가 와도 그대로다. 가을야구는 그 경기가 열리는 곳
   const night = !!s && ['month', 'fall'].includes(s.step), q = s && s.step === 'fall' && s.ps.now, home = q ? s.G.names[q.hi] : team() || '잠실', P = Lg.of(home), wet = night && s.step === 'month' && s.se.m === 3 && !P.dome, day = !s || night || ['offers', 'end', 'fired', 'off', 'final'].includes(s.step) || s.se ? 'game' : 'clear', src = `parks/${P.look}-${wet ? 'rain' : day}.webp`;
@@ -61,8 +61,8 @@ const pickOf = a => a[(s.seed + s.y * 7) % a.length], clampRank = v => Math.max(
 const HANG = ['편의점에 갔어요. 야구 얘기는 안 하고 라면만 먹었어요.', '목욕탕에 갔어요. 등을 밀어 주는데 너무 세서 눈물이 났어요.', '탁구를 쳤어요. 일부러 져 주는 것 같아서 더 기분이 나빴어요.', '관중이 다 빠질 때까지 더그아웃에 앉아 있었어요. 해바라기씨를 한 봉지 다 먹었고요.', '국밥을 먹었어요. 계산은 서로 하겠다고 하다가 사장님이 정해 주셨어요.'];
 const VISIT = () => { const v = s.f.visit; return v === 's' ? '빈 관중석에 앉아 있었어요. 청소하시던 분이 음료수를 하나 주셨어요.' : `${s.G.ps[v].n} 선수랑 ${HANG[s.y % 5]}`; };
 const V = {
-  title: () => `<h1 tabindex="-1">스무 번째 겨울</h1><p>새로 생기는 야구 리그에서 단장이 되어 다섯 해를 보내요. 첫 선수를 뽑는 일부터 시작해요.</p><p>잘하면 우승하고, 못하면 중간에 잘려요.</p>${btn('new', '시작하기', '', 'main')}`,
-  offers: () => `<h2 tabindex="-1">어느 팀을 맡을까요?</h2><p>2027년, 열여섯 팀이 두 리그로 나뉘어 함께 출발해요. 선수는 지명으로 똑같이 모아요.</p>` + ['C', 'S'].map(k => `<h3>${Lg.NAME[k]}</h3>` + s.of.filter(o => Lg.lg(o.n) === k).map(o => { const O = LINES.own[Lg.city(o.n)], q = Style.of(o.n); return Office.fold('of' + o.t, o.n, Style.MARKET[q.market][0], Office.parkOf(o.n) + head(O.f, '구단주 ' + O.n, O.d, 'h3') + `<p>“${O.hi}”</p><p>${Style.PHIL[q.phil][0]}. ${Style.PHIL[q.phil][1]} ${Style.LEAN[q.lean]}.</p>` + btn('take:' + o.t, '이 팀을 맡는다', '', 'main')); }).join('')).join(''),
+  title: () => `<h1 tabindex="-1">스무 번째 겨울</h1><p>새로 생기는 야구 리그에서 단장이 되어 스무 해를 보내요. 첫 선수를 뽑는 일부터 시작해요.</p><p>잘하면 우승하고, 못하면 중간에 잘려요.</p>${btn('new', '시작하기', '', 'main')}`,
+  offers: () => `<h2 tabindex="-1">어느 팀을 맡을까요?</h2><p>${Y0}년, 열여섯 팀이 두 리그로 나뉘어 함께 출발해요. 선수는 지명으로 똑같이 모아요.</p>` + ['C', 'S'].map(k => `<h3>${Lg.NAME[k]}</h3>` + s.of.filter(o => Lg.lg(o.n) === k).map(o => { const O = LINES.own[Lg.city(o.n)], q = Style.of(o.n); return Office.fold('of' + o.t, o.n, Style.MARKET[q.market][0], Office.parkOf(o.n) + head(O.f, '구단주 ' + O.n, O.d, 'h3') + `<p>“${O.hi}”</p><p>${Style.PHIL[q.phil][0]}. ${Style.PHIL[q.phil][1]} ${Style.LEAN[q.lean]}.</p>` + btn('take:' + o.t, '이 팀을 맡는다', '', 'main')); }).join('')).join(''),
   market: () => {
     const p = person(s, sel), d = s.deal[sel], left = p.last ? p.last - used(s) : 0, n = s.mk.filter(q => open(s, q)).length, seen = s.seen[sel] || [];
     let h = s.news.map(i => `<div class="paper"><b>${person(s, i).n}, ${person(s, i).club}로</b><br>기다리다 다른 팀과 계약했어요.</div>`).join('') + head(p.id, p.n, `${p.pos}, ${p.age}세`);
@@ -94,21 +94,21 @@ const V = {
   found: () => Office.found(),
   squad: () => Office.squad(),
   style: () => Office.style(),
-  farm: () => { const c = s.cp, p = s.G.ps[c.id], m = s.mem.filter(x => x.id === c.id).at(-1); return head(c.id, c.n, `2군 ${c.pos}, ${c.age}세`) + `<p>2군 감독이 보고서를 가져왔어요. ${c.t} ${c.t2}</p>` + (m ? `<p>${2027 + m.y}년, ${m.t}.</p>` : '') + `<p class="q">올해는 어디서 뛰게 할까요?</p>` + btn('farm:start', '1군 주전으로 쓴다') + btn('farm:bench', '1군에서 백업으로 쓴다') + btn('farm:stay', '2군에서 매일 뛰게 한다'); },
+  farm: () => { const c = s.cp, p = s.G.ps[c.id], m = s.mem.filter(x => x.id === c.id).at(-1); return head(c.id, c.n, `2군 ${c.pos}, ${c.age}세`) + `<p>2군 감독이 보고서를 가져왔어요. ${c.t} ${c.t2}</p>` + (m ? `<p>${Y0 + m.y}년, ${m.t}.</p>` : '') + `<p class="q">올해는 어디서 뛰게 할까요?</p>` + btn('farm:start', '1군 주전으로 쓴다') + btn('farm:bench', '1군에서 백업으로 쓴다') + btn('farm:stay', '2군에서 매일 뛰게 한다'); },
   fired: () => { const o = s.off1; return head(Career.own(s).f, '구단주 ' + Career.own(s).n, '단장실') + `<p>“${Career.own(s).fire}”</p><p>짐을 싸는데 전화가 왔어요. ${Year.jo(s.G.names[o.t], '이', '가')} 단장을 찾는대요.</p><p class="q">어떻게 할까요?</p>` + btn('fired:team', `${s.G.names[o.t]}로 간다`.replace(/(.)로 간다$/, (_, c) => { const k = (c.charCodeAt(0) - 0xAC00) % 28; return c + (k && k !== 8 ? '으로' : '로') + ' 간다'; })) + btn('fired:tv', '해설위원으로 1년 지낸다') + btn('fired:quit', '야구를 그만둔다'); },
   off: () => { const o = s.off; return `<h2 tabindex="-1">해설위원으로 보낸 한 해</h2><p>마이크 앞에 앉으니 단장실에서는 안 보이던 게 보였어요. ${year()}년 우승은 ${s.G.names[o.champ]}, ${Year.jo(o.old, '은', '는')} ${o.rk}위였어요.</p>` + papers(o.seen.map(x => [`${x[0]} ${x[1]}`, x[2]])) + (s.y + 1 >= Career.LIMIT ? btn('final', '돌아보기', '', 'main') : `<p>겨울이 되자 ${s.G.names[s.off1.t]}에서 연락이 왔어요.</p><p class="q">다시 단장을 해 볼까요?</p>` + btn('fired:team', '다시 해 본다') + btn('fired:quit', '해설이 더 재밌다')); },
   final: () => {
     const q = s.st || (s.st = Career.story(s)), L = s.log, n = L.length, t = q.top;
-    return `<h1 class="big" tabindex="-1">${['', '한', '두', '세', '네', '다섯'][n]} 번의 겨울이 지나갔어요</h1><p>${q.champs ? `우승 ${q.champs}번, ` : ''}가을야구 ${q.fall}번.${q.teams.filter(x => x !== '해설위원').length > 1 ? ` ${q.teams.filter(x => x !== '해설위원').length}개 팀에서 일했어요.` : ''}</p>` +
-      tableOf(['해', '팀', '순위', '승-패', '가을'], L.map(l => rows([2027 + l.y, l.rk ? l.team.split(' ')[0] : '해설', l.rk ? l.rk + '위' : '-', l.rk ? `${l.w}-${l.l}` : '-', {플레이오프: 'PO', 챔피언십시리즈: 'CS', 한국시리즈: 'KS'}[l.fall] || l.fall || '-'], l.fall === '우승'))) +
-      `<h2 class="sub">어떤 단장이었나요</h2>${q.traits.map(x => `<p>${x}</p>`).join('')}${t ? `<p>제일 좋았던 해는 ${2027 + t.y}년이에요. ${t.best ? `그해 최고 선수는 ${t.best}.` : ''}</p>` : ''}` +
+    return `<h1 class="big" tabindex="-1">${n}번의 겨울이 지나갔어요</h1><p>${q.champs ? `우승 ${q.champs}번, ` : ''}가을야구 ${q.fall}번.${q.teams.filter(x => x !== '해설위원').length > 1 ? ` ${q.teams.filter(x => x !== '해설위원').length}개 팀에서 일했어요.` : ''}</p>` +
+      tableOf(['해', '팀', '순위', '승-패', '가을'], L.map(l => rows([Y0 + l.y, l.rk ? l.team.split(' ')[0] : '해설', l.rk ? l.rk + '위' : '-', l.rk ? `${l.w}-${l.l}` : '-', {플레이오프: 'PO', 챔피언십시리즈: 'CS', 한국시리즈: 'KS'}[l.fall] || l.fall || '-'], l.fall === '우승'))) +
+      `<h2 class="sub">어떤 단장이었나요</h2>${q.traits.map(x => `<p>${x}</p>`).join('')}${t ? `<p>제일 좋았던 해는 ${Y0 + t.y}년이에요. ${t.best ? `그해 최고 선수는 ${t.best}.` : ''}</p>` : ''}` +
       `<h2 class="sub">함께한 사람들</h2>` + q.people.map(p => `<div class="truth">${head(p.id, p.n, p.now, 'h3')}<ul class="past">${p.a.map(a => `<li><b>${a[0]}</b> ${a[1]}</li>`).join('')}</ul><p>${p.last}</p></div>`).join('') + btn('new', '처음부터 다시 하기', '', 'main');
   },
   camp: () => `<h2 tabindex="-1">봄 훈련이 시작됐어요</h2><p>남은 예산으로 딱 하나만 할 수 있대요.</p><p class="q">뭘 할까요?</p>` + btn('camp:care', '트레이너 한 명 더 뽑기') + btn('camp:farm', '2군 구장에 조명 달기') + btn('camp:fan', '어린이는 공짜로 들여보내기'),
   month: () => {
     const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${Lg.NAME[Lg.lg(team())]} ${se.ranks.at(-1)}위</p>` + tabs();
     if (k !== 'now') return top + sheet(k);
-    return top + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper) + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', '단장실로', '', 'main'));
+    return top + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
   },
   card: () => {
     if (s.se.card.k === 'draft') return Office.draft(s.se.card);
@@ -139,7 +139,7 @@ const V = {
       `<details><summary>전체 순위</summary>${standing()}</details><details><summary>우리 팀 기록</summary>${roster()}</details><details><summary>리그 기록</summary>${leaders()}</details><details id="wv"${s.wv ? ' open' : ''}><summary>고교, NPB, AAA, MLB 기록</summary>${world()}</details>` + (s.y + 1 >= Career.LIMIT ? btn('final', '지난 해들을 돌아보기', '', 'main') : btn('next', s.fired ? '구단주가 부른다' : '다음 겨울로', '', 'main'));
   }
 };
-Office = makeOffice({s: () => s, btn, head, face, cells, tableOf, rows, Year});
+Office = makeOffice({s: () => s, btn, head, face, cells, tableOf, rows, Year, standing, roster, leaders, world});
 let at = 143, touched = false;
 function chart() {
   const g = $('run'); if (!g) return;
@@ -152,7 +152,7 @@ const move = i => { touched = true; at = Math.max(0, Math.min(143, Math.round(i)
 const point = e => { const g = e.target.closest('#run'); if (!g) return; const r = g.getBoundingClientRect(); move((e.clientX - r.left - 40) / (r.width - 48) * 143); };
 // 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다. 말을 들었을 때는 그 말만 읽어 준다
 function draw(top, focus) {
-  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } bar(); $('card').innerHTML = s && pg ? Office.page(pg) : V[s ? s.step : 'title'](); chart();
+  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar(); $('card').innerHTML = s && pg ? Office.page(pg) : V[s ? s.step : 'title'](); chart();
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
 }

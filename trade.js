@@ -1,6 +1,6 @@
 // 트레이드와 외국인 계약. 열 명 대 열 명까지, 세 해 뒤 지명권까지, 현금은 없다. 기울어진 거래는 이루어지지 않는다(docs/TRADE.md)
 const Trade = (({rng, remember}, Sim, World, D, Club, Career, Squad, Abroad, Style, Year) => {
-const FD = () => typeof module !== 'undefined' ? require('./found.js') : globalThis.__found, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = (r, a) => a[r() * a.length | 0], pit = p => 'st' in p.r, R = (s, k) => rng(World.H(s.seed, s.y, s.se ? s.se.m + 2 : 0, k, 6161)), now = s => 2027 + s.y, hsh = (s, id, k) => rng(World.H(s.seed, k, ...[...String(id)].map(c => c.charCodeAt(0)))), LIM = {fx: 3, aq: 1}, MAX = 10, KEEP = 6, AHEAD = 3, jo = (...a) => Year().jo(...a), city = (s, t) => s.G.names[t].split(' ')[0];
+const FD = () => typeof module !== 'undefined' ? require('./found.js') : globalThis.__found, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = (r, a) => a[r() * a.length | 0], pit = p => 'st' in p.r, R = (s, k) => rng(World.H(s.seed, s.y, s.se ? s.se.m + 2 : 0, k, 6161)), now = s => Y0 + s.y, hsh = (s, id, k) => rng(World.H(s.seed, k, ...[...String(id)].map(c => c.charCodeAt(0)))), LIM = {fx: 3, aq: 1}, MAX = 10, KEEP = 6, AHEAD = 3, jo = (...a) => Year().jo(...a), city = (s, t) => s.G.names[t].split(' ')[0];
 // ── 값 ── 잘하는 선수 하나가 그저 그런 선수 여럿보다 훨씬 비싸다. 어린 선수는 앞날까지, 나이 든 선수는 남은 해만큼만
 const PV = [0, 2.6, 1.35, .85, .6, .42, .3, .22, .16, .12, .09, .06], ROLE = {선발투수: 1.1, 마무리투수: .75, 불펜투수: .5};
 const LINE = {포수: 1.22, 유격수: 1.22, 중견수: 1.14, '2루수': 1.08, '3루수': 1, 우익수: .95, 좌익수: .93, '1루수': .9, 지명타자: .8};
@@ -52,7 +52,7 @@ function run(s, a, b, give, take) { // a가 give를 주고 take를 받는다
 }
 function make(s, t, give, take) {
   if (!judge(s, t, give, take).ok) return null; const G = s.G, pl = a => a.filter(k => !parse(k)), c = city(s, t), lostF = pl(give).some(k => G.ps[k].fx); pl(give).forEach(k => { const p = G.ps[k]; Year().track(s, p); remember(s, k, 'trade', `${Career().to(G.names[t])} 트레이드`, p.farm ? -.6 : -1); }); pl(take).forEach(k => { Year().track(s, G.ps[k]); remember(s, k, 'come', `${c}에서 트레이드로 옴`, .5); });
-  const say = `${brief(s, give)} 보내고 ${brief(s, take)} 받음`; run(s, 0, t, give, take); if (s.G.teams[0].sp.length && s.se && s.se.m >= 0) patch(s, pl(take)); else { Career().relist(s, 0); }
+  const say = `${brief(s, give)} 보내고 ${brief(s, take)} 받음`; if (globalThis.__media) globalThis.__media.trade(s, t, give, take, say); run(s, 0, t, give, take); if (s.G.teams[0].sp.length && s.se && s.se.m >= 0) patch(s, pl(take)); else { Career().relist(s, 0); }
   Club().apply(s); Squad().money(s); s.hb.bold++; (s.tl = s.tl || []).push([s.y, c, say]); s.ho = over(s, 0).length ? 1 : 0; const n = Object.values(G.ps).filter(p => p.t === 0 && p.fx).length; if (lostF && !s.ho && n < LIM.fx && s.se && s.se.m >= 0) refill(s); s.to = null; return say;
 }
 // ── 상대가 먼저 내미는 다섯 가지 ── 달마다 새로 온다
@@ -69,7 +69,7 @@ function others(s) { const r = R(s, 51), out = [], tb = Sim.table(s.G).map(x => 
 // ── 외국인 방출 ── 그냥 보내면 다른 팀이 데려갈 수 있다. 보호권을 쓰면 세 해 동안 다른 팀에 못 가지만 선수들 사이에 소문이 난다
 function release(s, id, keep) { const p = s.G.ps[id], r = R(s, 61 + String(id).length); p.t = -1; p.why = '귀국'; Year().track(s, p); if (keep) { (s.bz = s.bz || []).push({n: p.n, until: now(s) + 3}); remember(s, id, 'bye', '보호권을 걸고 내보냄', -1.5); } else { remember(s, id, 'bye', '재계약하지 않고 보냄', -.4); if (Sim.lvl(p) > .3 && r() < .5) { const t = 1 + (r() * (NT - 1) | 0), a = Object.values(s.G.ps).filter(q => q.t === t && q.fx && pit(q) === pit(p)).sort((x, y) => Sim.lvl(x) - Sim.lvl(y))[0]; if (a && Sim.lvl(a) < Sim.lvl(p)) { a.t = -1; a.why = '방출'; if (!s.mem.some(m => m.id === a.id)) delete s.G.ps[a.id]; p.t = t; p.c = 1; delete p.why; if (s.se && s.se.m >= 0) Career().relist(s, t); remember(s, id, 'riv', `${city(s, t)} 유니폼을 입음`, 0); return city(s, t); } } } return ''; }
 const shields = s => (s.bz || []).filter(b => b.until >= now(s));
-function cut(s, id, keep) { const to = release(s, id, keep); s.ho = over(s, 0).length ? 1 : 0; if (s.se && s.se.m >= 0) patch(s, []); return to; }
+function cut(s, id, keep) { const gone = s.G.ps[id], to = release(s, id, keep); if (globalThis.__media) globalThis.__media.bye(s, gone); s.ho = over(s, 0).length ? 1 : 0; if (s.se && s.se.m >= 0) patch(s, []); return to; }
 // 시즌 중에 빈 외국인 자리. 다섯 명을 보고받거나 그냥 둔다
 function refill(s, k) { const P = Object.values(s.G.ps).filter(p => p.t === 0 && p.fx && pit(p)).length; s.rf = {list: Abroad().find(s, k || (P < 2 ? 'P' : 'H'), 5, 40 + s.se.m), nt: {}, asked: []}; }
 function fillin(s, id) { const c = s.rf && s.rf.list.find(c => c.id === id); if (!c) { s.rf = null; return ''; } const q = Abroad().plant(s, 0, c, c.k); q.pay = Math.round(c.cost * (1 - s.se.m / 8) / 5) * 5; Sim.POS && ['k', 'b', 'p', 'h'].forEach(k => q.r[k] -= [0, .7, .35][c.w]); q.tw = c.w; Year().track(s, q); remember(s, q.id, 'sign', `시즌 중에 ${c.lg} ${c.club}에서 데려옴`, .5); s.rf = null; s.ho = over(s, 0).length ? 1 : 0; patch(s, [q.id]); return q.n; }

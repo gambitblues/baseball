@@ -10,7 +10,7 @@ function look(s, id, k, free) { (s.seen[id] = s.seen[id] || []).push(k); s.hb.as
 function offer(s, id, how) {
   const p = person(s, id), cost = p[how === 'L' ? 'cL' : 'cM'];
   if (cost > s.cash) return null;
-  const like = s.rel[id] || 0, ok = like > -2 && (how === 'L' || s.w[id] !== 0 || like >= 2);
+  const pull = globalThis.__rec && s.G ? globalThis.__rec.pull(s, s.G.names[0]) * .8 : 0, like = s.rel[id] || 0, ok = like > -2 - pull && (how === 'L' || s.w[id] !== 0 || like + pull >= 2);
   s.deal[id] = ok ? how : 'no'; if (ok) { s.cash -= cost; s.ct[id] = {a: cost, y: how === 'L' ? p.yL : p.yM}; s.hb.sign++; }
   spend(s); return ok;
 }

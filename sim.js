@@ -25,7 +25,7 @@ function gauss(r) { return Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.283
 const Z0 = [0, 0, .06], style = (r, pos, P) => [gauss(r) + (P ? 0 : {'1루수': .5, 지명타자: .6, 좌익수: .3, 우익수: .3, 유격수: -.5, '2루수': -.5, 중견수: -.4}[pos] || 0), gauss(r), r()];
 // 해마다 공과 구장이 조금씩 달라진다. 평균으로 되돌아오려는 힘이 있어 멀리 가지 않는다
 function weather(seed, y) { let hr = 0, hit = 0, k = 0; for (let i = -6; i <= y; i++) { const r = rng(seed * 7 + i * 6131 + 99 | 0), a = gauss(r); hr = hr * .55 + a * .12; hit = hit * .45 + a * .0022 + gauss(r) * .0028; k = k * .7 + gauss(r) * .03; } return {hr, hit, k}; }
-const ceil = x => x > 0 ? 1.15 * (1 - Math.exp(-x / 1.15)) : x;       // 홈런은 못 치는 쪽으로는 끝이 없고 잘 치는 쪽에는 천장이 있다
+const TOPHR = 1.45, ceil = x => x > 0 ? TOPHR * (1 - Math.exp(-x / TOPHR)) : x;       // 홈런은 못 치는 쪽으로는 끝이 없고 잘 치는 쪽에는 천장이 있다
 const NO = {bat: 0, pit: 0, def: 0, run: 0, tac: 0};                 // 코치진의 몫(club.js crew)
 const TC = {steal: 1, leash: 0};                                       // 감독의 야구(style.js)
 const lvl = o => 'st' in o.r ? (o.r.k + o.r.b + o.r.p + o.r.h) / 4 : (o.r.k * .3 + o.r.b * .3 + o.r.p * .5 + o.r.h * .5) / 1.2 + o.r.d * ({포수: .3, 유격수: .3, 중견수: .25, '2루수': .22}[o.pos] || .12);
@@ -67,12 +67,12 @@ function game(G, h, a, r, opt = {}) {
       while (out < 3 && !walkoff) {
         const bt = L[t].seq[idx[t]++ % 9], o = bt.o, p = now[f], R = o.r, Q = p.r, x = o.x, full = base.every(Boolean), men = base.filter(Boolean).length, late = inn >= 7, before = [...sc];
         // 도루
-        if (base[0] && !base[1] && r() < (.05 + Math.max(0, base[0].o.r.s) * .15) * ((T[t].tc || TC).steal)) {
+        if (base[0] && !base[1] && r() < (.05 + Math.max(0, base[0].o.r.s) * .138) * ((T[t].tc || TC).steal)) {
           const run = base[0], C = g.at.포수.o; if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
           else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
           if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;
         }
-        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .1 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h];
+        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .13 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h];
         const adv = (i, j) => { base[j] = base[i]; base[i] = null; };
         if (u < bb + BASE.hbp) { if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
         x.AB++;

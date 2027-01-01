@@ -68,15 +68,24 @@ function paper(s, from) {
 }
 // 한 달을 치른다
 function month(s) {
-  TD().mend(s); const se = s.se, G = s.G, from = G.day; se.m++; const ev = []; se.snap0 = snap(s);
+  TD().mend(s); const se = s.se, G = s.G, from = G.day; se.m++; const ev = []; se.snap0 = snap(s); const hurt_ = injuries(s);
   while (G.day < ENDS[se.m]) { if (se.back && G.day === se.back.d) { back(s); } const g = Sim.day(G); ev.push(...g.ev); }
   se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; if (se.m === 3) { const q = allstar(s), a = q.mine; se.paper.push([`올스타전, ${LG().NAME[q.win]} ${Math.max(...q.sc)}-${Math.min(...q.sc)} 승리`, `한국시리즈 일곱 경기 가운데 네 경기를 ${LG().NAME[q.win]} 팀의 구장에서 한다.`], [a.length ? `올스타에 ${a.map(p => p.n).slice(0, 3).join(', ')}${a.length > 3 ? ` 등 ${a.length}명` : ''}` : '올스타에 우리 선수는 없어', '전반기 성적 순서대로 뽑았다.']); } derbyNews(s, from); ejected(s); if (se.m <= 3) se.paper.push(...TD().others(s).slice(0, 1)); se.card = card(s) || card(s, 4); if (s.org && se.m === 2) { const b = require2().discharge(s); if (b.length) se.paper.push([`${b.map(p => p.n).slice(0, 3).join(', ')} 전역`, '열여덟 달 만에 유니폼을 다시 입었다. 2군에서 몸을 만든다.']); }
-  Career.midyear(s);
+  Career.midyear(s); MD().month(s, from, hurt_);
 }
 function back(s) { const G = s.G, b = s.se.back; s.se.back = null; delete G.ps[b.id].dl; const T = G.teams[0], i = T.bench.indexOf(b.id); if (i >= 0) { T.bench[i] = T.bat[b.pos]; T.bat[b.pos] = b.id; } if (b.r) Object.assign(G.ps[b.id].r, b.r); }
+// ── 부상 ── 팀마다 한 달에 한 명쯤. 열흘짜리부터 시즌 아웃까지. 나으면 제자리를 다시 겨룬다
+const HURT = {bat: ['햄스트링', '발목', '옆구리', '손목', '허리', '무릎'], pit: ['팔꿈치', '어깨', '옆구리', '손가락', '허리', '팔뚝']};
+function injuries(s) {
+  const G = s.G, r = rng(s.seed * 11 + s.y * 733 + s.se.m * 59 | 0), L = G.inj = G.inj || [], back = [], out_ = [], end = ENDS[s.se.m];
+  for (const x of L.filter(x => x.d <= G.day)) { const p = G.ps[x.id]; if (p) { delete p.dl; if (p.t === 0) { back.push(p); TD().patch(s, [p.id]); } else if (p.t > 0) Career.relist(s, p.t); } } G.inj = L.filter(x => x.d > G.day && G.ps[x.id]);
+  for (let t = 0; t < NT; t++) { if (r() > .55) continue; const T = G.teams[t], on = [...Object.values(T.bat), ...T.sp, ...T.rp.slice(0, 4)].map(i => G.ps[i]).filter(p => p && !p.dl && !(s.se.back && s.se.back.id === p.id) && !(t === 0 && s.mk.some(m => m.id === p.id && s.w[p.id] === 1))); if (!on.length) continue; const p = on.map(p => [p, r() * (1 + Math.max(0, p.age - 29) * .12)]).sort((a, b) => b[1] - a[1])[0][0], u = r(), n = u < .58 ? 9 + (r() * 9 | 0) : u < .88 ? 22 + (r() * 24 | 0) : 99, P = 'O' in p.x; out(G, p.id); const x = {id: p.id, t, d: n > 90 ? 999 : G.day + n, n, w: HURT[P ? 'pit' : 'bat'][r() * 6 | 0]}; G.inj.push(x); out_.push(x); }
+  TD().mend(s); if (s.org) CL().sweep(s); return {back, out: out_};
+}
 // ── 단장이 정할 일 ── t 상황, q 질문, o 선택지 [열쇠, 말, 덧붙임]
 const require2 = () => typeof module !== 'undefined' ? require('./squad.js') : globalThis.__squad;
 const TD = () => typeof module !== 'undefined' ? require('./trade.js') : globalThis.__trade, HS = () => typeof module !== 'undefined' ? require('./history.js') : globalThis.__hist;
+const MD = () => typeof module !== 'undefined' ? require('./media.js') : globalThis.__media;
 const LG = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg, SO = () => typeof module !== 'undefined' ? require('./soul.js') : globalThis.__soul;
 const CL = () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club;
 const MGR = ['최창도', '문경식', '서동환', '백인호', '나상철', '구본혁'], mgr = s => s.org ? CL().nm(s, 'mgr') : MGR[(s.mg || 0) % MGR.length];
@@ -155,7 +164,7 @@ function series(s, hi, lo, n, how, salt, adv = 0) {
   const x = JSON.parse(keep); for (const i in x) G.ps[i].x = x[i]; JSON.parse(log).forEach((v, i) => { const Z = G.teams[i]; [Z.w, Z.l, Z.d] = v; Z.log.length = v[3]; }); G.day -= out.length * 2; if (sv) T.sp.forEach((i, k) => { G.ps[i].r = sv[k]; });
   const win = w[0] >= need ? hi : lo; return {win, hi, lo, g: out, ev, us, w};
 }
-function autumn(s) { const G = s.G; if (!s.as || s.as.y !== s.y) allstar(s); const t = Sim.table(G).map(x => x.i), L = {}; for (const k of ['C', 'S']) L[k] = t.filter(i => LG().lg(G.names[i]) === k).slice(0, 3); s.ps = {t, L, st: 0, hist: [], win: {}, champ: null}; roll(s); }
+function autumn(s) { const G = s.G; if (!s.as || s.as.y !== s.y) allstar(s); const t = Sim.table(G).map(x => x.i), L = {}; for (const k of ['C', 'S']) L[k] = t.filter(i => LG().lg(G.names[i]) === k).slice(0, 3); s.ps = {t, L, st: 0, hist: [], win: {}, champ: null}; MD().autumn(s); roll(s); }
 // st: 0·1 두 리그의 플레이오프, 2·3 챔피언십시리즈, 4 한국시리즈
 function match(s) { const p = s.ps, G = s.G, k = p.st % 2 ? 'S' : 'C', L = p.L[k]; if (p.st < 2) return {k, hi: L[1], lo: L[2], n: 5, name: STEP[0], adv: lead3(G, L[1], L[2])}; if (p.st < 4) return {k, hi: L[0], lo: p.win[k], n: 7, name: STEP[1], adv: lead3(G, L[0], L[1])}; const h = s.as.win; return {k: '', hi: p.win[h], lo: p.win[h === 'C' ? 'S' : 'C'], n: 7, name: STEP[2], adv: 0}; }
 const done = (s, q, r) => { const p = s.ps; if (q.k) p.win[q.k] = r.win; else p.champ = r.win; p.hist.push([q.name, r.win, r.win === q.hi ? q.lo : q.hi, q.k, r.w]); p.st++; };
@@ -163,6 +172,6 @@ const done = (s, q, r) => { const p = s.ps; if (q.k) p.win[q.k] = r.win; else p.
 function roll(s) { const p = s.ps; while (p.st < 5) { const q = match(s); if (q.hi === 0 || q.lo === 0) { p.now = {...q, op: q.hi === 0 ? q.lo : q.hi}; return; } done(s, q, series(s, q.hi, q.lo, q.n, '', 0x300 + p.st, q.adv)); } p.now = null; }
 function playoff(s, how) { const p = s.ps, q = p.now, r = series(s, q.hi, q.lo, q.n, how, 0x700 + p.st * 13, q.adv); s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, r.ev)[0]; done(s, q, r); p.last = {name: q.name, op: q.op, win: r.win === 0, g: r.g, scene: sc, n: q.n, hi: q.hi === 0, adv: q.adv}; roll(s); return p.last; }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };
-return {month(s) { tick(s); month(s); }, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
+return {month(s) { tick(s); month(s); }, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, gap, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D, person, ours, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
 if (typeof module !== 'undefined') { module.exports = Year; global.Career = require('./career.js'); }

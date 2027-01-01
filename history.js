@@ -1,11 +1,11 @@
 // 구단의 역사: 우승과 그해의 사람들, 상, 기록, 명예의 전당. 상은 성적으로만 준다(docs/HISTORY.md)
 const Hist = (({rng, remember, D}, Sim, World, Club, Style, Year) => {
-const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), pit = p => 'st' in p.r, now = s => 2027 + s.y, H = World.H, pick = (r, a) => a[r() * a.length | 0], clean = n => n.replace(/\u00a0/g, ' '), jo = (...a) => Year().jo(...a);
+const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), pit = p => 'st' in p.r, now = s => Y0 + s.y, H = World.H, pick = (r, a) => a[r() * a.length | 0], clean = n => n.replace(/\u00a0/g, ' '), jo = (...a) => Year().jo(...a);
 const LG = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg;
 const AW = {mvp: 'MVP', cy: '최고투수상', hit: '최고타자상', glove: '최고수비상', gg: '골드글러브', ss: '실버슬러거', roy: '신인상', as: '올스타'};
 const his = s => s.his = s.his || {ch: [], aw: [], re: [], hof: [], yr: [], sb: {}};
-// 2027년에 열여섯 팀이 함께 출범했다. 그 전의 역사는 없다
-const START = 2027;
+// 2010년에 열여섯 팀이 함께 출범했다. 그 전의 역사는 없다
+const START = Y0;
 // ── WAR ── 타격, 수비(OAA), 자리. 투수는 준 점수와 FIP를 반씩
 const ADJ = {포수: 10, 유격수: 7, 중견수: 3, '2루수': 2.5, '3루수': 2.5, 좌익수: -7, 우익수: -7, 외야수: -4, 내야수: 1, '1루수': -11, 지명타자: -16};
 const woba = x => (.69 * x.BB + .89 * (x.H - x.D - x.T - x.HR) + 1.27 * x.D + 1.62 * x.T + 2.1 * x.HR) / (x.PA || 1);
@@ -41,7 +41,7 @@ function close(s) {
 }
 // ── 명예의 전당 ── 은퇴한 날 통산 성적과 상, 반지를 더해 정한다
 const score = p => (p.cw ?? seed0(p)) + Object.entries(p.aw || {}).reduce((a, [k, n]) => a + n * ({mvp: 5, cy: 4, hit: 3, glove: 2, gg: 1.2, ss: 1.2, as: .6, roy: 1}[k]), 0) + (p.rg || 0) * .8;
-function retire(s, p) { if (p.fx || p.aq || score(p) < 31) return false; const h = his(s); h.hof.push({n: p.n, y: now(s), pos: p.pos, t: clean(s.G.names[p.t] || p.home || ''), id: p.id, l: p.tot && Year().line(p, p.tot) !== '기록 없음' ? '2027년부터 ' + Year().line(p, p.tot) : '', cw: Math.round(p.cw ?? seed0(p)), aw: p.aw || {}, rg: p.rg || 0}); return true; }
+function retire(s, p) { if (p.fx || p.aq || score(p) < 31) return false; const h = his(s); h.hof.push({n: p.n, y: now(s), pos: p.pos, t: clean(s.G.names[p.t] || p.home || ''), id: p.id, l: p.tot && Year().line(p, p.tot) !== '기록 없음' ? `${Y0}년부터 ` + Year().line(p, p.tot) : '', cw: Math.round(p.cw ?? seed0(p)), aw: p.aw || {}, rg: p.rg || 0}); return true; }
 const medal = (aw, rg) => [rg && `우승 반지 ${rg}개`, ...Object.keys(AW).filter(k => aw && aw[k]).map(k => `${AW[k]}${aw[k] > 1 ? ` ${aw[k]}번` : ''}`)].filter(Boolean), rings = (s, p) => (s.sr || {})[p.id + '/' + p.b] || 0;
 function titles(s, name) { const n = clean(name), h = his(s); return h.ch.filter(c => c.t === n).map(c => c.y); }
 return {AW, his, START, war, rate, stars, close, retire, medal, rings, titles, score, seed0, clean};

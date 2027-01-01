@@ -417,4 +417,4 @@ h1 img{width:100%;display:block}
 /* 타석 장면의 전광판은 수비 팀이 아니라 홈 팀 것. 같은 그림에서 전광판 자리만 오려 덮는다 */
 #tv[data-shot=plate] #camera img.sign{display:block;--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 563'%3E%3Crect x='402' y='210' width='194' height='90'/%3E%3C/svg%3E");-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
 /* 박스스코어의 선수 기록 */
-.stat th,.stat td{padding:6px 2px;text-align:center}.stat th:first-child{text-align:left;padding-right:4px}.stat tbody th{white-space:normal}.stat th small{display:block;margin-left:0;color:var(--muted);line-height:1.2}.stat thead th{white-space:nowrap}.stat tbody tr:last-child b{font-weight:700}
+.stat th,.stat td{padding:8px 0;text-align:center}.stat th:first-child{text-align:left;padding-right:8px}.stat tbody th{white-space:normal}.stat th small{display:block;margin-left:0;color:var(--muted);line-height:1.2}.stat thead th{white-space:nowrap}.stat tbody tr:last-child b{font-weight:700}

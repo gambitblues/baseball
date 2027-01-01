@@ -1,11 +1,11 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const url='file://'+__dirname+'/../index.html';let bad=0;
 const run=async(i,W,shots)=>{const c=await b.newContext({viewport:{width:W,height:W>800?800:844}});await c.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());const p=await c.newPage();p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await p.goto(url);
-let rnd=i*7+3;const R=n=>(rnd=(rnd*1103515245+12345)&0x7fffffff)%n;let k=0,last='';
-for(;k<60;k++){const t=await p.innerText('#card');if(/undefined|null|NaN|\[object/.test(t)){bad++;console.log('BAD',t.slice(0,200))}
+let rnd=i*7+3;const R=n=>(rnd=(rnd*1103515245+12345)&0x7fffffff,(rnd>>>12)%n);let k=0,last='';
+for(;k<160;k++){const t=await p.innerText('#card');if(/undefined|null|NaN|\[object/.test(t)){bad++;console.log('BAD',t.slice(0,200))}
 const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(over>0){bad++;console.log('넘침',W,over)}
 const h=(await p.locator('#card h1,#card h2,#card .night,#card .big').first().innerText().catch(()=>'v')).slice(0,12);if(shots&&h!==last){await p.screenshot({path:`shots/p${W}-${k}.png`,fullPage:W<800&&/위/.test(h)});last=h}
 if(/다른 겨울을 산다/.test(t))break;
 if(await p.locator('.spot:enabled').count()&&R(3)===0)await p.locator('.spot').nth(R(6)).click();
 const bs=p.locator('#card .go:enabled');const texts=await bs.allInnerTexts();let j=R(texts.length);if(/겨울을 끝낸다/.test(texts[j])&&texts.length>1)j=0;await bs.nth(j).click()}
-if(k>=60){bad++;console.log('끝나지 않음',i)}await c.close()};
+if(k>=160){bad++;console.log('끝나지 않음',i)}await c.close()};
 await Promise.all([run(1,390,1),run(2,1100,1),run(3,720,0),...[...Array(20)].map((_,i)=>run(i+10,360,0))]);console.log('23판, 문제',bad);await b.close();if(bad)process.exit(1)})()

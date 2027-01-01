@@ -11,9 +11,11 @@
 | `rules.js` | 화면과 상관없는 규칙. 씨앗이 같으면 같은 겨울 |
 | `ui.js`, `index.html` | 화면 |
 | `docs/PLAN.md` | 기획안 |
+| `docs/DESIGN.md` | 디자인 기조 v2.0 (기획자 원본) |
 
 ## 시험
 ```
 node tests/balance.cjs   # 읽는 단장이 찍는 단장보다 한 계단 넘게 위인지
 node tests/play.cjs      # 무작위로 23판 (Playwright 필요, 화면은 shots/에 남는다)
+node tests/design.cjs    # 글자·간격·대비·키보드·200% 글자
 ```

@@ -38,7 +38,7 @@ function str(s, k) { const o = s.org && s.org[k], p = o && who(s, o.id), m = mai
 const z = (s, k) => s.org ? clamp((str(s, k) - 52) / 10, -2.2, 2.6) : 0, fac = (s, k) => s.fac && s.fac[k] || 0;
 const soft = o => { for (const k in o) o[k] *= .72; return o; };
 function crew(s, t) { // 경기에 들어가는 몫
-  if (!s.org) return null; if (t) { const o = rival(s, t), v = k => clamp((main(o[k], k) - 52) / 10, -2, 2.2); return soft({bat: v('bat') * .035 + v('mgr') * .02 + .02, pit: v('pit') * .035 + v('cat') * .018 + v('mgr') * .02 + .02, def: v('def') * .1, run: v('run') * .02, tac: v('tac') * .025}); }
+  if (!s.org) return null; if (t) { const o = rival(s, t), v = k => clamp((main(o[k], k) - 52) / 10, -2, 2.2); const up = Math.min(s.y, 8) * .0085 + .02; return soft({bat: v('bat') * .035 + v('mgr') * .02 + up, pit: v('pit') * .035 + v('cat') * .018 + v('mgr') * .02 + up, def: v('def') * .1 + (up - .02) * 1.6, run: v('run') * .02, tac: v('tac') * .025}); }
   const c = s.cmp && s.cmp.y === s.y ? s.cmp.v : 0, W = ST().weigh(s.G.names[0]), a = z(s, 'ana') * .012 * W.ana + (z(s, 'mgr') * .02 + z(s, 'head') * .008) * W.mgr + c * .02;
   return soft({bat: z(s, 'bat') * .035 * W.coach + a + fac(s, 'pm') * .008 + fac(s, 'cage') * .006, pit: z(s, 'pit') * .035 * W.coach + z(s, 'cat') * .018 + a + fac(s, 'bio') * .009 + fac(s, 'cage') * .004, def: z(s, 'def') * .1 + fac(s, 'turf') * .02, run: z(s, 'run') * .02, tac: z(s, 'tac') * .025});
 }

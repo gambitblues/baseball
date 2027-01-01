@@ -57,7 +57,7 @@ function rollover(s) {
   Object.values(G.ps).forEach(p => { if (p.rs) { if (!(p.b0 && s.w[p.id] === 1)) for (const k in p.rs) if (p.r[k] !== undefined && k !== 'st') p.r[k] = p.rs[k] + (p.r[k] - p.rs[k]) * .3; delete p.rs; } });
   // 계약이 한 해씩 줄어든다
   for (const id in s.ct) { const c = s.ct[id]; c.y--; if (c.y <= 0) { delete s.ct[id]; if (G.ps[id]) G.ps[id].c = 0; } else if (G.ps[id]) G.ps[id].c = c.y; }
-  Object.values(G.ps).forEach(p => { if (p.t < 0) return; if (!s.ct[p.id]) p.c = (p.c || 0) - 1; p.t === 0 ? grow(G, p, r, CL().growth(s, pit(p)), CL().slow(s)) : grow(G, p, r); });
+  Object.values(G.ps).forEach(p => { if (p.t < 0) return; if (!s.ct[p.id]) p.c = (p.c || 0) - 1; p.t === 0 ? grow(G, p, r, CL().growth(s, pit(p)), CL().slow(s)) : grow(G, p, r, 1 + Math.min(s.y, 8) * .03 + FN().purse(s, p.t) * .1); });
   A().year(s, N, (p, q) => grow(G, p, q, null));
   if (s.org) SQ().army(s, (p, m) => grow(G, p, r, m));
   // 은퇴. 이름을 아는 사람이면 소식이 온다
@@ -69,7 +69,7 @@ function rollover(s) {
   Object.values(G.ps).forEach(p => { if (p.farm && p.t > 0 && (Sim.lvl(p) > -.55 || p.age >= 24)) p.farm = 0; });
   const order = s.ps.t; for (let t = 1; t < NT; t++) for (let i = 0; i < 3; i++) make(s, r, t, pick(r, ['선발투수', '불펜투수', '불펜투수', ...INF, ...OUTF, '포수']), 20 + (r() * 4 | 0), -.6 + r() * .45 + (Sim.rank ? (order.indexOf(t) - 7.5) * .03 : 0));
   // 리그 수준을 평균 0으로 맞춘다. 팀 전력도 조금씩 섞인다
-  for (const P of [0, 1]) { const a = Object.values(G.ps).filter(p => p.t >= 0 && !p.farm && pit(p) === !!P), reg = a.sort((x, y) => Sim.lvl(y) - Sim.lvl(x)).slice(0, P ? 11 * NT : 10 * NT), m = reg.reduce((x, p) => x + Sim.lvl(p), 0) / reg.length - (P ? .12 : .16); a.forEach(p => HK.forEach(k => p.r[k] -= m * .8)); }
+  for (const P of [0, 1]) { const a = Object.values(G.ps).filter(p => p.t >= 0 && !p.farm && pit(p) === !!P), reg = a.sort((x, y) => Sim.lvl(y) - Sim.lvl(x)).slice(0, P ? 11 * NT : 10 * NT), m = reg.reduce((x, p) => x + Sim.lvl(p), 0) / reg.length - (P ? .12 : .16); a.forEach(p => HK.forEach(k => p.r[k] -= m * .8)); if (!P) for (const k of ['d', 's']) { const v = reg.reduce((x, p) => x + p.r[k], 0) / reg.length - .06; a.forEach(p => p.r[k] -= v * .8); } }
   // 살림: 쓸 수 있는 돈은 성적 따라 늘고, 지난 계약의 연봉이 먼저 나간다
   const L9 = s.log.at(-1); { const was = s.ag ? s.ag.ob : 0; s.y++; const a = FN().assign(s); s.y--; s.ag.y = s.y + 1; s.cap = a.cap; s.ag.ob = a.ob; s.ag.obp = was; s.ag.ob0 = a.ob; } const owed = Object.values(s.ct).reduce((a, c) => a + c.a, 0); s.cash = s.cap - owed; s.mx = 0; s.owed = owed; s.spent2 = 0;
   Object.values(G.ps).forEach(p => { if (p.t === 0 && p.farm && p.age >= 26 && Sim.lvl(p) < -.7) drop(s, p, '방출'); });
@@ -106,7 +106,8 @@ function market(s) {
 // 다른 팀 단장들도 겨울에 일한다. 팀마다 목표 전력이 해마다 조금씩 오르내리고, 이름이 알려지지 않은 선수들로 그만큼 채운다
 function rivals(s) {
   const G = s.G, r = R(s, 45), known = new Set(s.cast.map(c => c.id)); G.q = (G.q || G.names.map(() => .08)).map(q => clamp(q * .75 + .03 + Sim.gauss(r) * .11, -.2, .38));
-  G.teams.forEach((T, t) => { if (!t) return; const b = Object.values(T.bat).map(i => G.ps[i]), a = [...T.sp, ...T.rp.slice(0, 4)].map(i => G.ps[i]); for (const g of [b, a]) { const m = g.reduce((x, p) => x + Sim.lvl(p), 0) / g.length, free = g.filter(p => !known.has(p.id)), d = clamp((G.q[t] + .05 + FN().purse(s, t) * .07 + Math.min(s.y, 6) * .03 - m) * g.length / (free.length || 1), -.5, .7) * .85; free.forEach(p => { HK.forEach(k => p.r[k] += d); p.pt += d; }); } });
+  const H = RC().of(s).tm[city(G.names[0])], now = Y0 + s.y, near = a => (a || []).filter(y => now - y <= 6).length, chase = H ? Math.min(.5, near(H.ch) * .1 + near(H.ru) * .04) : 0, lvOf = a => a.reduce((x, i) => x + Sim.lvl(G.ps[i]), 0) / a.length, mine = [lvOf(Object.values(G.teams[0].bat)), lvOf([...G.teams[0].sp, ...G.teams[0].rp.slice(0, 4)])];      // 자주 이기는 팀은 모두가 연구한다
+  G.teams.forEach((T, t) => { if (!t) return; const b = Object.values(T.bat).map(i => G.ps[i]), a = [...T.sp, ...T.rp.slice(0, 4)].map(i => G.ps[i]); [b, a].forEach((g, side) => { const m = g.reduce((x, p) => x + Sim.lvl(p), 0) / g.length, run = Math.max(0, mine[side] - .35) * (.48 + FN().purse(s, t) * .14) * Math.min(1, s.y / 4), free = g.filter(p => !known.has(p.id)), d = clamp((G.q[t] + .05 + FN().purse(s, t) * .07 + Math.min(s.y, 6) * .03 + chase + run - m) * g.length / (free.length || 1), -.5, .7) * .85; free.forEach(p => { HK.forEach(k => p.r[k] += d); p.pt += d; }); }); });
 }
 // 겨울에 정한 대로 선수를 옮기고 진짜 모습을 능력에 넣는다
 function settle(s) {

@@ -288,6 +288,20 @@ const Panels = (() => {
     card.innerHTML = portraits ? html.replaceAll('<image href="photos/', '<image data-file="photos/') : html;
     if (portraits) for (const svg of card.querySelectorAll('svg.ph')) portraits.observe(svg);
     paint(s, pg);
+    // Only change visible copy after binding the original team IDs and portrait assets.
+    for(const root of [card,get('bar'),get('park')]){
+      if(!root) continue;
+      if(root.textContent.includes('목포')){
+        const nodes=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+        for(let t=nodes.nextNode();t;t=nodes.nextNode())if(t.data.includes('목포'))t.data=ART.location(t.data);
+      }
+      for(const el of [root,...root.querySelectorAll('[aria-label*="목포"],[alt*="목포"],[title*="목포"]')]){
+        for(const attr of ['aria-label','alt','title']){
+          const label=el.getAttribute(attr);
+          if(label?.includes('목포'))el.setAttribute(attr,ART.location(label));
+        }
+      }
+    }
   }
   return {light, title, render, scene};
 })();

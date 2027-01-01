@@ -61,6 +61,12 @@ for (const [i, name] of names.entries()) {
     const play = {t:'hr', mine, op, home, fin:[5,4], inn:9};
     s.se.today = {clip:Year.CLIP(play), d:4, play};
     const m = match(s);
+    if(venue.look==='islands'){
+      assert.ok(m.park.startsWith('제주'));
+      assert.equal(m.home,'제주');
+    }
+    assert.ok(Number.isInteger(m.batSeed) && Number.isInteger(m.fieldSeed));
+    assert.equal(m.batSeed,match(s).batSeed);
     assert.equal(m.turf, 'parks/' + venue.look + '-turf.webp');
     assert.equal(m.stadium, 'parks/' + venue.look + '-game.webp');
     const data = fs.readFileSync(__dirname + '/../' + m.turf);

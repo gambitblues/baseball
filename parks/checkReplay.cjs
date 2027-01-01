@@ -1,0 +1,48 @@
+// Optional integration check, run from the repository root with Playwright.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  try{
+    const page=await browser.newPage({viewport:{width:640,height:360}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.addScriptTag({path:'art-pack.js'});
+    await page.addScriptTag({path:'parks/players.min.js'});
+    const checks=await page.evaluate(()=>{
+      const cv=document.createElement('canvas');cv.width=960;cv.height=540;
+      const ctx=cv.getContext('2d');
+      const stats={maxPlayers:0,clips:0,shots:new Set(),draws:0};
+      const plays=['hr','go','dp','sb','cs','sv','k','bk','sp','e','e','hr','go','dp','hr','e'];
+      const parks=['tower','river','rail','gate','harbor','castle','peak','science','ridge','hanok','sun','bridge','whale','crane','pear','islands'];
+      for(const [i,type] of plays.entries()){
+        const record=Object.freeze({type,look:parks[i],bat:'T',field:'B',host:'B',homeKit:'home',inning:8,
+          fieldPos:i===10?'중견수':i===2?'2루수':'유격수',flyError:i===10,batSeed:39+i,fieldSeed:91+i,full:i===0||i===7,
+          throwLeft:i%2===0,batLeft:i%3===0});
+        const d=new Player3D.ReplayDirector(record,ART,false,i===12);
+        stats.maxPlayers=Math.max(stats.maxPlayers,d.players.length);
+        const before=d.scene.children.length;
+        const p=d.plan;
+        for(let n=0;n<700&&d.time<p.end;n++){
+          d.step(n%5===0?.047:1/60);
+          d.rig.update(d,.02);
+          stats.shots.add(d.rig.name);
+          for(const actor of d.players){
+            for(const part of [actor.root,...Object.values(actor.parts)]){
+              if(!part.position.toArray().every(Number.isFinite))throw Error('Invalid pose '+type);
+            }
+          }
+          if(!d.ball.position.toArray().every(Number.isFinite))throw Error('Invalid ball '+type);
+          if(n===71&&[0,2,4,7,10,15].includes(i)){d.render(ctx);stats.draws++}
+        }
+        if(d.time<p.end)throw Error('Replay did not finish '+type);
+        d.dispose();stats.clips++;
+        if(d.scene.children.length!==3||before<=3)throw Error('Scene leak '+type+' '+d.scene.children.length);
+      }
+      return {...stats,shots:[...stats.shots]};
+    });
+    console.log(checks);
+    assert.equal(checks.clips,16);assert.equal(checks.maxPlayers,13);
+    assert.ok(checks.shots.length>=10);assert.deepEqual(errors,[]);
+  }finally{await browser.close()}
+})();

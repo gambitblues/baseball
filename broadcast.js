@@ -48,6 +48,8 @@ const Broadcast = (() => {
     const pitcher = type==='dp' ? e.p : type==='hr' ? e.v : ['k','bk','sp','sv'].includes(type) ? e.id : null;
     const batter = type==='hr' ? e.id : ['k','bk','go','dp'].includes(type) ? e.v : null;
     const hitter = s.G.ps[batter], thrower = s.G.ps[pitcher];
+    const defender=s.G.ps[runner?e.c:e.id],baseRunner=runner?s.G.ps[e.id]:null;
+    const person=p=>p?{name:p.n,no:p.no}:undefined;
     const host=kit(home ? 0 : op), visitor=kit(home ? op : 0);
     // Keep similarly coloured road and alternate tops apart.
     const alt=ART.kit(host,'alt').body, road=ART.kit(visitor,'road').body;
@@ -55,6 +57,12 @@ const Broadcast = (() => {
     const clash=Math.hypot(...[1,3,5].map(i=>channel(alt,i)-channel(road,i)))<115;
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
+      gust:day?.gust,runCount:e.n,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
+      defender:e.pos?person(defender):undefined,
+      skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,
+        defense:defender?.r?.d,arm:defender?.r?.d,experience:((defender?.age||25)-25)/5},
+      throwLeft:thrower?.hand ? thrower.hand==='L' : equipmentSeed(kit(defense),pitcher)%5===0,
+      batLeft:hitter?.hand ? hitter.hand==='L' : equipmentSeed(kit(offense),batter)%3===0,
       pitcherNo: thrower?.no, batterNo: hitter?.no,
       pitcherName: thrower?.n, batterName: hitter?.n,
       intro: hitter ? [hitter.n,hitter.pos] : [city(offense),'공격'],
@@ -864,7 +872,10 @@ const Broadcast = (() => {
       bar.append(part);
     }
     get('tv').append(bar);
-    if(globalThis.Player3D){
+    if(globalThis.Player3D?.ReplayDirector){
+      try{actors=new Player3D.ReplayDirector(m,ART,true,!!seq.repeat)}
+      catch(error){if(error.message!=='No accelerated field')console.warn('3D field unavailable',error)}
+    }else if(globalThis.Player3D){
       try{actors=new globalThis.Player3D.ReplayPlayers(m,ART)}
       catch{actors=null} // Keep the canvas replay available without hardware WebGL2.
     }
@@ -876,7 +887,16 @@ const Broadcast = (() => {
       if (now-last >= 1000/60-.5) {
         const elapsed=(now-start)/1000;
         if(elapsed>=1.45 && bar.isConnected) bar.remove();
-        if(actors){
+        if(actors?.render){
+          try{
+            const time=actors.step(Math.max(0,(now-previous)/1000));
+            if(time>=0&&bar.isConnected)bar.remove();
+            actors.render(c);
+          }catch(error){
+            console.warn('Field replay unavailable',error);
+            actors.dispose();actors=null;
+          }
+        }else if(actors){
           c.save();
           try{
             const time=actors.step((now-previous)/1000);
@@ -916,7 +936,7 @@ const Broadcast = (() => {
         timer = setTimeout(() => {
           animate();
           const long = ['dp','go','e','cs','sb'].includes(current.type);
-          timer = setTimeout(() => cut(3), raf ? (actors?.homer ? 4680 : long ? 4450 : 3390) : 0);
+          timer = setTimeout(() => cut(3), raf ? (actors?.duration ? 1000*actors.duration : actors?.homer ? 4680 : long ? 4450 : 3390) : 0);
         }, times[index]);
       } else timer = setTimeout(() => cut(index + 1), times[index]);
     }
@@ -939,7 +959,7 @@ const Broadcast = (() => {
     if (frame < 3 && manual()) return cut(frame + 1);
     if (frame === 3 && current.more) return advance();
     // The button restarts a finished game, or jumps from any earlier cut to the final result.
-    if (frame === 3) restage(0); else restage(Infinity, true);
+    if (frame === 3) {seq.repeat=true;restage(0)} else restage(Infinity, true);
   }
   const pic = src => {
     const img = new Image();
@@ -951,6 +971,7 @@ const Broadcast = (() => {
   function show(s, page) {
     const list = !page && sequence(s), key = !list ? '' : s.step === 'fall' ? 'f' + s.y + ':' + s.ps.st + ':' + (s.ps.live ? s.ps.today.i : 'end') : s.y + ':' + s.se.today.d + (s.se.today.reel ? 'r' : '');
     // Opening another page and coming back keeps the place; a finished game stays on its last result.
+    if (s && !list && !page && (s.tab || "now")==="now" && seq.key)seq={key,i:0};
     if (key && key !== seq.key) seq = {key, i: 0};
     held = [s, page];
     const first = list && seq.i ? 2 : 0;
@@ -967,6 +988,7 @@ const Broadcast = (() => {
     }
     if (JSON.stringify(current) === JSON.stringify(m)) return;
     clearTimeout(timer);
+    if(!list)seq.repeat=false;
     current = m;
     board.classList.toggle('close', m.close);
     board.replaceChildren(...[m.stamp + (m.live ? ' ' + m.inning + '회' : ' 종료'), m.away, m.score.join(' : '), m.home].map((value,i) => {

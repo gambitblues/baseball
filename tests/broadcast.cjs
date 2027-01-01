@@ -269,3 +269,57 @@ console.log('Five fielding actions, misses, skipped frames and chained throws pa
 // 타격 순간의 고리와 파편은 넣지 않는다
 for (const f of ['../parks/BaseballPlayerSuite.js','../parks/players.min.js']) assert.ok(!/triggerContact\([^}]*spawnContactBurst/.test(fs.readFileSync(require.resolve(f),'utf8')), f);
 console.log('타격 순간 효과 없음');
+// Match the spin-only displacement against a gravity/drag baseline at the
+// same release velocity. Positive X is the throwing-arm side for an RHP.
+const Vec=suite.bases[0].constructor;
+const movement={};
+for(const key of ['fourSeam','twoSeam','slider','change','splitter','curve','cutter','sweeper']){
+  const trace=spin=>suite.flight(new Vec(0,1.6,-17),new Vec(0,2,40),.4,{spin}).at(-1);
+  const none=trace(new Vec());
+  const right=trace(suite.pitchSpin(key,1)).sub(none),left=trace(suite.pitchSpin(key,-1)).sub(none);
+  assert.ok(Math.abs(right.x+left.x)<1e-6&&Math.abs(right.y-left.y)<1e-6);
+  movement[key]=right;
+}
+assert.ok(movement.twoSeam.x>movement.fourSeam.x&&movement.twoSeam.y<movement.fourSeam.y);
+assert.ok(movement.sweeper.x<movement.slider.x&&movement.slider.x<movement.cutter.x);
+assert.ok(movement.splitter.y<movement.change.y&&movement.curve.y<movement.splitter.y);
+assert.equal(suite.pitchForms.length,10);
+const lowCurve=suite.planPlay({type:'bk',pitchKind:'curve',fieldSeed:2,batSeed:3,inning:9},configs.castle);
+assert.ok(lowCurve.pitch.at(-1).distanceTo(lowCurve.contact)<.001);
+assert.equal(suite.batForms.length,12);
+for(const [i,cfg] of Object.values(configs).entries()){
+  const input={fieldSeed:21*i,batSeed:i*7,inning:7,fieldPos:'유격수',gust:.7};
+  for(const pitchKind of Object.keys(suite.pitches)){
+    const play=suite.planPlay({...input,pitchKind,type:'hr'},cfg);
+    assert.ok(play.pitch.at(-1).distanceTo(play.contact)<.001);
+    assert.ok(play.batted.fence.clear);
+    assert.ok(play.batted.fence.point.y>cfg.dimensions.wallHeight);
+  }
+  for(const type of ['sb','cs','dp','go','e']){
+    const params=Object.freeze({...input,type});
+    const a=suite.planPlay(params,cfg),b=suite.planPlay(params,cfg);
+    assert.equal(a.bag,b.bag);
+    assert.ok(a.throw.at(-1).distanceTo(b.throw.at(-1))<1e-8);
+    if(a.touch)assert.equal(a.touch<a.bag,type==='sb');
+    if(a.pick)assert.ok(a.pick.time<a.throwAt-a.hit);
+    if(type==='dp')assert.ok(a.relayAt>a.bag);
+  }
+}
+const wallHit=suite.flight(new Vec(0,1,0),new Vec(0,0,-15),.4,{wall:3,height:3});
+assert.equal(wallHit.fence.clear,false);assert.ok(wallHit.at(-1).z> -3);
+console.log('120 Hz trajectories, mirrored pitch movement, wall clearance and relay timing passed');
+for(const handedness of ['L','R']){
+  const pitcher=suite.createChibiPlayer({role:'pitcher',handedness});
+  const batter=suite.createChibiPlayer({role:'batter',handedness});
+  for(let i=0;i<12;i++){
+    const plan=suite.planPlay({type:'hr',throwLeft:handedness==='L',batLeft:handedness==='L',
+      fieldSeed:i,batSeed:i,inning:1},configs.river);
+    suite.windup(pitcher,plan.form[4],plan);
+    assert.ok(suite.world(suite.hand(pitcher)).distanceTo(plan.release)<1e-5);
+    suite.swingPose(batter,plan.hit,plan,'hr');
+    const sweetSpot=suite.hand(batter).localToWorld(new Vec(0,.61,0));
+    assert.ok(sweetSpot.distanceTo(plan.contact)<1e-5);
+  }
+  pitcher.dispose();batter.dispose();
+}
+console.log('Both throwing hands and both batting sides align at release and contact');

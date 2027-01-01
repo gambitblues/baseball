@@ -1,0 +1,61 @@
+import {Vector3 as V} from 'three';
+import {bases,ease} from './ReplayPhysics.js';
+const up=new V(0,1,0);
+export class BroadcastCamera{
+  constructor(camera){this.camera=camera;this.focus=new V();this.shots=new Set()}
+  update(d,dt){
+    const {plan:p,m,time:t,ball,primary,runner}=d;
+    const h=t-p.hit,point=ball.position,cam=this.camera,second=bases[2];
+    let name,eye,target,fov;
+    const shot=(key,pos,aim,angle)=>{name=key;eye=pos;target=aim;fov=angle};
+    const above=(x,y)=>x.clone().addScaledVector(up,y);
+    if(t<0){
+      shot('dugout',new V(-2.9*p.side,1.08- .13*t,-1.55),new V(.45*p.side,.82,.23),31);
+    }else if(t>p.end-.68){
+      const star=m.type==='hr'?d.hitter:m.type==='sb'?runner:m.type==='cs'?d.pivot:p.pick?primary:d.pitcher;
+      this.subject=star;
+      const root=star.root,aim=above(root.position,.85);
+      const pos=new V(1.04,1.26,3.25).applyQuaternion(root.quaternion).add(root.position);
+      shot('hero',pos,aim,31);
+    }else if(t<p.form[4]||(!d.contactPlay&&h<.19)){
+      shot('center',new V(-1.79,1.48,-25.25),new V(-.48,.67,0),22.6-.9*ease(t));
+    }else if(h<.26){
+      shot(d.repeat?'replay':'plate',new V(1.23*p.side,1.01,d.repeat?3.65:4.36),new V(.32*p.side,.78,-.68),29.5);
+    }else if(m.type==='hr'||m.flyError){
+      const out=p.batted.fence?.point||p.pick.point;
+      const remaining=(p.batted.fence?.time||p.pick.time)-h;
+      if(remaining<.89){
+        const anchor=primary.root.position;
+        shot(m.type==='hr'?'fence':'outfield',above(anchor,2.8).add(new V(3.2,0,8.3)),
+          above(anchor,1.75).lerp(point,.045),37);
+      }else{
+        const direction=out.clone().setY(0).normalize();
+        const eye=point.clone().addScaledVector(direction,-15).add(new V(-4,1,0));
+        eye.y=Math.max(4,point.y*.72);
+        shot('tracking',eye,point.clone(),39);
+      }
+    }else if(p.pick&&t<p.throwAt+.05){
+      const a=p.pick.point;
+      shot('infield',above(a,2.9).add(new V(3.6,0,7.7)),above(a,.68).lerp(point,.053),34);
+    }else if(p.throw){
+      const steal=!!p.touch,dp=m.type==='dp',first=!steal&&(!dp||t>p.relayAt+.12);
+      const dest=first?bases[1]:second;
+      if(t<p.bag-.38&&steal){
+        shot('runner',above(runner.root.position,1.84).add(new V(-4.8,0,4.2)),above(runner.root.position,.7),31);
+      }else if(t<p.bag-.23&&!steal){
+        shot('relay',above(point,5).add(new V(1,0,10)),point.clone().lerp(dest,.26),38);
+      }else{
+        shot(first?'first':'base',above(dest,2.05).add(new V(first?-3.9:-4.1,0,first?5.3:5.7)),
+          above(dest,.83).lerp(point,.06),first&&m.type==='e'?38:32);
+      }
+    }else shot('catcher',new V(-2.65,1.05,-2.5),new V(0,.7,.61),34);
+    const cut=this.name!==name;
+    this.name=name;this.shots.add(name);
+    const k=cut?1:1-Math.exp(-dt*13);
+    cam.position.lerp(eye,k);this.focus.lerp(target,cut?1:1-Math.exp(-dt*19));
+    cam.fov+=(fov-cam.fov)*k;cam.updateProjectionMatrix();cam.lookAt(this.focus);
+    cam.rotateZ(d.shake.roll);cam.translateX(d.shake.x*.22);cam.translateY(d.shake.y*.2);
+    cam.updateMatrixWorld();
+    return cut;
+  }
+}

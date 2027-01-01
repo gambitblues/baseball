@@ -8,21 +8,26 @@ const Broadcast = (() => {
     go:['dive','다이빙 캐치'], pitch:['pitch','마운드 승부']
   };
   const legacy = {hr:'hr', k:'pitch', block:'bk', steal:'cs', safe:'sb', err:'e', dp:'dp', out:'go'};
-  function match(s, page) {
+  // Regular-season days carry four to six plays in order (season.js scenes). `at` picks one of them.
+  const sequence = s => s && s.step === 'day' && (s.tab || 'now') === 'now' && s.se.today?.plays?.length ? s.se.today.plays : null;
+  function match(s, page, at) {
     if (!s || page || (s.tab || 'now') !== 'now') return;
     const fall = s.step === 'fall', ps = s.ps;
     const q = fall ? (ps.live ? ps.today : ps.last)?.scene :
       s.step === 'month' ? s.se.scene : s.step === 'day' ? s.se.today : null;
-    if (!q?.clip) return;
+    const list = at == null || fall ? null : sequence(s);
+    if (!q?.clip && !list) return;
     const day = fall ? ps.today : s.step === 'day' ? q : null;
     const row = !fall && s.G.teams[0].log.find(r => r[0] === q.d);
-    const e = q.play || (!fall && s.se.evs?.find(x => x.d === q.d && Year.CLIP(x) === q.clip)) || {};
+    const e = list?.[at] || q.play || (!fall && s.se.evs?.find(x => x.d === q.d && Year.CLIP(x) === q.clip)) || {};
     const op = e.op ?? (day ? day.h || day.a : fall ? ps.last.op : row?.[1]);
     const home = e.home ?? (day ? day.h === 0 : row?.[2]);
-    const final = e.fin || (row && row.slice(3,5));
+    const live = !!list && at < list.length - 1;
+    const final = live && e.sc || e.fin || (row && row.slice(3,5));
     const score = final ? (home ? [final[1],final[0]] : final) : day?.sc;
     if (!op || !score) return;
-    const [code, side] = q.clip.split('-');
+    // In a sequence the side comes from the play itself: batting plays are ours when `mine`, fielding plays the reverse.
+    const [code, side] = list ? ['', (['hr','sb'].includes(e.t) ? !e.mine : e.mine) ? 'h' : 'a'] : q.clip.split('-');
     const defense = side === 'h' ? 0 : op, offense = defense ? 0 : op;
     const type = e.t || legacy[code];
     const [shot, label] = plays[type];
@@ -55,11 +60,13 @@ const Broadcast = (() => {
       night:fall || !!venue.dome || venue.look==='science',
       batSeed:equipmentSeed(kit(offense),batter??hitter?.n),
       fieldSeed:equipmentSeed(kit(defense),pitcher??thrower?.n), inning:e.inn||1,
-      type, park: ART.location(venue.park), turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
+      fieldPos:e.pos, flyError:type==='e' && e.th===false,
+      pivotName:s.G.ps[e.sec]?.n, pivotNo:s.G.ps[e.sec]?.no,
+      type, look:venue.look, park: ART.location(venue.park), turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
       visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
-      away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense,
+      away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense, live, order: list ? [at, list.length] : null,
       byline: [e.inn && e.inn + '회' + (offense === (home ? 0 : op) ? '말' : '초'), city(hero), player].filter(Boolean).join(' '),
       result
     };
@@ -206,21 +213,6 @@ const Broadcast = (() => {
     const club=ART.clubs[m.host][0].toUpperCase();
     for(const x of [107,853])label(club,x,337,17,'#c8dfec');
     for(const x of [290,670])label('◆   '+m.park,x,337,14,'#bbdbef');
-    rect(369,190,222,120,'#16263a');
-    for(let i=0;i<5;i++)rect(376,285+4*i,208,2,'#0a1925');
-    rect(374,194,212,85,'#405874');
-    rect(378,198,204,77,'#081f30');
-    rect(369,183,222,20,'#edeeea');
-    label(m.park,480,198,15,'#1a3754');
-    g.save();g.shadowColor='#ffcd65';g.shadowBlur=8;
-    label(club,480,251,25,'#fff4bd');
-    g.restore();
-    for(const x of [389,545]){
-      for(let i=0;i<5;i++)rect(x,209+4*i,23+i,1,'#8cc6e37a');
-    }
-    label('BASEBALL    •    '+m.stamp,480,267,11,'#8ae0ff');
-    const badge=badges.get(m.host);
-    if(badge?.naturalWidth)g.drawImage(badge,461,200,38,38);
     rect(0,350,960,98,'#647f42');
     // Short perspective strips, sampled away from the mound and foul lines.
     for(let y=0;y<94;y+=2){
@@ -247,6 +239,7 @@ const Broadcast = (() => {
     line('M151 460H418L376 524H8ZM542 460H809L952 524H584Z',6,lime);
     g.fillStyle=lime; g.fill(new Path2D('M435 473H525V482L480 493L435 482Z'));
     if(m.stadium.includes('-rain'))rect(0,0,960,540,'#29436147');
+    rect(386,270,188,86,'#183254');
     return surface;
   }
   // The mark shares the head transform. Keep the brim and highlights clear.
@@ -301,7 +294,7 @@ const Broadcast = (() => {
     ctx.putImageData(pixels,0,0);highlights.set(roughness,tile);
     return tile;
   }
-  function action(c, bg, m, time, reverse) {
+  function action(c, bg, m, time, reverse, moundView, actors) {
     const {type,field,bat} = m;
     const arc = n => Math.sin(Math.PI*n);
     c.lineJoin='round';
@@ -373,6 +366,7 @@ const Broadcast = (() => {
     }
     // Integrate a short shutter interval along the actual flight path.
     function ball(x,y,r,dx=0,dy=0) {
+      actors?.track(x,y);
       if(dx || dy){
         for(let i=10;i>0;i--){
           const t=i/10;
@@ -597,6 +591,7 @@ const Broadcast = (() => {
       stroke(60,208,224,208,22,ART.kit(bat,styleFor(m,bat)).base);
       c.fillStyle='white'; c.font='900 14px sans-serif';
       c.fillText(m.park,142,213);
+      if(actors)return actors.draw(c,"intro",time);
       const drift=32*(1-ease)**2;
       player(field,754+drift,461,1.61,-.13,16,0,false,()=>{
         gloss(-47,-20,17,17,skin);glove(-59,-22);
@@ -612,10 +607,14 @@ const Broadcast = (() => {
       haze(151,20,450,'#ffeaaa36');
       return;
     }
-    if(reverse && time>=.94 && ['hr','k','go','dp','e'].includes(type) &&
+    const wallShot=actors?.homer&&time>=actors.cut;
+    if(!wallShot && reverse && time>=.94 && ['hr','k','go','dp','e'].includes(type) &&
        (type==='hr'||type==='k'||time<=1.68)){
       c.drawImage(reverse,0,0);
+      globalThis.Stadium3D?.drawAmbient(c,m.look,time,false);
       const travel=unit((time-.94)/.42), after=unit((time-1.36)/.58);
+      if(actors)actors.draw(c,"bat",time);
+      else {
       for(const [x,y,z] of [[54,387,.36],[288,373,.31],[606,371,.31],[916,383,.36]]){
         player(field,x+after*15,y,z,-.12,5,0,false,()=>glove(-42,-21));
       }
@@ -649,6 +648,7 @@ const Broadcast = (() => {
         stroke(swing>.5?24:-24,-27,hand,y,19,ART.kit(bat,styleFor(m,bat)).base);
         gloss(hand,y,18,18,skin); gloss(hand+8*Math.cos(angle(swing)),y+8*Math.sin(angle(swing)),16,16,skin);
       },false,true);
+      }
       if(!after || type==='k'){
         const t=type==='k'?(time-.94)/.42:travel;
         ball(449+33*t,338+48*t*t+250*unit(t-1),5+11*t*t,2*t,16*t);
@@ -665,7 +665,7 @@ const Broadcast = (() => {
       }
       return;
     }
-    if(time>1.68 && ['dp','go','e','cs','sb'].includes(type)) {
+    if(wallShot || time>1.68 && ['dp','go','e','cs','sb'].includes(type)) {
       const u=unit((time-1.68)/1.32), run=unit(u/.54), relay=unit((u-.54)/.46);
       const steal=type==='cs'||type==='sb', dive=type==='go';
       // Cut to the bag. A throw to second beats the runner only on a caught stealing.
@@ -680,6 +680,9 @@ const Broadcast = (() => {
       c.drawImage(bg,236,462,450,70,0,285,960,210);
       c.restore();
       oval(490,375,53,17,'white');
+      if(actors?.fielding)return actors.drawFielding(c,ball);
+      if(actors)actors.draw(c,"bag",time);
+      else {
       if(steal){
         const slide=unit(u/(type==='sb'?.51:.83));
         player(bat,890-345*slide,385,1.24,-1.1*slide,11,7,false,()=>{
@@ -692,6 +695,7 @@ const Broadcast = (() => {
         gloss(-48,-28-58*arc(relay),17,17,skin);
       });
       if(type==='dp') player(field,822,366,1.08,-.18,10,0,false,()=>glove(-48,-32));
+      }
       if(run<1) {
         const end=dive?490:504;
         ball(920-(920-end)*run,steal?80+246*run:328-80*arc(run)+(dive?95*run:0),12,-24,steal?14:(dive?5:0)-13*Math.cos(Math.PI*run));
@@ -703,13 +707,20 @@ const Broadcast = (() => {
       }
       return;
     }
-    c.drawImage(bg,0,0,960,540);
-    c.drawImage(seats(bg),0,0,960,126);
-    haze(164,66,499,'#ffeca62e');
+    if(moundView){
+      c.drawImage(moundView,0,0);
+      globalThis.Stadium3D?.drawAmbient(c,m.look,time,true);
+    }else{
+      c.drawImage(bg,0,0,960,540);
+      c.drawImage(seats(bg),0,0,960,126);
+      haze(164,66,499,'#ffeca62e');
+      c.fillStyle='#183254';c.fillRect(387,111,186,106);
+    }
     const wind=unit(time/.58), fire=unit((time-.58)/.36), pitch=unit((time-.94)/.42);
     const hit=unit((time-1.36)/.48), swing=['hr','k','go','dp','e'].includes(type);
     const turn=swing?unit((time-(type==='k'?1.31:1.19))/.36):0;
     const block=type==='bk'?pitch:0;
+    if(!actors){
     player(field,480+24*block,236,.64,.32*block,8,0,false,()=>glove(0,-13+28*block),true);
     player(bat,571-13*turn,248,.87,-.18+.34*turn,9,12*arc(wind),false,()=>{
       const x=-33-9*arc(turn), y=-25-22*arc(turn);
@@ -730,13 +741,19 @@ const Broadcast = (() => {
       batFinish(x,y,X,Y);
       gloss(x,y,17,17,skin); gloss(x+14,y+5,16,16,skin);
     });
+    }
     // Rosin bag and chalk stay on the mound. The short plume trails the throwing hand.
     shadow(359,469,22,4,.48);
     shape('M340 468L346 459Q357 455 369 461L375 469Q357 474 340 468Z',ramp(0,457,0,472,'#fffdf1','#e3ddcf','#a29181'));
     flecks(41,360,471,32,6,26,'#fff7d7ad',1.2);
     // Release point is transformed with the pitching shoulder.
     let origin;
-    player(field,198+59*fire,468-30*fire,1.78,-.22*wind+.74*fire,11*fire,52*arc(unit(time/.93)),true,()=>{
+    if(actors){
+      actors.draw(c,"pitch",time);
+      origin=actors.hand();
+      if(!pitch)ball(origin.x,origin.y,9);
+      flecks(m.fieldSeed||31,origin.x,origin.y,16,12,16,'#fff9e6ad',1.3);
+    }else player(field,198+59*fire,468-30*fire,1.78,-.22*wind+.74*fire,11*fire,52*arc(unit(time/.93)),true,()=>{
       const x=50+27*arc(fire)-32*fire+42*pitch, y=-26-78*wind-28*arc(fire)-12*fire+76*pitch;
       glove(-44,-27-18*wind+19*fire);
       gloss(x,y,18,18,skin);
@@ -757,10 +774,69 @@ const Broadcast = (() => {
       ball(485+(homer?405:480)*hit,189+(homer?-310:172)*hit-85*arc(hit),8+10*hit,38,((homer?-310:172)-85*Math.PI*Math.cos(Math.PI*hit))*.08);
     }
   }
-  let raf, backdrop;
+  // One venue and two fixed camera plates. Use the shipped renders on ordinary days
+  // and on devices where WebGL2 would fall back to a software rasterizer.
+  let engine, frames;
+  function stadiumEngine(){
+    return engine ||= new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='parks/stadium.min.js';
+      script.onload=()=>resolve(globalThis.Stadium3D);
+      script.onerror=()=>resolve(null);
+      document.head.append(script);
+    });
+  }
+  async function prepareStadium(m){
+    const weather=m.stadium.includes('-rain')?'rain':m.night&&!m.dome&&m.look!=="science"?'night':'game';
+    const key=m.look+weather;
+    if(frames?.key===key)return;
+    const pair=frames={key};
+    const api=stadiumEngine();
+    const views=['bat','pitch'];
+    await Promise.all(views.map(async view=>{
+      const img=pic('parks/'+m.look+'-'+view+'.webp');
+      try{
+        await img.decode();
+        const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
+        const g=canvas.getContext('2d');g.drawImage(img,0,0);
+        if(weather!=='game'){
+          g.fillStyle=weather==='rain'?'#29436147':'#07193970';g.fillRect(0,0,960,540);
+        }
+        pair[view]=canvas;
+      }catch{} // The original 2D camera remains available for old offline packs.
+    }));
+    const lib=await api;
+    if(!lib||frames!==pair)return;
+    const cfg=lib.STADIUM_CONFIGS[m.look];
+    if(!cfg)return;
+    // Restore exact sRGB after lossy WebP decoding and any weather tint.
+    for(const view of views){
+      const g=pair[view]?.getContext('2d');
+      if(!g)continue;
+      g.fillStyle=cfg.palette.batterEyeColor;
+      if(view==='bat')g.fillRect(394,275,172,80);
+      else g.fillRect(388,111,184,105);
+    }
+    if(pair.bat&&pair.pitch&&(weather==='game'||weather===cfg.timeOfDay))return;
+    let rig;
+    try{
+      rig=new lib.BroadcastRig(true);
+      rig.loadStadium(m.look,weather);
+      pair.bat=rig.frame('bat');pair.pitch=rig.frame('pitch');
+    }catch{}finally{rig?.dispose()}
+  }
+  let raf, backdrop, actors, playerScript;
+  function loadPlayers(){
+    if(playerScript)return;
+    playerScript=document.createElement('script');
+    playerScript.src='parks/players.min.js';
+    playerScript.onerror=()=>{playerScript.remove();playerScript=null};
+    document.head.append(playerScript);
+  }
   function stopMotion() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    actors?.dispose(); actors=null;
     get('motion')?.remove();
     get('matchup')?.remove();
   }
@@ -774,7 +850,8 @@ const Broadcast = (() => {
     get('tv').append(canvas);
     const m = current;
     const park=get('camera')?.firstElementChild;
-    const reverse=park?.naturalWidth && ['hr','k','go','dp','e'].includes(m.type) ? diamond(park,backdrop,m) : null;
+    const moundView=frames?.pitch;
+    const reverse=frames?.bat || (park?.naturalWidth && ['hr','k','go','dp','e'].includes(m.type) ? diamond(park,backdrop,m) : null);
     const bar=document.createElement('div');
     bar.id='matchup';
     const number=m.batterNo==null?'':('#'+m.batterNo+' ');
@@ -784,15 +861,35 @@ const Broadcast = (() => {
       bar.append(part);
     }
     get('tv').append(bar);
+    if(globalThis.Player3D){
+      try{actors=new globalThis.Player3D.ReplayPlayers(m,ART)}
+      catch{actors=null} // Keep the canvas replay available without hardware WebGL2.
+    }
     const start = performance.now();
-    let last = -100;
+    let previous=start;
+    let last = start-1000/60;
     function next(now) {
       if (current !== m || manual()) return stopMotion();
-      if (now-last >= 32) {
+      if (now-last >= 1000/60-.5) {
         const elapsed=(now-start)/1000;
         if(elapsed>=1.45 && bar.isConnected) bar.remove();
-        action(c,backdrop,m,elapsed-1.45,reverse);
-        last = now;
+        if(actors){
+          c.save();
+          try{
+            const time=actors.step((now-previous)/1000);
+            const {x,y,roll}=actors.shake;
+            c.translate(480+x*36,270+y*36);c.rotate(roll);
+            const zoom=1+Math.abs(roll)*2+Math.abs(x+y)*.15;
+            c.scale(zoom,zoom);c.translate(-480,-270);
+            action(c,backdrop,m,time,reverse,moundView,actors);
+          }catch(error){
+            console.warn('Player replay unavailable',error);
+            actors.dispose();actors=null;
+          }finally{c.restore()}
+        }
+        previous=now;
+        if(!actors)action(c,backdrop,m,elapsed-1.45,reverse,moundView);
+        last += Math.max(1,Math.floor((now-last+.5)*60/1000))*1000/60;
       }
       raf = requestAnimationFrame(next);
     }
@@ -806,21 +903,40 @@ const Broadcast = (() => {
     stopMotion();
     frame = index;
     tv.dataset.shot = ['park','plate','duel','result'][index];
-    button.textContent = index === 3 ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
+    button.textContent = index === 3 && !current.live ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
+    // More plays from the same game follow after a short hold on the result.
+    if (index === 3 && current.live && !manual()) timer = setTimeout(advance, 1500);
+    if (index === 3 && !current.live) seq.done = true;
     if (index < 3 && !manual()) {
       const times = current.tense ? [1250,1750,750] : [950,1400,520];
       if (index === 2) {
         timer = setTimeout(() => {
           animate();
           const long = ['dp','go','e','cs','sb'].includes(current.type);
-          timer = setTimeout(() => cut(3), raf ? (long ? 4450 : 3390) : 0);
+          timer = setTimeout(() => cut(3), raf ? (actors?.homer ? 4680 : long ? 4450 : 3390) : 0);
         }, times[index]);
       } else timer = setTimeout(() => cut(index + 1), times[index]);
     }
   }
+  let seq = {key: '', i: 0}, held = null;
+  function restage(i, last) {
+    const list = held && sequence(held[0]);
+    if (!list) return cut(last ? 3 : 0);
+    seq.i = Math.min(i, list.length - 1);
+    seq.done = !!last;
+    current = null;
+    show(...held);
+    if (last) cut(3);
+  }
+  function advance() {
+    if (current?.live) restage(seq.i + 1);
+  }
   function replay() {
     if (!current) return;
-    cut(frame === 3 ? 0 : manual() ? frame + 1 : 3);
+    if (frame < 3 && manual()) return cut(frame + 1);
+    if (frame === 3 && current.live) return advance();
+    // The button restarts a finished game, or jumps from any earlier cut to the final result.
+    if (frame === 3) restage(0); else restage(Infinity, true);
   }
   const pic = src => {
     const img = new Image();
@@ -830,12 +946,18 @@ const Broadcast = (() => {
   };
   const game = (kit, view) => pic('photos/game/' + kit + '-' + view + '.webp');
   function show(s, page) {
-    const m = match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
+    const list = !page && sequence(s), key = list ? s.y + ':' + s.se.today.d : '';
+    // Opening another page and coming back keeps the place; a finished game stays on its last result.
+    if (key && key !== seq.key) seq = {key, i: 0};
+    held = [s, page];
+    const first = list && seq.i ? 2 : 0;
+    const m = list ? match(s, page, Math.min(seq.i, list.length - 1)) : match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
     tv.hidden = board.hidden = !m;
     if (!m) {
       clearTimeout(timer);
       stopMotion();
       current = null;
+      frames = null;
       get('camera')?.remove();
       clip.replaceChildren();
       return;
@@ -844,7 +966,7 @@ const Broadcast = (() => {
     clearTimeout(timer);
     current = m;
     board.classList.toggle('close', m.close);
-    board.replaceChildren(...[m.stamp + ' 종료', m.away, m.score.join(' : '), m.home].map((value,i) => {
+    board.replaceChildren(...[m.stamp + (m.live ? ' ' + m.inning + '회' : ' 종료'), m.away, m.score.join(' : '), m.home].map((value,i) => {
       const span = document.createElement('span');
       span.textContent = value;
       const letter = i === 1 ? m.visitor : i === 3 ? m.host : '';
@@ -864,7 +986,7 @@ const Broadcast = (() => {
       call.append(line);
     }
     const shots = m.cuts.map(pair => game(...pair));
-    const frames=shots.map((image,i)=>{
+    const stills=shots.map((image,i)=>{
       const frame=document.createElement('div');
       frame.className='still';
       frame.append(image);
@@ -872,12 +994,15 @@ const Broadcast = (() => {
       if(layer) frame.append(layer);
       return frame;
     });
-    clip.replaceChildren(...frames,call);
+    clip.replaceChildren(...stills,call);
     get('camera')?.remove();
     const camera = document.createElement('div');
     camera.id = 'camera';
-    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field'), sign = game(m.host, 'field');
-    sign.className = 'sign';
+    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field');
+    const sign=document.createElement('canvas');
+    sign.width=1000;sign.height=563;sign.className='fabric sign';
+    const eye=sign.getContext('2d');
+    eye.fillStyle=getComputedStyle(tv).getPropertyValue('--sign').trim() || '#183254';eye.fillRect(402,210,194,90);
     const venue = document.createElement('b');
     venue.textContent = m.park;
     const duel = document.createElement('b');
@@ -888,14 +1013,16 @@ const Broadcast = (() => {
     if(jersey) camera.append(jersey);
     tv.prepend(camera);
     get('again').hidden = false;
-    cut(manual() ? 3 : 0);
+    cut(manual() || list && seq.done ? 3 : first);
     if (!manual()) {
       clearTimeout(timer);
+      loadPlayers();
+      prepareStadium(m);
       backdrop ||= pic('photos/rooms/live.webp');
       // Don't spend the first cut waiting for cold images. Skip failed cameras.
-      Promise.all([park,plate,turf,field,sign,...shots].map(img => img.decode())).then(() => {
-        if (current === m && frame === 0) cut(0);
-      }).catch(() => { if (current === m && frame === 0) cut(3); });
+      Promise.all([park,plate,turf,field,...shots].map(img => img.decode())).then(() => {
+        if (current === m && frame === first && !(list && seq.done)) cut(first);
+      }).catch(() => { if (current === m && frame === first) cut(3); });
     }
   }
   return {match, show, replay};

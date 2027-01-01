@@ -42,8 +42,16 @@ function tell(G, e) {
 }
 const known = s => new Set(s.cast.map(p => p.id));
 // Keep only the selected play's broadcast details when the monthly event list is cleared.
-const frame = ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg}) =>
-  ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg});
+const frame = ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc}) =>
+  ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc});
+// 한 경기의 결정적 장면 넷에서 여섯. 무게가 큰 것을 고른 뒤 일어난 순서로 늘어놓는다. 같은 종류가 줄줄이 나오지 않게 한다
+const SHOWN = new Set(['hr', 'k', 'bk', 'sv', 'sp', 'cs', 'sb', 'e', 'dp', 'go']), CAP = {k: 2, bk: 1, sp: 1, sv: 1, sb: 1, cs: 1, go: 2, dp: 2, e: 2};
+function scenes(ev) {
+  const a = ev.map((e, i) => ({e, i, at: e.inn || Math.ceil((e.ip || 27) / 3)})).filter(x => SHOWN.has(x.e.t)), n = {};
+  const top = [...a].sort((x, y) => (y.e.w || 0) - (x.e.w || 0) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6)).slice(0, 6).sort((x, y) => x.at - y.at || x.i - y.i);
+  // 선발 호투는 경기가 끝나고 적히므로 그때 점수 대신 바로 앞 장면의 점수를 쓴다
+  let sc = [0, 0]; return top.map(x => { const f = frame(x.e); if (f.t === 'sp') { f.sc = sc; f.inn = x.at; } else sc = f.sc; return f; });
+}
 function pickScene(s, ev, n = 1) {
   const G = s.G, se = s.se, WHO = known(s), near = e => [e.id, e.v, e.c, e.sec].some(i => WHO.has(i)) ? WHO.has(e.id) ? 4.5 : 2 : Object.values(G.ids).some(i => [e.id, e.c, e.sec].includes(i)) ? 1.6 : 0;
   return ev.map(e => ({e, c: CLIP(e)})).filter(x => x.c && (x.e.tx || G.ps[x.e.id])).map(x => ({...x, v: x.e.w + near(x.e) - se.clips.filter(c => c === x.c).length * 3.4 - (se.clips.at(-1) === x.c ? 3 : 0)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => { se.clips.push(x.c); return {clip: x.c, play: frame(x.e), t: x.e.tx || tell(G, x.e), d: x.e.d}; });
@@ -74,7 +82,7 @@ function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const s
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); if (se.fog) { const p = G.ps[se.fog.id]; if (!p || p.t !== 0) se.fog = null; else if (p.x.GS >= se.fog.gs) { out(G, p.id); p.dl = 1; (G.inj = G.inj || []).push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.hx.out.push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.fog = null; TD().mend(s); } } if ((!s.as || s.as.y !== s.y) && G.day >= DY().brk(s)) allstar(s); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
-  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); }
+  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.plays = scenes(g.ev || []);
   if (G.day >= ENDS[se.m]) finish(s); return se.today;
 }
 function finish(s) {

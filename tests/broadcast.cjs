@@ -116,3 +116,14 @@ for(const type of ['hr','k','dp','go','sb']){
   assert.equal(m.batterNo,type==='sb'?undefined:54);
   assert.equal(m.pitcherName,['go','sb'].includes(type)?undefined:'강유진');
 }
+
+// One scalable contour per club, including the counters of B, P and R.
+const contours = new Set();
+for (const name of names) {
+  const [face,welt,path] = ART.monograms[Face.letter(name)];
+  for (const color of [face,welt]) assert.match(color,/^[0-9a-f]{6}$/i);
+  assert.match(path,/^M.*Z$/);
+  contours.add(path);
+}
+assert.equal(contours.size,16);
+console.log('16 distinct helmet monograms passed');

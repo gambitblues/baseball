@@ -16,6 +16,10 @@ for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
       s.se.today = {clip, d:4, play:e};
       const m = match(s);
       assert.equal(m.cuts[0][0], mine === ['hr','sb'].includes(t) ? 'S' : 'T');
+      assert.equal(m.field, m.cuts[0][0]);
+      assert.equal(m.bat, m.cuts[1][0]);
+      assert.equal(m.dome, !!home);
+      assert.ok(fs.existsSync(__dirname + '/../' + m.stadium));
       assert.notEqual(m.cuts[1][0], m.cuts[0][0]);
       assert.equal(m.score.join(), home?'5,6':'6,5');
       assert.ok(m.tense);
@@ -25,6 +29,7 @@ for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
   }
 }
 assert.equal(shots.size,12);
+for (const camera of ['plate','indoor','field']) shots.add(camera);
 for (const name of names) for (const shot of shots) {
   const file = __dirname + '/../photos/game/' + Face.letter(name) + '-' + shot + '.webp';
   assert.equal(fs.readFileSync(file).toString('ascii',8,12),'WEBP');
@@ -38,4 +43,4 @@ s.G.teams[0].log.push([7,1,1,4,3]);
 s.se.scene={d:7,clip:'k-a'};
 assert.equal(match(s).result,'마운드 승부');
 assert.equal(match(s).score.join(),'3,4');
-console.log('Broadcast roles, scores and 192 panels passed');
+console.log('Broadcast roles, scores and 240 broadcast assets passed');

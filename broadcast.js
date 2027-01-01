@@ -36,7 +36,11 @@ const Broadcast = (() => {
     const result = prefix + (type === 'hr' && e.n === 4 ? '만루 홈런' : e.cg ? '완투' : label);
     const close = Math.abs(score[0] - score[1]) <= 1;
     const tense = !!(prefix || e.full || e.n === 4 && type === 'hr' || close && (fall || e.inn >= 7 || type === 'sv'));
+    const venue = Lg.of(s.G.names[home ? 0 : op]);
+    const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
+      park: venue.park, stadium: 'parks/' + venue.look + '-' + weather + '.webp',
+      field: kit(defense), bat: kit(offense), dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
       away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense,
@@ -44,29 +48,43 @@ const Broadcast = (() => {
       result
     };
   }
-  let current;
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function replay() {
-    const clip = get('clip'), button = get('again');
-    if (calm() || !clip.animate) {
-      button.textContent = clip.classList.toggle('solo') ? '전체 컷' : '크게 보기';
-      return;
+  let current, timer, frame = 0;
+  const manual = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  function cut(index) {
+    clearTimeout(timer);
+    const tv = get('tv'), button = get('again');
+    frame = index;
+    tv.dataset.shot = ['park','plate','duel','result'][index];
+    button.textContent = index === 3 ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
+    if (index < 3 && !manual()) {
+      const times = current.tense ? [1250,2350,1200] : [950,1850,750];
+      timer = setTimeout(() => cut(index + 1), times[index]);
     }
-    clip.classList.remove('solo');
-    button.textContent = '다시 보기';
-    const beat = clip.classList.contains('tense') ? 290 : 145;
-    [...clip.children].forEach((el, i) => {
-      el.getAnimations().forEach(a => a.cancel());
-      el.animate([{opacity:0},{opacity:1}], {delay:i * beat, duration:105, fill:'backwards'});
-    });
   }
+  function replay() {
+    if (!current) return;
+    cut(frame === 3 ? 0 : manual() ? frame + 1 : 3);
+  }
+  const pic = src => {
+    const img = new Image();
+    img.alt = '';
+    img.src = src;
+    return img;
+  };
+  const game = (kit, view) => pic('photos/game/' + kit + '-' + view + '.webp');
   function show(s, page) {
     const m = match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
     tv.hidden = board.hidden = !m;
-    if (!m) { current = null; clip.replaceChildren(); return; }
-    const key = JSON.stringify(m);
-    if (current === key) return;
-    current = key;
+    if (!m) {
+      clearTimeout(timer);
+      current = null;
+      get('camera')?.remove();
+      clip.replaceChildren();
+      return;
+    }
+    if (JSON.stringify(current) === JSON.stringify(m)) return;
+    clearTimeout(timer);
+    current = m;
     board.classList.toggle('close', m.close);
     board.replaceChildren(...[m.stamp + ' 종료', m.away, m.score.join(' : '), m.home].map(value => {
       const span = document.createElement('span');
@@ -81,16 +99,27 @@ const Broadcast = (() => {
       line.textContent = value;
       call.append(line);
     }
-    clip.replaceChildren(...m.cuts.map(([kit, shot]) => {
-      const img = new Image();
-      img.alt = '';
-      img.src = 'photos/game/' + kit + '-' + shot + '.webp';
-      return img;
-    }), call);
+    const shots = m.cuts.map(pair => game(...pair));
+    clip.replaceChildren(...shots, call);
+    get('camera')?.remove();
+    const camera = document.createElement('div');
+    camera.id = 'camera';
+    const park = pic(m.stadium), plate = game(m.bat, m.dome ? 'indoor' : 'plate'), field = game(m.field, 'field');
+    const venue = document.createElement('b');
+    venue.textContent = m.park;
+    const duel = document.createElement('b');
+    duel.textContent = m.byline;
+    camera.append(park, plate, field, venue, duel);
+    tv.prepend(camera);
     get('again').hidden = false;
-    get('again').textContent = calm() ? '크게 보기' : '다시 보기';
-    if (!Panels.light()) Promise.all([...clip.querySelectorAll('img')].map(i => i.decode()))
-      .then(() => { if (current === key && !calm()) replay(); }).catch(() => {});
+    cut(manual() ? 3 : 0);
+    if (!manual()) {
+      clearTimeout(timer);
+      // Don't spend the first cut waiting for cold images. Skip failed cameras.
+      Promise.all([park,plate,field,...shots].map(img => img.decode())).then(() => {
+        if (current === m && frame === 0) cut(0);
+      }).catch(() => { if (current === m && frame === 0) cut(3); });
+    }
   }
   return {match, show, replay};
 })();

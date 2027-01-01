@@ -258,7 +258,7 @@ h1 img{width:100%;display:block}
 /* 경기 만화. 두 시선과 결정적인 한 컷 */
 #park.tv{container-type:size}
 #park.tv #field,#park.tv #art,#park.tv #storm{display:none}
-#park.tv div#clip{display:grid;grid-template:1fr 1fr/39% 1fr;gap:4px;padding-top:40px;background:#151924;filter:none}
+#park.tv div#clip{display:grid;grid-template:1fr 1fr/39% 1fr;gap:8px;padding-top:40px;background:#151924;filter:none}
 #clip img{display:block;min-height:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 #clip img:nth-child(2){object-position:50% 39%}
 #clip img:nth-child(3){grid-area:1/2/3/3;object-position:50% 9%}
@@ -281,4 +281,15 @@ h1 img{width:100%;display:block}
  .call b{font-size:var(--t2)}
  .call b:last-child{font-size:var(--t5)}
  #park.tv #again{right:24px;bottom:24px}
+}
+@media(max-width:859px){
+ #park.tv:has(div#clip){width:100%;min-height:min(14rem,80svh)}
+}
+@container (width < 19rem){
+ #park.tv #score:not([hidden]){height:auto;min-height:48px;gap:0 8px;line-height:1.25}
+ #park.tv #score span:first-child{width:100%;text-align:center}
+ #park.tv #score span{font-size:var(--t1)}
+ #clip .call{max-width:calc(100% - 24px);bottom:64px;transform:none}
+ .call b:last-child{font-size:var(--t2)}
+ #park.tv #again{min-height:48px}
 }

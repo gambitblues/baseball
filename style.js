@@ -4,10 +4,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mean = a => a.reduce((x,
 const PHIL = {saber: ['세이버메트릭스 야구', '기록을 먼저 봐요. 전력분석팀의 말에 힘이 실려요.'], front: ['프런트 야구', '단장과 팀장들이 그림을 그리고 현장이 따라요.'], field: ['현장 야구', '감독과 코치에게 맡겨요. 프런트는 뒤에서 도와요.'], old: ['올드 야구', '경험과 기본기를 믿어요. 고참이 대접받아요.']};
 const MARKET = {big: ['빅마켓', 6, 5, -4], mid: ['중간 시장', 0, 0, 0], small: ['스몰마켓', -5, -4, 7]};   // 선수 돈, 운영비, 구단주가 기다려 주는 정도
 const LEAN = {vet: '베테랑을 아껴요', mid: '나이를 가리지 않아요', youth: '유망주를 아껴요'};
-const SET = {'인천 라이온스': ['front', 'mid', 'mid'], '부산 돌핀스': ['field', 'big', 'vet'], '원주 베어스': ['field', 'small', 'youth'], '대구 이글스': ['old', 'mid', 'vet'], '광주 자이언츠': ['old', 'mid', 'youth'], '서울 타이거즈': ['saber', 'big', 'youth'], '대전 트윈스': ['front', 'mid', 'vet'], '전주 히어로즈': ['saber', 'small', 'youth'], '수원 엘리펀트': ['old', 'small', 'vet'], '서울 스왈로즈': ['front', 'big', 'mid']};
-const of = name => { const a = SET[name.replace(/\u00a0/g, ' ')] || ['front', 'mid', 'mid']; return {phil: a[0], market: a[1], lean: a[2]}; };
+const SET = {강남: ['saber', 'youth'], 잠실: ['front', 'mid'], 용산: ['saber', 'mid'], 동대문: ['field', 'youth'], 인천: ['front', 'mid'], 수원: ['old', 'vet'], 원주: ['field', 'youth'], 대전: ['front', 'vet'], 광주: ['old', 'youth'], 전주: ['saber', 'youth'], 대구: ['old', 'vet'], 부산: ['field', 'vet'], 울산: ['front', 'youth'], 창원: ['saber', 'mid'], 나주: ['field', 'mid'], 목포: ['old', 'mid']};      // 기조와 성향. 시장은 league.js
+const LGE = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg, SO = () => typeof module !== 'undefined' ? require('./soul.js') : globalThis.__soul, of = name => { const a = SET[LGE().city(name)] || ['front', 'mid']; return {phil: a[0], market: LGE().of(name).m, lean: a[1]}; };
 // 트레이드에서 지금 전력과 앞날을 얼마나 쳐 주나. 시즌 중에는 순위도 본다
-function lean(s, t) { const o = of(s.G.names[t]), b = {vet: [1.14, .87], mid: [1, 1], youth: [.88, 1.14]}[o.lean]; if (!s.se || s.se.m < 1) return b; const r = Sim.table(s.G).findIndex(x => x.i === t); return r < 4 ? [b[0] * 1.12, b[1] * .93] : r > 6 ? [b[0] * .9, b[1] * 1.12] : b; }
+function lean(s, t) { const o = of(s.G.names[t]), b = {vet: [1.14, .87], mid: [1, 1], youth: [.88, 1.14]}[o.lean]; if (!s.se || s.se.m < 1) return b; const r = Sim.table(s.G).findIndex(x => x.i === t); return r < 6 ? [b[0] * 1.12, b[1] * .93] : r > 9 ? [b[0] * .9, b[1] * 1.12] : b; }
 // 기조가 조직의 힘을 조금 옮긴다
 const weigh = name => ({saber: {ana: 1.7, coach: .88, mgr: .9, grow: 1, old: 1}, front: {ana: 1.25, coach: .95, mgr: .95, grow: 1.05, old: 1}, field: {ana: .7, coach: 1.14, mgr: 1.2, grow: 1, old: 1}, old: {ana: .5, coach: 1.08, mgr: 1.05, grow: .96, old: .9}})[of(name).phil];
 // ── 감독의 야구 ──
@@ -25,7 +25,7 @@ function choose(s, k) { const q = talk(s), r = rng(World.H(s.seed, s.y, 7171)), 
 function play(s, t, co) { // 코치진의 몫에 감독의 야구를 얹는다
   const T = s.G.teams[t]; let k, e; if (t) { const o = Club().rival(s, t).mgr; k = prefer(o); e = fit1(s, t, k); } else { const q = s.st5 && s.st5.y === s.y ? s.st5 : {k: talk(s).k, buy: 1}; k = q.k; e = fit(s, k) * q.buy; }
   T.ty = k; T.tc = {steal: {attack: .85, def: .95, tac: 1.1 + .55 * e, saber: .72, old: .9}[k], leash: {attack: 0, def: 0, tac: 0, saber: -.7, old: 1}[k]};
-  const d = {attack: {bat: .052 * e - .012, def: -.07}, def: {def: .2 * e - .03, bat: -.022, pit: .008}, tac: {tac: .036 * e, run: .022 * e, bat: .012 * e - .012}, saber: {bat: .022 * e - .008, pit: .024 * e - .008}, old: {pit: .03 * e - .01, bat: .018 * e - .008}}[k]; for (const q in d) co[q] = (co[q] || 0) + d[q]; return co;
+  const d = {attack: {bat: .052 * e - .012, def: -.07}, def: {def: .2 * e - .03, bat: -.022, pit: .008}, tac: {tac: .036 * e, run: .022 * e, bat: .012 * e - .012}, saber: {bat: .022 * e - .008, pit: .024 * e - .008}, old: {pit: .03 * e - .01, bat: .018 * e - .008}}[k]; for (const q in d) co[q] = (co[q] || 0) + d[q]; const on = [...Object.values(T.bat), ...T.bench, ...T.sp, ...T.rp].map(i => s.G.ps[i]).filter(Boolean), m = SO().room(on); T.mood = Math.round(m * 1000) / 1000; co.bat = (co.bat || 0) + m; co.pit = (co.pit || 0) + m; return co;
 }
 const fit1 = (s, t, k) => { const z = shape(s, t); return clamp({attack: .6 + .5 * z.pow, def: .6 + .55 * z.def, tac: .6 + .58 * z.spd, saber: .6 + .36 * z.eye + .22 * z.rp, old: .6 + .4 * z.sp + .3 * z.vet}[k], -.3, 1.8); };
 // ── 팀 기록 ── 많이 나가고 많이 돌면 점수가 나고, 못 나가게 하면 안 준다

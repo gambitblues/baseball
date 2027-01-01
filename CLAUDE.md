@@ -36,3 +36,6 @@
 
 - **시작은 `found.js`의 출범 드래프트 하나뿐이다.** 팀마다 다른 첫해를 만들지 않는다. 시험은 `tests/boot.cjs`의 `boot(씨앗, 팀)`으로 첫해를 만든다.
 - 트레이드·외국인 계약 `trade.js`(docs/TRADE.md), 역사와 상 `history.js`(docs/HISTORY.md), 팀의 색깔 `style.js`(docs/STYLE.md), 얼굴과 옷 `face.js`. 시험은 `tests/trade.cjs`, `tests/history.cjs`.
+- **열여섯 팀, 두 리그**(docs/LEAGUE.md). 팀 수를 숫자로 적지 말고 `NT`를 쓴다. 순위(`Sim.rank`)는 그 리그 안의 순위이고 3위까지 가을야구다. 일정·구장·라이벌을 고치면 `node tests/league.cjs`.
+- **숨은 능력치**(docs/SOUL.md)는 숫자도 이름도 화면에 쓰지 않는다. 곁에서 본 사람의 말로만 나온다.
+- 구장 그림은 `art/cities.sh`(4코어에서 30분쯤). `parks.json`과 `league.js`의 숫자를 함께 고친다.

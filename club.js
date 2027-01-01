@@ -31,7 +31,7 @@ function retire(s, p) { s.rt = s.rt || []; const ex = pit(p) ? '투수' : p.pos 
 // 다른 팀의 조직. 세 해마다 조금씩 바뀐다
 const memo = new Map();
 function rival(s, t) { const ct = CLUBS.indexOf(s.G ? s.G.names[t] : CLUBS[t]), y = now(s), hired = new Set(Object.values(s.org || {}).map(o => o && o.id)), key = [s.seed, y, ct, [...hired].join()].join(); if (memo.has(key)) return memo.get(key); const o = {}; Object.keys(ROLE).forEach((k, j) => { const r = rng(H(s.seed, 35, ct, j, (y + j + ct) / 3 | 0)), [, a, b2, lab] = ROLE[k]; let best = null; for (let i = 0; i < 7; i++) { const p = human(s.seed, r() * N | 0, y); if (p.field !== (lab !== 'front') || hired.has(p.id)) continue; const v = p.ab[a] + (p.ab[b2] || 40) * .4; if (!best || v > best.v) best = {v, p}; } o[k] = best ? best.p : null; }); if (memo.size > 60) memo.clear(); memo.set(key, o); return o; }
-function jobOf(s, p) { if (!s.G) return p.hist.at(-1)?.[1] || ''; for (let t = 1; t < 10; t++) { const o = rival(s, t); for (const k in o) if (o[k] && o[k].id === p.id) return `지금 ${s.G.names[t].split(' ')[0]} ${ROLE[k][0]}`; } const q = s.G.ps[p.pid]; return p.pid ? `${p.y}년 은퇴` : '지금 ' + (p.hist.at(-1)?.[1] || '쉬는 중'); }
+function jobOf(s, p) { if (!s.G) return p.hist.at(-1)?.[1] || ''; for (let t = 1; t < NT; t++) { const o = rival(s, t); for (const k in o) if (o[k] && o[k].id === p.id) return `지금 ${s.G.names[t].split(' ')[0]} ${ROLE[k][0]}`; } const q = s.G.ps[p.pid]; return p.pid ? `${p.y}년 은퇴` : '지금 ' + (p.hist.at(-1)?.[1] || '쉬는 중'); }
 // ── 능력이 실제로 하는 일 ── 50이 보통. z는 보통에서 얼마나 떨어졌는지
 const main = (p, k) => p ? p.ab[ROLE[k][1]] * .72 + (p.ab[ROLE[k][2]] || 42) * .28 : 36;
 function str(s, k) { const o = s.org && s.org[k], p = o && who(s, o.id), m = main(p, k), t = s.tm && s.tm[k]; return t ? m * .64 + t.q * .36 + (t.n - 5) * 1.5 : m; }
@@ -44,7 +44,7 @@ function crew(s, t) { // 경기에 들어가는 몫
 }
 const apply = s => s.org && s.G.teams.forEach((T, t) => T.co = ST().play(s, t, {...crew(s, t)}));
 // 2군에서 크는 속도
-const growth = (s, P) => s.org ? clamp(1 + z(s, 'dev') * .1 + z(s, 'fmgr') * .08 + z(s, 'fco') * .05 + z(s, P ? 'pit' : 'bat') * .03 + fac(s, 'farm') * .04 + fac(s, 'gym') * .025 + (P ? fac(s, 'bio') * .035 : fac(s, 'pm') * .02), .6, 1.7) * ST().weigh(s.G.names[0]).grow : 1;
+const growth = (s, P) => s.org ? clamp(1 + z(s, 'dev') * .1 + z(s, 'fmgr') * .08 + z(s, 'fco') * .05 + z(s, P ? 'pit' : 'bat') * .03 + fac(s, 'farm') * .04 + (s.G && s.G.teams[0].mood || 0) * 1.2 + fac(s, 'gym') * .025 + (P ? fac(s, 'bio') * .035 : fac(s, 'pm') * .02), .6, 1.7) * ST().weigh(s.G.names[0]).grow : 1;
 const slow = s => s.org ? clamp(1 - fac(s, 'med') * .05 - z(s, 'dev') * .03, .65, 1.1) * ST().weigh(s.G.names[0]).old : 1;   // 나이 든 선수가 나빠지는 속도
 // ── 돈 ── 선수 연봉과 따로 쓰는 한 해 운영비(억)
 const pay = (s, p, k) => { const m = main(p, k), d = 1 - clamp(z(s, 'adm'), -1.5, 2) * .03, v = k === 'mgr' ? 3 + Math.max(0, m - 42) * .11 : 1 + Math.max(0, m - 42) * .03; return Math.round(v * d * 10) / 10; };
@@ -64,7 +64,7 @@ function seen(s, p, k, e) { const o = s.org[k], r = rng(H(s.seed, 41, p.b, p.n.c
 function report(s, k) {
   const c = (s.rp = s.rp || {})[k]; if (c) return c; const r = R(s, 100 + Object.keys(ROLE).indexOf(k) + (s.rx || 0) * 20), [, a, b2, lab, by] = ROLE[k], mine = new Set(Object.values(s.org).map(o => o && o.id)), pool = [], err = clear(s, k), reach = 34 + clamp(z(s, by), -2, 2.5) * 10 | 0;
   while (pool.length < reach) { const p = human(s.seed, r() * N | 0, now(s)); if (p.field === (lab !== 'front') && !mine.has(p.id) && !pool.some(q => q.id === p.id) && p.age < (k === 'mgr' ? 64 : 60) && (k !== 'mgr' || p.age > 40)) pool.push(p); }
-  for (const q of (s.rt || []).filter(q => now(s) - q.y < (k === 'mgr' ? 99 : 8) && (k !== 'mgr' || now(s) - q.y > 5)).slice(-14)) if (!mine.has(q.id)) pool.push(who(s, q.id)); if (k === 'mgr' || k === 'head') for (let t = 1; t < 10; t++) for (const j of ['head', 'pit', 'bat', 'fmgr']) { const p = rival(s, t)[j]; if (p && r() < .35 && !pool.some(q => q.id === p.id)) pool.push(p); }
+  for (const q of (s.rt || []).filter(q => now(s) - q.y < (k === 'mgr' ? 99 : 8) && (k !== 'mgr' || now(s) - q.y > 5)).slice(-14)) if (!mine.has(q.id)) pool.push(who(s, q.id)); if (k === 'mgr' || k === 'head') for (let t = 1; t < NT; t++) for (const j of ['head', 'pit', 'bat', 'fmgr']) { const p = rival(s, t)[j]; if (p && r() < .35 && !pool.some(q => q.id === p.id)) pool.push(p); }
   const v = pool.map(p => ({p, v: main(p, k) + g(r) * err * 1.3 + (p.own ? 3 : 0)})).sort((a, b) => b.v - a.v), five = v.slice(0, 5).map(x => x.p), old = v.find(x => x.p.id[0] === 'r' && !five.includes(x.p)); if (old && !five.some(p => p.id[0] === 'r') && r() < .7) five[4] = old.p; (s.seenP = s.seenP || {}); return s.rp[k] = five.map(p => [p.id, err]);
 }
 const cost = (s, id, k) => pay(s, who(s, id), k);
@@ -88,8 +88,8 @@ function camps(s) { if (s.cm && s.cm.y === s.y) return s.cm.a; const r = R(s, 31
 function camp(s, j) { const a = camps(s), x = a[j]; if (s.cmp && s.cmp.y === s.y) { s.sp -= s.cmp.c; s.cmp = null; } if (x.c > left(s) + 1e-9) return false; s.sp = Math.round(((s.sp || 0) + x.c) * 10) / 10; s.cmp = {y: s.y, i: x.i, c: x.c, v: clamp(x.v - 2.2, -1.5, 2), j}; return true; }
 function settle(s) { fill(s); if (!s.cmp || s.cmp.y !== s.y) { const a = camps(s), o = a.map((x, j) => [x.c, j]).sort((p, q) => p[0] - q[0]); for (const [, j] of o) if (camp(s, j)) break; if (!s.cmp || s.cmp.y !== s.y) s.cmp = {y: s.y, i: a[0].i, c: 0, v: -1, j: 0}; } }
 // 겨울이 오면 계약이 한 해 줄고, 장비가 낡고, 새 운영비가 나온다
-function winter(s, L) { if (L) { for (const k in s.org) { const o = s.org[k]; if (!o) continue; o.y--; const p = who(s, o.id); if (!p || p.b !== o.b || p.age >= 68) s.org[k] = null; } for (const k in s.fac) s.fac[k] = Math.max(0, Math.round((s.fac[k] - .25) * 100) / 100); s.ob = Math.round(clamp(s.ob + 1 + (L.fall === '우승' ? 6 : L.rk && L.rk <= 5 ? 3 : L.rk && L.rk >= 9 ? -3 : 0) + z(s, 'pr') * 1.6, 38, 120)); s.sp = 0; } s.rp = {}; s.pp = {}; s.pn = {}; s.rx = 0; }
-// ── 2군 ── 열 팀이 102경기를 치른다. 봄에 적어 둔 명단으로 한 해를 계산한다
+function winter(s, L) { if (L) { for (const k in s.org) { const o = s.org[k]; if (!o) continue; o.y--; const p = who(s, o.id); if (!p || p.b !== o.b || p.age >= 68) s.org[k] = null; } for (const k in s.fac) s.fac[k] = Math.max(0, Math.round((s.fac[k] - .25) * 100) / 100); s.ob = Math.round(clamp(s.ob + 1 + (L.fall === '우승' ? 6 : L.rk && L.rk <= 3 ? 3 : L.rk && L.rk >= 7 ? -3 : 0) + z(s, 'pr') * 1.6, 38, 120)); s.sp = 0; } s.rp = {}; s.pp = {}; s.pn = {}; s.rx = 0; }
+// ── 2군 ── 열여섯 팀이 102경기를 치른다. 봄에 적어 둔 명단으로 한 해를 계산한다
 const cidx = (s, t) => CLUBS.indexOf(s.G.names[t]);
 function farmList(s) { const r2 = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100])); s.f2 = {y: s.y, me: cidx(s, 0), a: Object.values(s.G.ps).filter(p => p.farm && p.t >= 0).map(p => ({id: p.id, n: p.n, pos: p.pos, age: p.age, t: cidx(s, p.t), r: r2(p.r), z: (p.z || [0, 0, .2]).map(v => Math.round(v * 100) / 100)}))}; }
 const fkeep = new Map();

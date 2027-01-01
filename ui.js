@@ -1,8 +1,8 @@
 {
-const $ = id => document.getElementById(id), KEY = 'winter20-v8', GAP = navigator.webdriver ? 20 : 250;
+const $ = id => document.getElementById(id), KEY = 'winter20-v9', GAP = navigator.webdriver ? 20 : 250;
 let s = null, sel = null, fresh1 = null, sure = false, last = 0;
 const face = k => Face.of(s, k);
-const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0] : '인천 라이온스', year = () => 2027 + (s ? s.y : 0);
+const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0]   : '', year = () => 2027 + (s ? s.y : 0);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
 const btn = (a, t, r = '', c = '', d = '') => `<button class="go ${c}" data-a="${a}" ${d}><span>${t}</span>${r ? `<small>${r}</small>` : ''}</button>`;
 const srcName = (p, k) => k === 'say' ? p.by : s.org ? `${k === 'num' ? '전력분석팀장' : '스카우트팀장'} ${Club.nm(s, k === 'num' ? 'ana' : 'sct')}` : SRC[k].who;
@@ -19,7 +19,8 @@ const tabs = () => `<div class="tabs" role="tablist">${Object.entries(TABS).map(
 const tableOf = (h, rows, c = '') => `<div class="scroll"><table class="${c}"><thead><tr>${h.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}">${r.map((x, i) => i ? `<td>${x}</td>` : `<th scope="row">${x}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const rows = (a, me) => Object.assign(a, {me});
 const o3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-';
-const standing = () => { const t = Sim.table(s.G), top = t[0]; return tableOf(['팀', '승', '패', '무', '승률', '게임차'], t.map((x, i) => rows([`${i + 1} ${s.G.names[x.i]}`, x.w, x.l, x.d, Sim.f3(x.p), i ? ((top.w - x.w + x.l - top.l) / 2).toFixed(1) : '-'], x.i === 0))); };
+const one = k => { const t = Sim.table(s.G).filter(x => Lg.lg(s.G.names[x.i]) === k), top = t[0]; return tableOf([Lg.NAME[k], '승', '패', '무', '승률', '게임차'], t.map((x, i) => rows([`${i + 1} ${s.G.names[x.i]}`, x.w, x.l, x.d, Sim.f3(x.p), i ? ((top.w - x.w + x.l - top.l) / 2).toFixed(1) : '-'], x.i === 0)), 'div'); };
+const standing = () => { const k = Lg.lg(s.G.names[0]); return one(k) + one(k === 'C' ? 'S' : 'C'); };
 const roster = () => { const a = Object.values(s.G.ps).filter(p => p.t === 0), b = a.filter(p => p.x.PA > 0).sort((x, y) => y.x.PA - x.x.PA), q = a.filter(p => p.x.O > 0).sort((x, y) => y.x.O - x.x.O), hot = p => s.cast.some(z => z.id === p.id); return `<h2 class="sub">타자</h2>` + tableOf(['이름', '타율', '홈런', '타점', '도루', 'OPS'], b.map(p => rows([`${p.n}<small>${p.pos}</small>`, Sim.f3(Sim.avg(p.x)), p.x.HR, p.x.RBI, p.x.SB, o3(Sim.ops(p.x))], hot(p)))) + `<h2 class="sub">투수</h2>` + tableOf(['이름', '평균자책', '승패', '세·홀', '이닝', '삼진'], q.map(p => rows([`${p.n}<small>${p.pos.replace('투수', '')}</small>`, Sim.era(p.x).toFixed(2), `${p.x.W}-${p.x.L}`, p.x.SV ? p.x.SV + '세' : p.x.HD ? p.x.HD + '홀' : '-', Sim.ip(p.x.O), p.x.K], hot(p)))); };
 const leaders = (G = s.G, cl = t => club(t), me = 0) => `<div class="lead">${['타율', '홈런', '타점', 'OPS', '안타', '도루', '다승', '평균자책', '탈삼진', '세이브', '홀드', 'WHIP'].map(k => `<div><h3>${k}</h3><ol>${Year.lead(G, k).map(x => `<li class="${x.p.t === me ? 'me' : ''}"><span>${x.p.n}<small>${cl(x.p.t)}</small></span><b>${x.v}</b></li>`).join('')}</ol></div>`).join('')}</div>`;
 // 다른 리그도 같은 표로 본다
@@ -42,11 +43,9 @@ const roll = () => { const p = $('clip').play(); if (p) p.then(() => { $('again'
 function bar() {
   const when = !s ? '' : (['final', 'fired', 'off', 'offers'].includes(s.step) ? '' : ['winter', 'office', 'found'].includes(s.step) ? `${year() - 1}년 ` : `${year()}년 `) + ({winter:'12월', event:'1월', farm:'2월', style:'2월', fall:'10월', end:'11월', fired:'11월', off:'11월', final:'', offers:'2026년 11월', imports:'1월', office:'12월', found:'12월', squad:'1월'}[s.step] ?? (s.se ? Year.MONTH[s.se.m] : ''));
   $('bar').innerHTML = s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">남은 기회 <b>${s.act}번</b></span><span class="rt">남은 돈 <b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '스무 번째 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`;
-  // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비
-  const night = !!s && ['month', 'fall'].includes(s.step), wet = night && s.step === 'month' && s.se.m === 3, now = wet ? 'wet' : !s || night || ['end', 'fired', 'off', 'final'].includes(s.step) || s.se ? 'game' : 'clear';
-  const FILE = {clear: 'park-clear.webp', game: 'park-game.webp', wet: 'park-rain.webp'}, need = k => { if (!$(k).getAttribute('src')) $(k).src = FILE[k]; };
-  need(now); if (s && s.se && s.se.m === 2) need('wet');
-  for (const k in FILE) $(k).hidden = k !== now;
+  // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비. 지붕이 있으면 비가 와도 그대로다. 가을야구는 그 경기가 열리는 곳
+  const night = !!s && ['month', 'fall'].includes(s.step), q = s && s.step === 'fall' && s.ps.now, home = q ? s.G.names[q.hi] : team() || '잠실', P = Lg.of(home), wet = night && s.step === 'month' && s.se.m === 3 && !P.dome, day = !s || night || ['offers', 'end', 'fired', 'off', 'final'].includes(s.step) || s.se ? 'game' : 'clear', src = `parks/${P.look}-${wet ? 'rain' : day}.webp`;
+  if ($('view').getAttribute('src') !== src) $('view').src = src; $('park').setAttribute('aria-label', P.park);
   const sc = !s || (s.tab || 'now') !== 'now' ? null : s.step === 'month' ? s.se.scene : s.step === 'fall' && s.ps.last ? s.ps.last.scene : null; tv(sc ? sc.clip : null);
   $('rain').hidden = $('storm').hidden = !wet; $('park').className = !s ? 'tall' : ($('tv').hidden ? '' : 'tv') + (wet ? ' wet' : ''); $('spots').hidden = !$('tv').hidden || !!(s && s.se);
   spent = s ? s.act : null;
@@ -58,12 +57,12 @@ function bar() {
     return `<button class="spot ${live && sel === p.id ? 'on' : ''} ${us ? 'ours' : ''} ${off ? 'away' : ''}" style="left:${p.x}%;top:${p.y}%" data-p="${p.id}" ${live ? '' : 'disabled'} aria-pressed="${!!live && sel === p.id}" aria-label="${label}"><i>${face(p.id)}${us ? '<u>계약</u>' : left && left < 3 ? '<u>곧 떠남</u>' : ''}</i><span>${!off ? p.n : !p.mine ? '떠남' : '빈 자리'}</span></button>`;
   }).join('');
 }
-const pickOf = a => a[(s.seed + s.y * 7) % a.length], clampRank = v => Math.max(1, Math.min(10, v || 2));
-const HANG = ['편의점에 갔어요. 야구 얘기는 안 하고 라면만 먹었어요.', '목욕탕에 갔어요. 등을 밀어 주는데 너무 세서 눈물이 났어요.', '탁구를 쳤어요. 일부러 져 주는 것 같아서 더 기분이 나빴어요.', '비가 그칠 때까지 더그아웃에 앉아 있었어요. 해바라기씨를 한 봉지 다 먹었고요.', '국밥을 먹었어요. 계산은 서로 하겠다고 하다가 사장님이 정해 주셨어요.'];
+const pickOf = a => a[(s.seed + s.y * 7) % a.length], clampRank = v => Math.max(1, Math.min(8, v || 2));
+const HANG = ['편의점에 갔어요. 야구 얘기는 안 하고 라면만 먹었어요.', '목욕탕에 갔어요. 등을 밀어 주는데 너무 세서 눈물이 났어요.', '탁구를 쳤어요. 일부러 져 주는 것 같아서 더 기분이 나빴어요.', '관중이 다 빠질 때까지 더그아웃에 앉아 있었어요. 해바라기씨를 한 봉지 다 먹었고요.', '국밥을 먹었어요. 계산은 서로 하겠다고 하다가 사장님이 정해 주셨어요.'];
 const VISIT = () => { const v = s.f.visit; return v === 's' ? '빈 관중석에 앉아 있었어요. 청소하시던 분이 음료수를 하나 주셨어요.' : `${s.G.ps[v].n} 선수랑 ${HANG[s.y % 5]}`; };
 const V = {
   title: () => `<h1 tabindex="-1">스무 번째 겨울</h1><p>새로 생기는 야구 리그에서 단장이 되어 다섯 해를 보내요. 첫 선수를 뽑는 일부터 시작해요.</p><p>잘하면 우승하고, 못하면 중간에 잘려요.</p>${btn('new', '시작하기', '', 'main')}`,
-  offers: () => `<h2 tabindex="-1">열 팀이 함께 출발해요</h2><p>2027년, 새 야구 리그가 생겨요. 선수는 지명으로 똑같이 모아요. 어느 팀을 맡을까요?</p>` + s.of.map(o => { const O = LINES.own[o.n], q = Style.of(o.n); return `<div class="truth">${head(O.f, o.n, `구단주 ${O.n}, ${O.d}`, 'h3')}<p>“${O.hi}”</p><p>${Style.MARKET[q.market][0]}, ${Style.PHIL[q.phil][0]}. ${Style.PHIL[q.phil][1]}</p>${btn('take:' + o.t, '이 팀을 맡는다')}</div>`; }).join(''),
+  offers: () => `<h2 tabindex="-1">어느 팀을 맡을까요?</h2><p>2027년, 열여섯 팀이 두 리그로 나뉘어 함께 출발해요. 선수는 지명으로 똑같이 모아요.</p>` + ['C', 'S'].map(k => `<h3>${Lg.NAME[k]}</h3>` + s.of.filter(o => Lg.lg(o.n) === k).map(o => { const O = LINES.own[Lg.city(o.n)], q = Style.of(o.n); return Office.fold('of' + o.t, o.n, Style.MARKET[q.market][0], Office.parkOf(o.n) + head(O.f, '구단주 ' + O.n, O.d, 'h3') + `<p>“${O.hi}”</p><p>${Style.PHIL[q.phil][0]}. ${Style.PHIL[q.phil][1]} ${Style.LEAN[q.lean]}.</p>` + btn('take:' + o.t, '이 팀을 맡는다', '', 'main')); }).join('')).join(''),
   market: () => {
     const p = person(s, sel), d = s.deal[sel], left = p.last ? p.last - used(s) : 0, n = s.mk.filter(q => open(s, q)).length, seen = s.seen[sel] || [];
     let h = s.news.map(i => `<div class="paper"><b>${person(s, i).n}, ${person(s, i).club}로</b><br>기다리다 다른 팀과 계약했어요.</div>`).join('') + head(p.id, p.n, `${p.pos}, ${p.age}세`);
@@ -82,12 +81,12 @@ const V = {
     return h + (s.act && n ? btn('sure', '겨울 끝내기', '', 'quiet') : btn('end', '봄으로 넘어가기', '', 'main'));
   },
   winter: () => {
-    const L = s.log.at(-1), O = Career.own(s), C = Object.entries(s.ct).filter(([i]) => s.G.ps[i] && s.G.ps[i].t === 0).sort((a, b) => b[1].a - a[1].a), fresh = !L || s.mem.some(m => m.k === 'newteam' && m.y === s.y - 1), t = fresh ? O.hi : s.tr < 36 ? pickOf(O.low) : pickOf(L.rk && L.rk <= 5 ? O.good : O.bad);
+    const L = s.log.at(-1), O = Career.own(s), C = Object.entries(s.ct).filter(([i]) => s.G.ps[i] && s.G.ps[i].t === 0).sort((a, b) => b[1].a - a[1].a), fresh = !L || s.mem.some(m => m.k === 'newteam' && m.y === s.y - 1), t = fresh ? O.hi : s.tr < 36 ? pickOf(O.low) : pickOf(L.rk && L.rk <= 3 ? O.good : O.bad);
     const one = !s.log.length && s.y === 0;
     return `<h2 tabindex="-1">${year() - 1}년 겨울</h2>` + (one ? `<p>${team()}의 첫 단장이 됐어요. 아직 선수도 기록도 없어요. 오늘부터 생기는 거예요.</p>` :
-      (fresh ? `<p>${team()} 단장이 됐어요. 작년 성적은 ${11 - clampRank(s.last9)}위예요.</p>` : '') + papers(s.nw.slice(0, 4).map(x => [x[0], x[1]])) + cells([['쓸 수 있는 돈', s.cash + '억'], ['이미 약속한 연봉', s.owed + '억'], ['계약한 선수', C.length + '명']]) +
+      (fresh ? `<p>${team()} 단장이 됐어요. 작년 성적은 ${9 - clampRank(s.last9)}위예요.</p>` : '') + papers(s.nw.slice(0, 4).map(x => [x[0], x[1]])) + cells([['쓸 수 있는 돈', s.cash + '억'], ['이미 약속한 연봉', s.owed + '억'], ['계약한 선수', C.length + '명']]) +
       (C.length ? `<details><summary>계약한 선수 보기</summary>${tableOf(['이름', '1년', '남은 계약'], C.map(([i, c]) => rows([`${s.G.ps[i].n}<small>${s.G.ps[i].age}세</small>`, c.a + '억', c.y + '년'])))}</details>` : '')) +
-      head(O.f, '구단주 ' + O.n, O.d) + `<p>“${t}”</p><p class="q">${O.q}</p>` + btn('goal:five', '5위 안에 들게요') + btn('goal:win', '우승하겠습니다') + btn('goal:kid', '젊은 선수들을 키울게요') + btn('goal:none', '일단 해 보고 말씀드릴게요');
+      head(O.f, '구단주 ' + O.n, O.d) + `<p>“${t}”</p><p class="q">${O.q}</p>` + btn('goal:five', '3위 안에 들게요') + btn('goal:win', '우승하겠습니다') + btn('goal:kid', '젊은 선수들을 키울게요') + btn('goal:none', '일단 해 보고 말씀드릴게요');
   },
   event: () => { const e = s.now; return head(e.face || e.id, e.who, e.sub || '단장실') + `<p>${e.t}</p>${e.t2 ? `<p>${e.t2}</p>` : ''}<p class="q">${e.q}</p>` + e.o.map(x => btn('ev:' + x[0], x[1])).join(''); },
   imports: () => Office.imports(),
@@ -101,15 +100,15 @@ const V = {
   final: () => {
     const q = s.st || (s.st = Career.story(s)), L = s.log, n = L.length, t = q.top;
     return `<h1 class="big" tabindex="-1">${['', '한', '두', '세', '네', '다섯'][n]} 번의 겨울이 지나갔어요</h1><p>${q.champs ? `우승 ${q.champs}번, ` : ''}가을야구 ${q.fall}번.${q.teams.filter(x => x !== '해설위원').length > 1 ? ` ${q.teams.filter(x => x !== '해설위원').length}개 팀에서 일했어요.` : ''}</p>` +
-      tableOf(['해', '팀', '순위', '승-패', '가을'], L.map(l => rows([2027 + l.y, l.rk ? l.team.split(' ')[0] : '해설', l.rk ? l.rk + '위' : '-', l.rk ? `${l.w}-${l.l}` : '-', { '와일드카드 결정전': 'WC', 준플레이오프: '준PO', 플레이오프: 'PO', 한국시리즈: 'KS' }[l.fall] || l.fall || '-'], l.fall === '우승'))) +
+      tableOf(['해', '팀', '순위', '승-패', '가을'], L.map(l => rows([2027 + l.y, l.rk ? l.team.split(' ')[0] : '해설', l.rk ? l.rk + '위' : '-', l.rk ? `${l.w}-${l.l}` : '-', {플레이오프: 'PO', 챔피언십시리즈: 'CS', 한국시리즈: 'KS'}[l.fall] || l.fall || '-'], l.fall === '우승'))) +
       `<h2 class="sub">어떤 단장이었나요</h2>${q.traits.map(x => `<p>${x}</p>`).join('')}${t ? `<p>제일 좋았던 해는 ${2027 + t.y}년이에요. ${t.best ? `그해 최고 선수는 ${t.best}.` : ''}</p>` : ''}` +
       `<h2 class="sub">함께한 사람들</h2>` + q.people.map(p => `<div class="truth">${head(p.id, p.n, p.now, 'h3')}<ul class="past">${p.a.map(a => `<li><b>${a[0]}</b> ${a[1]}</li>`).join('')}</ul><p>${p.last}</p></div>`).join('') + btn('new', '처음부터 다시 하기', '', 'main');
   },
   camp: () => `<h2 tabindex="-1">봄 훈련이 시작됐어요</h2><p>남은 예산으로 딱 하나만 할 수 있대요.</p><p class="q">뭘 할까요?</p>` + btn('camp:care', '트레이너 한 명 더 뽑기') + btn('camp:farm', '2군 구장에 조명 달기') + btn('camp:fan', '어린이는 공짜로 들여보내기'),
   month: () => {
-    const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${se.ranks.at(-1)}위</p>` + tabs();
+    const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${Lg.NAME[Lg.lg(team())]} ${se.ranks.at(-1)}위</p>` + tabs();
     if (k !== 'now') return top + sheet(k);
-    return top + `<div class="night"><p class="dim">${se.m === 3 ? '비 오는 날' : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper) + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', '단장실로', '', 'main'));
+    return top + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper) + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', '단장실로', '', 'main'));
   },
   card: () => {
     if (s.se.card.k === 'draft') return Office.draft(s.se.card);
@@ -121,17 +120,17 @@ const V = {
   },
   told: () => `<p class="say" tabindex="-1">${s.se.told}</p>` + btn('go', s.se.card ? `${s.se.rd}라운드로` : s.se.m < 5 ? Year.MONTH[s.se.m + 1] + '로' : '시즌 끝으로', '', 'main'),
   fall: () => {
-    const p = s.ps, q = p.now, L = p.last, me = 1 + p.t.indexOf(0);
-    const games = L ? `<div class="paper"><b>${Year.jo(s.G.names[L.op], '과', '와')} ${L.name}, ${L.g.filter(g => g[0] > g[1]).length}승 ${L.g.filter(g => g[0] < g[1]).length}패</b><br>${L.g.map((g, i) => `<span class="nb">${i + 1}차전 ${g[0]}-${g[1]} ${g[0] > g[1] ? '승' : g[0] < g[1] ? '패' : '무'}</span>`).join(', ')}</div>` : '';
-    if (!q) return `<h2 tabindex="-1">${p.champ === 0 ? '한국시리즈 우승!' : L ? `${L.name}에서 멈췄어요` : '가을야구는 못 갔어요'}</h2>` + (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${p.champ === 0 ? `${club(0)}에 우승 트로피가 왔어요.` : `올해 우승은 ${s.G.names[p.champ]}.`}</p>` + btn('end2', '올해를 돌아보기', '', 'main');
-    return `<h2 tabindex="-1">${q.name}</h2>` + (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>정규시즌 ${me}위로 ${L ? '올라왔고' : '마쳤고'}, 상대는 ${Year.jo(s.G.names[q.op], '이에요', '예요')}. ${q.n === 2 ? (q.hi === 0 ? '한 번만 이기거나 비기면 올라가요.' : '두 번 다 이겨야 올라가요.') : `먼저 ${(q.n + 1) / 2}승을 하면 돼요.`}</p>` + cells([['우리 1선발', Sim.era(s.G.ps[s.G.teams[0].sp[0]].x).toFixed(2)], ['4선발', Sim.era(s.G.ps[s.G.teams[0].sp[3]].x).toFixed(2)], ['마무리', s.G.ps[s.G.teams[0].rp[0]].x.O ? Sim.era(s.G.ps[s.G.teams[0].rp[0]].x).toFixed(2) : '-']]) + `<p class="q">감독이 물어요. 선발을 어떻게 쓸까요?</p>` + btn('ps:keep', '순서대로 네 명 다') + btn('ps:ace', '세 명으로, 사흘만 쉬고') + btn('ps:pen', '선발은 짧게, 불펜을 빨리');
+    const p = s.ps, q = p.now, L = p.last, me = Sim.rank(s.G), LN = Lg.NAME[Lg.lg(team())], rest = p.hist.filter(h => h[1] !== 0 && h[2] !== 0), other = rest.length ? `<details><summary>다른 대진</summary>${rest.map(h => `<p>${h[3] ? Lg.NAME[h[3]] + ' ' : ''}${h[0]}, <b>${club(h[1])}</b> ${Math.max(...h[4])}-${Math.min(...h[4])} ${club(h[2])}</p>`).join('')}</details>` : '';
+    const games = L ? `<div class="paper"><b>${Year.jo(s.G.names[L.op], '과', '와')} ${L.name}, ${L.g.filter(g => g[0] > g[1]).length + (L.adv && L.hi ? 1 : 0)}승 ${L.g.filter(g => g[0] < g[1]).length + (L.adv && !L.hi ? 1 : 0)}패</b><br>${L.adv ? (L.hi ? '1승을 안고 시작했어요. ' : '상대가 1승을 안고 시작했어요. ') : ''}${L.g.map((g, i) => `<span class="nb">${i + 1}차전 ${g[0]}-${g[1]} ${g[0] > g[1] ? '승' : g[0] < g[1] ? '패' : '무'}</span>`).join(', ')}</div>` : '';
+    if (!q) return `<h2 tabindex="-1">${p.champ === 0 ? '한국시리즈 우승!' : L ? `${L.name}에서 멈췄어요` : '가을야구는 못 갔어요'}</h2>` + (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${p.champ === 0 ? `${club(0)}에 우승 트로피가 왔어요.` : `올해 우승은 ${s.G.names[p.champ]}.`}</p>` + other + btn('end2', '올해를 돌아보기', '', 'main');
+    return `<h2 tabindex="-1">${q.name}</h2>` + (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${LN} ${me}위로 ${L ? '올라왔고' : '마쳤고'}, 상대는 ${Year.jo(s.G.names[q.op], '이에요', '예요')}. 먼저 ${(q.n + 1) / 2}승을 하면 돼요.${q.adv ? (q.hi === 0 ? ' 세 경기 넘게 앞서서 우리가 1승을 안고 시작해요.' : ' 상대가 세 경기 넘게 앞서서 1승을 먼저 가졌어요.') : ''}${q.name === '한국시리즈' ? (q.hi === 0 ? ' 올스타전을 이긴 리그라 홈에서 네 경기를 해요.' : ' 상대 리그가 올스타전을 이겨서 홈에서는 세 경기예요.') : ''}</p>` + cells([['우리 1선발', Sim.era(s.G.ps[s.G.teams[0].sp[0]].x).toFixed(2)], ['4선발', Sim.era(s.G.ps[s.G.teams[0].sp[3]].x).toFixed(2)], ['마무리', s.G.ps[s.G.teams[0].rp[0]].x.O ? Sim.era(s.G.ps[s.G.teams[0].rp[0]].x).toFixed(2) : '-']]) + `<p class="q">감독이 물어요. 선발을 어떻게 쓸까요?</p>` + btn('ps:keep', '순서대로 네 명 다') + btn('ps:ace', '세 명으로, 사흘만 쉬고') + btn('ps:pen', '선발은 짧게, 불펜을 빨리') + other;
   },
   end: () => {
     const G = s.G, o = {rank: Sim.rank(G)}, T0 = G.teams[0], f = s.f, hero = best(), se = s.se, tried = s.mk.filter(p => (s.seen[p.id] || []).length || ours(s.deal[p.id]) || s.deal[p.id] === 'no'), rest = s.mk.filter(p => !tried.includes(p)), n = tried.filter(p => right(s, p.id)).length, kidOK = s.kidOK;
-    const O = Career.own(s), met = f.goal === 'win' ? s.ps.champ === 0 : f.goal === 'kid' ? kidOK : f.goal === 'five' ? o.rank <= 5 : o.rank <= 5, boss = `“${s.ps.champ === 0 ? O.win : f.goal === 'none' ? (o.rank <= 5 ? O.good[s.y % 2] : O.bad[s.y % 2]) : met ? O.ok : O.no}”`;
+    const O = Career.own(s), met = f.goal === 'win' ? s.ps.champ === 0 : f.goal === 'kid' ? kidOK : f.goal === 'five' ? o.rank <= 3 : o.rank <= 3, boss = `“${s.ps.champ === 0 ? O.win : f.goal === 'none' ? (o.rank <= 3 ? O.good[s.y % 2] : O.bad[s.y % 2]) : met ? O.ok : O.no}”`;
     const more = [f.own === 'y' && person(s, f.ownId) ? (ours(s.deal[f.ownId]) ? `${Year.jo(person(s, f.ownId).n, '을', '를')} 데려온 걸 구단주가 여기저기 자랑하고 다녀요.` : `구단주가 ${person(s, f.ownId).n} 얘기를 또 꺼냈어요.`) : ''].filter(Boolean);
     const card = p => { const d = s.deal[p.id]; return `<div class="truth">${head(p.id, p.n, ours(d) ? '우리 팀, ' + (d === 'L' ? p.tL : p.tM) : d === 'no' ? '거절하고 ' + p.club : p.club, 'h3')}<p><b>올해 ${Year.yearOf(s, p.id)}</b></p><p>${p.truth[s.w[p.id]]}</p>${heard(p)}</div>`; };
-    return `<h1 class="big" tabindex="-1">${o.rank}위${o.rank <= 5 ? '로 가을야구!' : '로 끝났어요'}</h1><p>${T0.w}승 ${T0.l}패${T0.d ? ` ${T0.d}무` : ''}, 승률 ${Sim.f3(Sim.pct(T0))}. ${s.ps.champ === 0 ? '한국시리즈까지 우승했어요.' : s.ps.last ? s.ps.last.name + '까지 갔어요.' : s.log.length > 1 ? (s.log.at(-2).rk ? `작년에는 ${s.log.at(-2).rk}위였어요.` : '') : '첫 시즌이 이렇게 끝났어요.'}</p><svg id="run" tabindex="0" role="slider" aria-label="경기마다 순위" aria-valuemin="1" aria-valuemax="144"></svg><p class="dim" id="read"></p>` + head(O.f, '구단주 ' + O.n, '시즌 마지막 날') + `<p>${boss}</p>${more.map(x => `<p>${x}</p>`).join('')}` +
+    return `<h1 class="big" tabindex="-1">${o.rank}위${o.rank <= 3 ? '로 가을야구!' : '로 끝났어요'}</h1><p>${T0.w}승 ${T0.l}패${T0.d ? ` ${T0.d}무` : ''}, 승률 ${Sim.f3(Sim.pct(T0))}. ${s.ps.champ === 0 ? '한국시리즈까지 우승했어요.' : s.ps.last ? s.ps.last.name + '까지 갔어요.' : s.log.length > 1 ? (s.log.at(-2).rk ? `작년에는 ${s.log.at(-2).rk}위였어요.` : '') : '첫 시즌이 이렇게 끝났어요.'}</p>${s.h2 && s.h2.a.length ? `<details><summary>라이벌과 붙은 성적</summary>${tableOf(['상대', '승', '패', '무'], s.h2.a.map(x => rows([`${x[0].split(' ')[0]}<small>${x[1]}</small>`, x[2], x[3], x[4]])))}</details>` : ''}<svg id="run" tabindex="0" role="slider" aria-label="경기마다 순위" aria-valuemin="1" aria-valuemax="144"></svg><p class="dim" id="read"></p>` + head(O.f, '구단주 ' + O.n, '시즌 마지막 날') + `<p>${boss}</p>${more.map(x => `<p>${x}</p>`).join('')}` +
       `<h2 class="sub">올해 우리 팀 최고 선수</h2><p><b>${hero.n}</b> ${Year.line(hero)}</p>` +
       (tried.length ? `<h2 class="sub">사실은 이랬어요</h2><p>${tried.length}명 중 ${n ? n + '명을 잘 봤어요.' : '잘 본 선수가 없어요. 사람 보는 거 어렵죠?'}</p>` + tried.map(card).join('') : '') +
       (rest.length ? `<details><summary>못 물어본 선수 ${rest.length}명</summary>${rest.map(card).join('')}</details>` : '') +
@@ -144,9 +143,9 @@ Office = makeOffice({s: () => s, btn, head, face, cells, tableOf, rows, Year});
 let at = 143, touched = false;
 function chart() {
   const g = $('run'); if (!g) return;
-  const W = g.clientWidth, H = 144, L = 40, x = i => L + i / 143 * (W - L - 8), y = r => 12 + (r - 1) / 9 * (H - 44), p = s.G.path;
+  const W = g.clientWidth, H = 144, L = 40, x = i => L + i / 143 * (W - L - 8), y = r => 12 + (r - 1) / 7 * (H - 44), p = s.G.path;
   g.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  g.innerHTML = [1, 5, 10].map(r => `<path d="M${L} ${y(r)}H${W - 8}" stroke="${r === 5 ? '#85868a' : '#dadada'}" ${r === 5 ? 'stroke-dasharray="4 4"' : ''}/><text x="0" y="${y(r) + 5}">${r}위</text>`).join('') + `<polyline fill="none" stroke="#545556" stroke-width="2.5" stroke-linejoin="round" points="${p.map((r, i) => x(i) + ',' + y(r)).join(' ')}"/>${touched ? `<path d="M${x(at)} 8V${H - 28}M${L} ${y(p[at])}H${W - 8}" stroke="#a89c7e"/>` : ''}<circle cx="${x(at)}" cy="${y(p[at])}" r="6" fill="#dcd1b7" stroke="#545556" stroke-width="2"/><text x="${L}" y="${H - 4}">1경기</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">144경기</text>`;
+  g.innerHTML = [1, 3, 8].map(r => `<path d="M${L} ${y(r)}H${W - 8}" stroke="${r === 3 ? '#85868a' : '#dadada'}" ${r === 3 ? 'stroke-dasharray="4 4"' : ''}/><text x="0" y="${y(r) + 5}">${r}위</text>`).join('') + `<polyline fill="none" stroke="#545556" stroke-width="2.5" stroke-linejoin="round" points="${p.map((r, i) => x(i) + ',' + y(r)).join(' ')}"/>${touched ? `<path d="M${x(at)} 8V${H - 28}M${L} ${y(p[at])}H${W - 8}" stroke="#a89c7e"/>` : ''}<circle cx="${x(at)}" cy="${y(p[at])}" r="6" fill="#dcd1b7" stroke="#545556" stroke-width="2"/><text x="${L}" y="${H - 4}">1경기</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">144경기</text>`;
   const t = `${at + 1}번째 경기 뒤 ${p[at]}위`; $('read').textContent = touched ? t : '그래프를 누르면 그날 순위가 나와요'; g.setAttribute('aria-valuenow', at + 1); g.setAttribute('aria-valuetext', t);
 }
 const move = i => { touched = true; at = Math.max(0, Math.min(143, Math.round(i))); chart(); };

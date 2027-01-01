@@ -1,9 +1,10 @@
 // 구단의 역사: 우승과 그해의 사람들, 상, 기록, 명예의 전당. 상은 성적으로만 준다(docs/HISTORY.md)
 const Hist = (({rng, remember, D}, Sim, World, Club, Style, Year) => {
 const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), pit = p => 'st' in p.r, now = s => 2027 + s.y, H = World.H, pick = (r, a) => a[r() * a.length | 0], clean = n => n.replace(/\u00a0/g, ' '), jo = (...a) => Year().jo(...a);
+const LG = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg;
 const AW = {mvp: 'MVP', cy: '최고투수상', hit: '최고타자상', glove: '최고수비상', gg: '골드글러브', ss: '실버슬러거', roy: '신인상', as: '올스타'};
 const his = s => s.his = s.his || {ch: [], aw: [], re: [], hof: [], yr: [], sb: {}};
-// 2027년에 열 팀이 함께 출범했다. 그 전의 역사는 없다
+// 2027년에 열여섯 팀이 함께 출범했다. 그 전의 역사는 없다
 const START = 2027;
 // ── WAR ── 타격, 수비(OAA), 자리. 투수는 준 점수와 FIP를 반씩
 const ADJ = {포수: 10, 유격수: 7, 중견수: 3, '2루수': 2.5, '3루수': 2.5, 좌익수: -7, 우익수: -7, 외야수: -4, 내야수: 1, '1루수': -11, 지명타자: -16};
@@ -14,7 +15,8 @@ const runs = (p, L) => (woba(p.x) - L.w) / 1.2 * p.x.PA + p.x.SB * .2 - p.x.CS *
 function rate(s) { const L = base(s.G), a = Object.values(s.G.ps).filter(p => p.t >= 0 && !p.farm && (p.x.PA || p.x.O)).map(p => ({p, w: war(p, L), r: pit(p) ? 0 : runs(p, L)})); return {L, a}; }
 const top = (a, f, v, n = 1) => a.filter(f).sort((x, y) => v(y) - v(x)).slice(0, n).map(x => x.p), FPOS = ['포수', '1루수', '2루수', '3루수', '유격수', '좌익수', '중견수', '우익수'];
 const give = (p, k) => { if (!p) return; p.aw = p.aw || {}; p.aw[k] = (p.aw[k] || 0) + 1; };
-function stars(s) { const {a} = rate(s), set = [...FPOS.concat('지명타자').flatMap(q => top(a, x => x.p.pos === q && x.p.x.PA > 150, x => x.w, 2)), ...top(a, x => x.p.pos === '선발투수', x => x.w, 7), ...top(a, x => pit(x.p) && x.p.pos !== '선발투수', x => x.w, 5)]; set.forEach(p => give(p, 'as')); his(s).as = {y: now(s), a: set.map(p => [p.n, clean(s.G.names[p.t]), p.pos])}; return set.filter(p => p.t === 0); }
+// 리그마다 스물네 명. 자리마다 제일 잘한 선수와 그다음 여섯, 선발 다섯, 불펜 넷
+function stars(s) { const {a} = rate(s), G = s.G, out = {}; for (const k of ['C', 'S']) { const b = a.filter(x => LG().lg(G.names[x.p.t]) === k && !x.p.dl), one = FPOS.concat('지명타자').flatMap(q => top(b, x => x.p.pos === q, x => x.w - (x.p.x.PA < 120 ? 9 : 0), 1)), on = new Set(one.map(p => p.id)), ca = top(b, x => x.p.pos === '포수' && !on.has(x.p.id), x => x.w, 1); ca.forEach(p => on.add(p.id)); out[k] = [...one, ...ca, ...top(b, x => !pit(x.p) && !on.has(x.p.id), x => x.w, 5), ...top(b, x => x.p.pos === '선발투수', x => x.w, 5), ...top(b, x => pit(x.p) && x.p.pos !== '선발투수', x => x.w, 4)]; } const set = [...out.C, ...out.S]; set.forEach(p => give(p, 'as')); his(s).as = {y: now(s), a: set.map(p => [p.n, clean(G.names[p.t]), p.pos])}; return {...out, mine: set.filter(p => p.t === 0)}; }
 function awards(s) {
   const {a} = rate(s), full = x => x.p.x.PA >= 440, me = p => p && [p.n, clean(s.G.names[p.t]), Year().line(p), p.id], oa = x => x.p.x.OA, out = {y: now(s)}, y0 = now(s) === START;
   out.mvp = top(a, () => 1, x => x.w)[0]; out.cy = top(a, x => pit(x.p), x => x.w)[0]; out.hit = top(a, x => full(x), x => x.r)[0]; out.glove = top(a, x => !pit(x.p) && x.p.x.PA > 350, oa)[0]; out.roy = top(a, x => y0 && x.p.age <= 23 && !x.p.fx && !x.p.aq || !x.p.fx && !x.p.aq && x.p.age <= 25 && (x.p.tot ? (x.p.tot.PA || 0) + (x.p.tot.O || 0) : 999) < 90 || x.p.dy !== undefined && !x.p.ry && (x.p.x.PA > 150 || x.p.x.O > 120), x => x.w)[0];
@@ -35,7 +37,7 @@ function feats(s) { const G = s.G, h = his(s), y = now(s), out = [], first = y =
 function close(s) {
   const h = his(s), G = s.G, c = s.ps.champ, T = G.teams[c], y = now(s), id2 = [...Object.values(T.bat), ...T.bench, ...T.sp, ...T.rp], ps = [...new Set(id2)].map(i => G.ps[i]).filter(Boolean), A = awards(s); h.aw.push(A); h.re.push(...feats(s)); ps.forEach(p => p.rg = (p.rg || 0) + 1);
   const org = c ? Club().rival(s, c) : Object.fromEntries(Object.entries(s.org || {}).map(([k, o]) => [k, o && Club().who(s, o.id)])), st = Object.entries(org).filter(x => x[1]); s.sr = s.sr || {}; st.forEach(([, p]) => { const k = p.id + '/' + p.b; s.sr[k] = (s.sr[k] || 0) + 1; }); const {L} = rate(s), best = ps.map(p => [p, war(p, L)]).sort((a, b) => b[1] - a[1])[0][0];
-  h.ch.push({y, t: clean(G.names[c]), me: c === 0 ? 1 : 0, mgr: org.mgr ? org.mgr.n : '대행', co: st.filter(x => x[0] !== 'mgr').map(([k, p]) => [Club().ROLE[k][0], p.n]), ps: ps.map(p => [p.n, p.pos]), best: [best.n, Year().line(best)], w: T.w, l: T.l}); h.yr.push([y, s.ps.t.map(t => D.CLUBS.indexOf(G.names[t]))]); s.ord = s.ps.t.map(t => G.names[t]); return A;
+  h.ch.push({y, t: clean(G.names[c]), me: c === 0 ? 1 : 0, mgr: org.mgr ? org.mgr.n : '대행', co: st.filter(x => x[0] !== 'mgr').map(([k, p]) => [Club().ROLE[k][0], p.n]), ps: ps.map(p => [p.n, p.pos]), best: [best.n, Year().line(best)], w: T.w, l: T.l}); h.yr.push([y, s.ps.t.map(t => D.CLUBS.indexOf(G.names[t]))]); s.ord = s.ps.t.map(t => G.names[t]); G.ord = s.ord; return A;
 }
 // ── 명예의 전당 ── 은퇴한 날 통산 성적과 상, 반지를 더해 정한다
 const score = p => (p.cw ?? seed0(p)) + Object.entries(p.aw || {}).reduce((a, [k, n]) => a + n * ({mvp: 5, cy: 4, hit: 3, glove: 2, gg: 1.2, ss: 1.2, as: .6, roy: 1}[k]), 0) + (p.rg || 0) * .8;

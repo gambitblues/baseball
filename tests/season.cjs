@@ -1,7 +1,7 @@
 // 한 해: 글과 장면이 같은 일인지, 되풀이되지 않는지, 승패표가 맞는지
 const R=require('../rules.js'),S=require('../sim.js'),Y=require('../season.js'),C=require('../career.js'),K=require('../club.js'),Q=require('../squad.js'),A=require('../abroad.js'),T=require('../trade.js'),fs=require('fs');const N=+process.argv[2]||16;let bad=0;const no=(...a)=>{bad++;if(bad<20)console.log('✗',...a)};
 const SAY={k:/삼진|완투|이닝|막/,hr:/홈런/,out:/잡|아웃|막/,err:/실책|빠뜨|빠졌|놓/,steal:/도루|2루/,safe:/안타|끝내기|적시|볼넷|홈|세이프|훔/,dp:/병살/,block:/만루/};const used={};let n=0,rep=0;
-for(let i=0;i<N;i++){const s=require('./boot.cjs').boot(i*977+5,i%10);const seen=[];
+for(let i=0;i<N;i++){const s=require('./boot.cjs').boot(i*977+5,i%16);const seen=[];
  for(let m=0;m<6;m++){Y.month(s);const q=s.se.scene;if(!q){no('장면 없음',m);continue}n++;const k=q.clip.split('-')[0];used[q.clip]=(used[q.clip]||0)+1;if(!SAY[k].test(q.t)||/undefined|NaN|\bnull\b/.test(q.t))no('글과 장면이 다름',q.clip,q.t);if(seen.includes(q.t))rep++;seen.push(q.t);for(const e of ['mp4','webm','webp'])if(!fs.existsSync(`${__dirname}/../play/${q.clip}.${e}`))no('파일 없음',q.clip);for(const [a,b] of s.se.paper)if(/undefined|NaN/.test(a+b)||a.length>34)no('신문',a,b);Y.decide(s,s.se.card.k==='draft'?'all':s.se.card.o.at(-1)[0]);if(s.rf)T.fillin(s,null)}
  const W=s.G.teams.reduce((a,t)=>a+t.w,0),L=s.G.teams.reduce((a,t)=>a+t.l,0);if(W!==L)no('승과 패가 다름',W,L);if(s.G.teams.some(t=>t.w+t.l+t.d!==144))no('경기 수')}
 const most=Math.max(...Object.values(used))/n;console.log('장면 비율',Object.entries(used).sort((a,b)=>b[1]-a[1]).map(x=>x.join(' ')).join(', '));if(most>.33)no('한 장면만 나옴',most);if(rep)no('한 해에 같은 글',rep);console.log('한 해 문제',bad);if(bad)process.exit(1);

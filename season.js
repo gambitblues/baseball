@@ -54,7 +54,7 @@ function lead(G, key, n = 3) {
   const K = {타율: [q, p => Sim.avg(p.x), v => Sim.f3(v)], 홈런: [hit, p => p.x.HR], 타점: [hit, p => p.x.RBI], OPS: [q, p => Sim.ops(p.x), v => v.toFixed(3).replace(/^0/, '')], 안타: [hit, p => p.x.H], 도루: [hit, p => p.x.SB], 다승: [pit, p => p.x.W], 평균자책: [qi, p => -Sim.era(p.x), v => (-v).toFixed(2)], 탈삼진: [pit, p => p.x.K], 세이브: [pit, p => p.x.SV], 홀드: [pit, p => p.x.HD], WHIP: [qi, p => -Sim.whip(p.x), v => (-v).toFixed(2)]}[key];
   return K[0].map(p => ({p, v: K[1](p)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => ({p: x.p, v: K[2] ? K[2](x.v) : x.v}));
 }
-const gap = (G, r) => { const t = Sim.table(G), d = (a, b) => ((a.w - b.w + b.l - a.l) / 2), me = t[r - 1], n = v => v === 0 ? '승차 없음' : v + '경기 차'; return r === 1 ? `2위와 ${n(d(me, t[1]))}.` : r <= 5 ? `선두와 ${n(d(t[0], me))}, 6위와 ${n(d(me, t[5]))}.` : `가을야구 막차인 5위와 ${n(d(t[4], me))}.`; };
+const gap = (G, r) => { const t = Sim.div(G), d = (a, b) => ((a.w - b.w + b.l - a.l) / 2), me = t[r - 1], n = v => v === 0 ? '승차 없음' : v + '경기 차'; return r === 1 ? `2위와 ${n(d(me, t[1]))}.` : r <= 3 ? `선두와 ${n(d(t[0], me))}, 4위와 ${n(d(me, t[3]))}.` : `가을야구 막차인 3위와 ${n(d(t[2], me))}.`; };
 function paper(s, from) {
   const G = s.G, L = G.teams[0].log.filter(x => x[0] >= from), w = L.filter(x => x[3] > x[4]).length, l = L.filter(x => x[3] < x[4]).length, d = L.length - w - l, r = Sim.rank(G), was = s.se.ranks.at(-1), N = [], se_ = s.se;
   let run = 0, best = 0, worst = 0; L.forEach(x => { const v = Math.sign(x[3] - x[4]); run = v === 0 ? run : Math.sign(run) === v ? run + v : v; best = Math.max(best, run); worst = Math.min(worst, run); });
@@ -70,13 +70,14 @@ function paper(s, from) {
 function month(s) {
   TD().mend(s); const se = s.se, G = s.G, from = G.day; se.m++; const ev = []; se.snap0 = snap(s);
   while (G.day < ENDS[se.m]) { if (se.back && G.day === se.back.d) { back(s); } const g = Sim.day(G); ev.push(...g.ev); }
-  se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; if (se.m === 3) { const a = HS().stars(s); se.paper.push([a.length ? `올스타에 ${a.map(p => p.n).slice(0, 3).join(', ')}${a.length > 3 ? ` 등 ${a.length}명` : ''}` : '올스타에 우리 선수는 없어', '전반기 성적 순서대로 뽑았다.']); } if (se.m <= 3) se.paper.push(...TD().others(s).slice(0, 1)); se.card = card(s) || card(s, 4); if (s.org && se.m === 2) { const b = require2().discharge(s); if (b.length) se.paper.push([`${b.map(p => p.n).slice(0, 3).join(', ')} 전역`, '열여덟 달 만에 유니폼을 다시 입었다. 2군에서 몸을 만든다.']); }
+  se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; if (se.m === 3) { const q = allstar(s), a = q.mine; se.paper.push([`올스타전, ${LG().NAME[q.win]} ${Math.max(...q.sc)}-${Math.min(...q.sc)} 승리`, `한국시리즈 일곱 경기 가운데 네 경기를 ${LG().NAME[q.win]} 팀의 구장에서 한다.`], [a.length ? `올스타에 ${a.map(p => p.n).slice(0, 3).join(', ')}${a.length > 3 ? ` 등 ${a.length}명` : ''}` : '올스타에 우리 선수는 없어', '전반기 성적 순서대로 뽑았다.']); } derbyNews(s, from); ejected(s); if (se.m <= 3) se.paper.push(...TD().others(s).slice(0, 1)); se.card = card(s) || card(s, 4); if (s.org && se.m === 2) { const b = require2().discharge(s); if (b.length) se.paper.push([`${b.map(p => p.n).slice(0, 3).join(', ')} 전역`, '열여덟 달 만에 유니폼을 다시 입었다. 2군에서 몸을 만든다.']); }
   Career.midyear(s);
 }
 function back(s) { const G = s.G, b = s.se.back; s.se.back = null; delete G.ps[b.id].dl; const T = G.teams[0], i = T.bench.indexOf(b.id); if (i >= 0) { T.bench[i] = T.bat[b.pos]; T.bat[b.pos] = b.id; } if (b.r) Object.assign(G.ps[b.id].r, b.r); }
 // ── 단장이 정할 일 ── t 상황, q 질문, o 선택지 [열쇠, 말, 덧붙임]
 const require2 = () => typeof module !== 'undefined' ? require('./squad.js') : globalThis.__squad;
 const TD = () => typeof module !== 'undefined' ? require('./trade.js') : globalThis.__trade, HS = () => typeof module !== 'undefined' ? require('./history.js') : globalThis.__hist;
+const LG = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg, SO = () => typeof module !== 'undefined' ? require('./soul.js') : globalThis.__soul;
 const CL = () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club;
 const MGR = ['최창도', '문경식', '서동환', '백인호', '나상철', '구본혁'], mgr = s => s.org ? CL().nm(s, 'mgr') : MGR[(s.mg || 0) % MGR.length];
 const track = (s, p) => { if (!s.cast.some(c => c.id === p.id)) s.cast.push({id: p.id, n: p.n}); };
@@ -99,7 +100,7 @@ function card(s, m_) {
   if (m === 4) { const a = area(G, 0); return {k: 'area', who: '감독 ' + mgr(s), t: '“9월 전에 한 군데만 손보죠. 어디부터 할까요?”', grid: grid(['팀 OPS', a.ops.toFixed(3).replace(/^0/, '')], ['선발 평균자책', a.sp.toFixed(2)], ['불펜 평균자책', a.rp.toFixed(2)], ['리그 OPS', a.L.ops.toFixed(3).replace(/^0/, '')], ['리그 선발', a.L.sp.toFixed(2)], ['리그 불펜', a.L.rp.toFixed(2)]), gt: '우리 팀과 리그 평균', q: '어디를 손볼까요?', o: [['ops', '타격코치를 바꿀게요'], ['sp', '선발을 여섯 명으로 돌릴게요'], ['rp', '2군 불펜 둘을 올릴게요']]}; }
   return Career.round(s);
 }
-function area(G, t) { const sum = (ids, k) => ids.reduce((a, i) => a + (G.ps[i].x[k] || 0), 0), one = i => { const all = Object.values(G.ps).filter(p => p.t === i), b = all.filter(p => 'PA' in p.x).map(p => p.id), sp = all.filter(p => 'O' in p.x && p.x.GS > p.x.G / 2).map(p => p.id), rp = all.filter(p => 'O' in p.x && p.x.GS <= p.x.G / 2).map(p => p.id), X = {H: sum(b, 'H'), BB: sum(b, 'BB'), AB: sum(b, 'AB'), D: sum(b, 'D'), T: sum(b, 'T'), HR: sum(b, 'HR')}; return {ops: Sim.ops(X), sp: sum(sp, 'ER') * 27 / (sum(sp, 'O') || 1), rp: sum(rp, 'ER') * 27 / (sum(rp, 'O') || 1)}; }; const A = G.teams.map((_, i) => one(i)), av = k => A.reduce((a, x) => a + x[k], 0) / 10; return {...A[t], L: {ops: av('ops'), sp: av('sp'), rp: av('rp')}, all: A}; }
+function area(G, t) { const sum = (ids, k) => ids.reduce((a, i) => a + (G.ps[i].x[k] || 0), 0), one = i => { const all = Object.values(G.ps).filter(p => p.t === i), b = all.filter(p => 'PA' in p.x).map(p => p.id), sp = all.filter(p => 'O' in p.x && p.x.GS > p.x.G / 2).map(p => p.id), rp = all.filter(p => 'O' in p.x && p.x.GS <= p.x.G / 2).map(p => p.id), X = {H: sum(b, 'H'), BB: sum(b, 'BB'), AB: sum(b, 'AB'), D: sum(b, 'D'), T: sum(b, 'T'), HR: sum(b, 'HR')}; return {ops: Sim.ops(X), sp: sum(sp, 'ER') * 27 / (sum(sp, 'O') || 1), rp: sum(rp, 'ER') * 27 / (sum(rp, 'O') || 1)}; }; const A = G.teams.map((_, i) => one(i)), av = k => A.reduce((a, x) => a + x[k], 0) / NT; return {...A[t], L: {ops: av('ops'), sp: av('sp'), rp: av('rp')}, all: A}; }
 // 물어본다. 외국인 투수는 세 사람, 지명은 세 후보
 const askList = s => F.say.map(x => [x[0], x[4], x[5]]);
 function answer(s, k) { const x = F.say.find(q => q[0] === k); return [x[4], s.se.fw === x[1] ? x[2] : x[3]]; }
@@ -127,20 +128,41 @@ function decide1(s, k) {
 }
 // 늦게 드러나는 일
 function tick(s) { const G = s.G, se = s.se; if (se.fout && G.day >= se.fout) { if (G.ps[G.ids.fo]) out(G, G.ids.fo); se.fout = 0; } }
-// ── 가을야구 ── 와일드카드(4위는 한 번만 이기거나 비기면 된다) → 준플레이오프·플레이오프 5판 3승 → 한국시리즈 7판 4승
-const STEP = ['와일드카드 결정전', '준플레이오프', '플레이오프', '한국시리즈'];
-function series(s, hi, lo, n, how, salt) {
-  const G = s.G, keep = JSON.stringify(Object.fromEntries(Object.entries(G.ps).map(([i, p]) => [i, p.x]))), log = JSON.stringify(G.teams.map(T => [T.w, T.l, T.d, T.log.length])), r = rng(s.seed ^ salt), need = n === 2 ? 1 : (n + 1) / 2, w = [n === 2 ? 1 : 0, 0], out = [], ev = [], HOME = n === 7 ? [1, 1, 0, 0, 0, 1, 1] : n === 5 ? [1, 1, 0, 0, 1] : [1, 1], us = hi === 0 ? 0 : lo === 0 ? 1 : -1, T = G.teams[0], sv = us >= 0 ? T.sp.map(i => ({...G.ps[i].r})) : null;
-  if (us >= 0 && how === 'ace') T.sp.slice(0, 2).forEach(i => { for (const k of ['k', 'b', 'p', 'h']) G.ps[i].r[k] -= .22; }); if (us >= 0 && how === 'pen') T.sp.forEach(i => G.ps[i].r.st -= 4);
-  const goal = n === 2 ? 2 : need; for (let g = 0; w[0] < goal && w[1] < goal && g < 12; g++) { const hm = HOME[Math.min(g, HOME.length - 1)] ? hi : lo, aw = hm === hi ? lo : hi, o = x => x === 0 && how === 'ace' ? [0, 1, 2, 0, 1, 2, 0][g % 7] : [0, 1, 2, 3, 0, 1, 2][g % 7], q = Sim.game(G, hm, aw, r, {sp: [o(aw), o(hm)], last: 15}), sh = q.sc[hm === hi ? 1 : 0], sl = q.sc[hm === hi ? 0 : 1]; G.day += 2; if (sh > sl) w[0]++; else if (sl > sh) w[1]++; else if (n === 2) w[0]++; out.push(us === 0 ? [sh, sl] : [sl, sh]); if (q.ev) ev.push(...q.ev); }
-  const x = JSON.parse(keep); for (const i in x) G.ps[i].x = x[i]; JSON.parse(log).forEach((v, i) => { const Z = G.teams[i]; [Z.w, Z.l, Z.d] = v; Z.log.length = v[3]; }); G.day -= out.length * 2; if (sv) T.sp.forEach((i, k) => { G.ps[i].r = sv[k]; });
-  const win = w[0] >= goal ? hi : lo; return {win, hi, lo, g: out, ev, us};
+// ── 올스타전 ── 두 리그가 7월에 만난다. 이긴 리그가 한국시리즈의 홈 이점을 가져간다
+function allstar(s) {
+  const G = s.G, q = HS().stars(s), side = k => { const a = q[k], pit = p => 'O' in p.x, by = pos => a.find(p => p.pos === pos), bat = {}, use = new Set(); for (const pos of Sim.POS) { const p = by(pos) || a.find(p => !pit(p) && !use.has(p.id)); bat[pos] = p.id; use.add(p.id); } const sp = a.filter(p => p.pos === '선발투수'), rp = a.filter(p => pit(p) && p.pos !== '선발투수'); return {bat, bench: a.filter(p => !pit(p) && !use.has(p.id)).map(p => p.id), sp: [sp[0].id], rp: [...rp, ...sp.slice(1)].map(p => p.id), w: 0, l: 0, d: 0, log: []}; };
+  const ps = {}; for (const p of [...q.C, ...q.S]) ps[p.id] = {...p, x: Sim.zero('O' in p.x), u: undefined, u2: undefined, dl: 0, r: {...p.r, ...(p.pos === '선발투수' ? {st: 6} : {})}}; const home = s.y % 2 ? 'S' : 'C', away = home === 'C' ? 'S' : 'C', g = Sim.game({world: 1, ps, teams: [side(home), side(away)], day: 0, env: G.env, park: [1, 1], names: []}, 0, 1, rng(G.seed + s.y * 997), {last: 40, sp: [0, 0]}), win = g.sc[1] > g.sc[0] ? home : away;
+  s.as = {y: s.y, win, sc: g.sc}; return {...s.as, mine: q.mine};
 }
-function autumn(s) { const t = Sim.table(s.G).map(x => x.i); s.ps = {t, st: 0, hist: [], champ: null}; roll(s); }
+// ── 라이벌전 ──
+const vs = (s, from = 0) => { const o = {}; for (const [d, t, , a, b] of s.G.teams[0].log) if (d >= from) { const q = o[t] = o[t] || [0, 0, 0]; q[a > b ? 0 : a < b ? 1 : 2]++; } return o; };
+function derbyNews(s, from) { const G = s.G, o = vs(s, from), a = Object.entries(o).map(([t, q]) => ({t: +t, q, r: LG().rival(G.names[0], G.names[t])})).filter(x => x.r && x.r.v > 1 && x.q[0] + x.q[1] >= 3).sort((a, b) => b.r.v - a.r.v || Math.abs(b.q[0] - b.q[1]) - Math.abs(a.q[0] - a.q[1])); const x = a.find(x => !(s.se.dn || []).includes(x.t)) || a[0]; if (!x) return; (s.se.dn = s.se.dn || []).push(x.t); const c = G.names[x.t].split(' ')[0], [w, l, d] = x.q, n = w + l + d; s.se.paper.push([`${x.r.n}, ${c} 상대 ${w}승 ${l}패${d ? ` ${d}무` : ''}`, w > l ? [`${n}경기 모두 표가 일찍 끝났다.`, `원정 온 ${c} 팬들이 일찍 자리를 떴다.`, '이긴 날은 지하철역까지 응원가가 이어졌다.'][(s.se.m + x.t) % 3] : w < l ? [`${c} 팬들이 끝까지 남아 노래를 불렀다.`, '진 날은 구단 전화가 밤까지 울렸다.', '감독이 경기 뒤에 팬들 앞에서 고개를 숙였다.'][(s.se.m + x.t) % 3] : '한 경기씩 주고받았다.']); }
+function derby(s) { const G = s.G, a = Object.entries(vs(s)).map(([t, q]) => ({t: +t, q, r: LG().rival(G.names[0], G.names[t])})).filter(x => x.r).sort((a, b) => b.r.v - a.r.v || a.t - b.t), e = a.reduce((v, x) => v + Math.sign(x.q[0] - x.q[1]) * [0, .4, 2.2, 1.6][x.r.v], 0); return {v: Math.max(-4, Math.min(4, Math.round(e * .7))), a: a.map(x => [G.names[x.t], x.r.n, ...x.q])}; }
+// ── 퇴장과 말실수 ── 사람의 속이 밖으로 나오는 때
+function ejected(s) {
+  const G = s.G, se = s.se, a = (G.ej || []).filter(x => x[1] === 0 && G.ps[x[2]]); G.ej = []; if (a.length) { const p = G.ps[a[0][2]]; se.paper.push([`${p.n}, 판정에 항의하다 퇴장`, `심판 얼굴 앞까지 갔다. ${a.length > 1 ? `이달에만 ${a.length}번째 퇴장이다.` : '두 경기를 쉬었다.'}`]); s.tr = Math.max(0, s.tr - 1); }
+  const r = rng(s.seed * 5 + s.y * 401 + se.m * 37 | 0), on = Object.values(G.ps).filter(p => p.t === 0 && !p.farm && !p.fx && !(se.talked || []).includes(p.id)), bad = on.filter(p => SO().of(p).press <= 34), good = on.filter(p => SO().of(p).press >= 67), L = se.ranks.at(-1) > 4;
+  if (bad.length && r() < .16) { const p = bad[r() * bad.length | 0]; (se.talked = se.talked || []).push(p.id); se.paper.push([`${p.n}, 인터뷰 한마디에 시끌`, ['“벤치가 왜 그랬는지 저도 모르겠어요.” 홍보팀이 밤늦게까지 전화를 받았다.', '“관중이 많으면 좋고, 적으면 조용해서 좋죠.” 팬 게시판이 하루 종일 뜨거웠다.', '“그건 제 잘못은 아닌데요.” 다음 날 사과문이 올라왔다.'][r() * 3 | 0]]); s.tr = Math.max(0, s.tr - 1.5); }
+  else if (good.length && L && r() < .3) { const p = good[r() * good.length | 0]; (se.talked = se.talked || []).push(p.id); se.paper.push([`${p.n}, 진 날에도 마이크 앞에`, ['“제가 쳤으면 이겼습니다. 내일 다시 오겠습니다.” 팬들이 박수를 보냈다.', '“오늘 오신 분들께 죄송하죠. 표값은 꼭 갚겠습니다.”'][r() * 2 | 0]]); s.tr = Math.min(100, s.tr + 1); }
+}
+// ── 가을야구 ── 리그마다 2위와 3위가 플레이오프(5판 3승), 이긴 팀이 1위와 챔피언십시리즈(7판 4승), 두 리그의 우승팀이 한국시리즈(7판 4승)
+// 플레이오프는 2위가 3위보다, 챔피언십시리즈는 1위가 2위보다 세 경기 이상 앞섰으면 1승을 먼저 안고 시작한다
+const STEP = ['플레이오프', '챔피언십시리즈', '한국시리즈'], lead3 = (G, a, b) => (G.teams[a].w - G.teams[b].w + G.teams[b].l - G.teams[a].l) / 2 >= 3 ? 1 : 0;
+function series(s, hi, lo, n, how, salt, adv = 0) {
+  const G = s.G, keep = JSON.stringify(Object.fromEntries(Object.entries(G.ps).map(([i, p]) => [i, p.x]))), log = JSON.stringify(G.teams.map(T => [T.w, T.l, T.d, T.log.length])), r = rng(s.seed ^ salt), need = (n + 1) / 2, w = [adv, 0], out = [], ev = [], HOME = n === 7 ? [1, 1, 0, 0, 0, 1, 1] : [1, 1, 0, 0, 1], us = hi === 0 ? 0 : lo === 0 ? 1 : -1, T = G.teams[0], sv = us >= 0 ? T.sp.map(i => ({...G.ps[i].r})) : null;
+  if (us >= 0 && how === 'ace') T.sp.slice(0, 2).forEach(i => { for (const k of ['k', 'b', 'p', 'h']) G.ps[i].r[k] -= .22; }); if (us >= 0 && how === 'pen') T.sp.forEach(i => G.ps[i].r.st -= 4);
+  let k7 = 0; for (let g = 0; w[0] < need && w[1] < need && g < 14; g++) { const hm = HOME[Math.min(k7, HOME.length - 1)] ? hi : lo, aw = hm === hi ? lo : hi, o = x => x === 0 && how === 'ace' ? [0, 1, 2, 0, 1, 2, 0][g % 7] : [0, 1, 2, 3, 0, 1, 2][g % 7], q = Sim.game(G, hm, aw, r, {sp: [o(aw), o(hm)], last: 15, big: 1}), sh = q.sc[hm === hi ? 1 : 0], sl = q.sc[hm === hi ? 0 : 1]; G.day += 2; if (sh > sl) w[0]++; else if (sl > sh) w[1]++; if (sh !== sl) k7++; out.push(us === 0 ? [sh, sl] : [sl, sh]); if (q.ev) ev.push(...q.ev); }
+  const x = JSON.parse(keep); for (const i in x) G.ps[i].x = x[i]; JSON.parse(log).forEach((v, i) => { const Z = G.teams[i]; [Z.w, Z.l, Z.d] = v; Z.log.length = v[3]; }); G.day -= out.length * 2; if (sv) T.sp.forEach((i, k) => { G.ps[i].r = sv[k]; });
+  const win = w[0] >= need ? hi : lo; return {win, hi, lo, g: out, ev, us, w};
+}
+function autumn(s) { const G = s.G; if (!s.as || s.as.y !== s.y) allstar(s); const t = Sim.table(G).map(x => x.i), L = {}; for (const k of ['C', 'S']) L[k] = t.filter(i => LG().lg(G.names[i]) === k).slice(0, 3); s.ps = {t, L, st: 0, hist: [], win: {}, champ: null}; roll(s); }
+// st: 0·1 두 리그의 플레이오프, 2·3 챔피언십시리즈, 4 한국시리즈
+function match(s) { const p = s.ps, G = s.G, k = p.st % 2 ? 'S' : 'C', L = p.L[k]; if (p.st < 2) return {k, hi: L[1], lo: L[2], n: 5, name: STEP[0], adv: lead3(G, L[1], L[2])}; if (p.st < 4) return {k, hi: L[0], lo: p.win[k], n: 7, name: STEP[1], adv: lead3(G, L[0], L[1])}; const h = s.as.win; return {k: '', hi: p.win[h], lo: p.win[h === 'C' ? 'S' : 'C'], n: 7, name: STEP[2], adv: 0}; }
+const done = (s, q, r) => { const p = s.ps; if (q.k) p.win[q.k] = r.win; else p.champ = r.win; p.hist.push([q.name, r.win, r.win === q.hi ? q.lo : q.hi, q.k, r.w]); p.st++; };
 // 우리 차례가 올 때까지 다른 팀 경기를 치른다
-function roll(s) { const p = s.ps; while (p.st < 4) { const hi = p.t[3 - p.st], lo = p.st === 0 ? p.t[4] : p.alive; if (hi === 0 || lo === 0) { p.now = {hi, lo, n: [2, 5, 5, 7][p.st], name: STEP[p.st], op: hi === 0 ? lo : hi}; return; } const r = series(s, hi, lo, [2, 5, 5, 7][p.st], '', 0x300 + p.st); p.alive = r.win; p.hist.push([STEP[p.st], r.win, r.win === hi ? lo : hi]); p.st++; } p.now = null; p.champ = p.alive; }
-function playoff(s, how) { const p = s.ps, q = p.now, r = series(s, q.hi, q.lo, q.n, how, 0x700 + p.st * 13); s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, r.ev)[0]; p.alive = r.win; p.hist.push([STEP[p.st], r.win, r.win === q.hi ? q.lo : q.hi]); p.last = {name: q.name, op: q.op, win: r.win === 0, g: r.g, scene: sc, n: q.n, hi: q.hi === 0}; p.st++; roll(s); if (!p.last.win) p.now = null; return p.last; }
+function roll(s) { const p = s.ps; while (p.st < 5) { const q = match(s); if (q.hi === 0 || q.lo === 0) { p.now = {...q, op: q.hi === 0 ? q.lo : q.hi}; return; } done(s, q, series(s, q.hi, q.lo, q.n, '', 0x300 + p.st, q.adv)); } p.now = null; }
+function playoff(s, how) { const p = s.ps, q = p.now, r = series(s, q.hi, q.lo, q.n, how, 0x700 + p.st * 13, q.adv); s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, r.ev)[0]; done(s, q, r); p.last = {name: q.name, op: q.op, win: r.win === 0, g: r.g, scene: sc, n: q.n, hi: q.hi === 0, adv: q.adv}; roll(s); return p.last; }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };
-return {month(s) { tick(s); month(s); }, decide, askList, answer, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
+return {month(s) { tick(s); month(s); }, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D, person, ours, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
 if (typeof module !== 'undefined') { module.exports = Year; global.Career = require('./career.js'); }

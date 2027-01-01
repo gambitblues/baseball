@@ -5,7 +5,7 @@ const World = (({rng, D}, Sim) => {
 const g = Sim.gauss, H = (...a) => { let h = 0x811c9dc5; for (const v of a) { h = Math.imul(h ^ v + 0x9e3779b9, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); h ^= h >>> 16; } return h | 0; }, pick = (r, a) => a[r() * a.length | 0], W = t => t.split(' ');
 const LG = {
   HS: {n: '고교', no: 1, teams: 200, env: {hr: -1.25, hit: .012, k: -.06, bb: .2}},
-  FUT: {n: '2군', no: 5, teams: 10, games: 102, pro: -.95, env: {hr: -.05, hit: .01, k: .03, bb: .12}},
+  FUT: {n: '2군', no: 5, teams: NT, games: 102, pro: -.95, env: {hr: -.05, hit: .01, k: .03, bb: .12}},
   NPB: {n: 'NPB', no: 2, teams: 12, games: 143, pro: .3, env: {hr: -.2, hit: -.022, k: .02, bb: -.24}},
   AAA: {n: 'AAA', no: 3, teams: 30, games: 150, pro: .25, env: {hr: .22, hit: .002, k: .17, bb: .12}},
   MLB: {n: 'MLB', no: 4, teams: 30, games: 162, pro: .95, env: {hr: .25, hit: -.02, k: .17, bb: -.1}}

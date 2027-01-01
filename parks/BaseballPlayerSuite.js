@@ -383,7 +383,8 @@ export class BaseballJuiceSystem{
   triggerContact(pos,{quality}={}){
     const hr=quality==='homerun',sweetSpot=hr||quality==='sweet';
     this.hitstopTimer=hr?.075:sweetSpot?.055:.032;this.trauma=hr?.65:sweetSpot?.42:.22;
-    this.vfx.spawnContactBurst(pos,{sweetSpot});this.ballTrail.start(hr?'homerun':'hit_normal');
+    // No burst at bat contact (planner's call). The glove catch keeps its own.
+    this.ballTrail.start(hr?'homerun':'hit_normal');
   }
   triggerCatcherReceive(p,o){this.ballTrail.stop();this.motion.playCatcherReceive(p,o);this.trauma=.14}
   startRun(p,o){this.motion.startRun(p,o)}

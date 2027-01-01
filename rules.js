@@ -6,6 +6,8 @@ function fresh(seed) {
   const r = rng(seed), w = {}, mk = D.PEOPLE.map(p => ({...p, yL: parseInt(p.tL), yM: parseInt(p.tM)})); mk.forEach(p => w[p.id] = Math.floor(r() * 3));
   return {seed, w, mk, y: 0, act: 8, cash: 40, cap: 40, seen: {}, deal: {}, f: {}, step: 'owner', news: [], old: [], mem: [], rel: {}, ct: {}, tr: 55, hb: {ask: 0, sign: 0, kid: 0, cold: 0, warm: 0, bold: 0}, log: [], cast: mk.map(p => ({id: p.id, n: p.n})), cd: {}};
 }
+// 군산 등대의 첫해만 손으로 쓴 이야기다. 다른 팀에서 시작하면 첫해부터 리그의 선수들이 나온다
+const opening = s => s.y === 0 && !s.gen;
 const remember = (s, id, k, t, v = 0) => { s.mem.push({y: s.y, id, k, t}); s.rel[id] = (s.rel[id] || 0) + v; };
 const used = s => 8 - s.act;
 const open = (s, p) => !s.deal[p.id];
@@ -27,4 +29,4 @@ const ours = d => d === 'L' || d === 'M';
 const best = w => ['L', 'x', 'M'][w];
 const right = (s, id) => { const d = s.deal[id], w = s.w[id]; return w === 1 ? !ours(d) : d === best(w); };
 D.PEOPLE.forEach(p => { p.cL = p.costL; p.cM = p.costM; });
-if (typeof module !== 'undefined') module.exports = {remember, rng, person, fresh, look, offer, close, right, ours, used, open, D};
+if (typeof module !== 'undefined') module.exports = {opening, remember, rng, person, fresh, look, offer, close, right, ours, used, open, D};

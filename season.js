@@ -1,5 +1,5 @@
 // 한 해의 흐름: 겨울에 정한 선수단을 시즌 엔진에 넣고, 달마다 경기를 치르고, 단장이 정할 일을 내놓는다. 화면과 상관없다.
-const Year = (({rng, D, person, ours, remember}, Sim) => {
+const Year = (({rng, D, person, ours, remember, opening}, Sim) => {
 const {PEOPLE} = D;
 const ENDS = [28, 54, 78, 97, 122, 144], MONTH = ['4월', '5월', '6월', '7월', '8월', '9월'];
 const R0 = (k, b, p, h, s, d, more) => ({k, b, p, h, s, d, ...more}), P0 = (k, b, p, h, st) => ({k, b, p, h, st});
@@ -46,7 +46,7 @@ function start(s) {
   PEOPLE.forEach(p => { const d = s.deal[p.id]; if (ours(d)) remember(s, p.id, 'sign', `${d === 'L' ? p.tL : p.tM} 계약`, 1); else if (p.mine) remember(s, p.id, 'left', `계약을 안 해서 ${to(p.club)} 감`, d === 'gone' ? -1 : 0); else if (d === 'no') remember(s, p.id, 'no', `제안을 거절하고 ${to(p.club)} 감`); if (G.ps[p.id]) G.ps[p.id].c = ours(d) ? s.ct[p.id].y : 3; if (G.ps[p.id] && !G.ps[p.id].farm) G.ps[p.id].pt = Math.max(Sim.lvl(G.ps[p.id]), p.id === 'mj' ? .8 : -9); });
   if (f.broke) remember(s, G.ids.ga, 'broke', '“네 자리야”라고 하고 구도현을 데려옴', -2); else if (f.kid === 'yours') remember(s, G.ids.ga, 'talk', '“네 자리야”라고 말함', 1);
 }
-const newSe = s => ({m: -1, fw: s.y && rng(s.seed + s.y * 77)() < .5 ? -1 : rng(s.seed + s.y * 31 ^ 0x77)() * 3 | 0, dr: Career.rookies(s), asked: [], news: [], did: {}, clips: [], ranks: []});
+const newSe = s => ({m: -1, fw: !opening(s) && rng(s.seed + s.y * 77)() < .5 ? -1 : rng(s.seed + s.y * 31 ^ 0x77)() * 3 | 0, dr: Career.rookies(s), asked: [], news: [], did: {}, clips: [], ranks: []});
 // 선수를 빼고 그 자리를 채운다
 function out(G, id) {
   const q = G.ps[id]; if (!q) return; q.dl = 1;                          // 1군에서 빠진 선수는 경기에 나오지 않는다
@@ -105,10 +105,10 @@ function paper(s, from) {
 // 한 달을 치른다
 function month(s) {
   const se = s.se, G = s.G, from = G.day; se.m++; const ev = []; se.snap0 = snap(s);
-  while (G.day < ENDS[se.m]) { if (se.back && G.day === se.back.d) { back(s); } if (s.y === 0 && G.day === 0) Object.values(G.ps).forEach(p => { if (p.t === 0) p.rs = {...p.r}; }); const g = Sim.day(G); ev.push(...g.ev); }
+  while (G.day < ENDS[se.m]) { if (se.back && G.day === se.back.d) { back(s); } if (opening(s) && G.day === 0) Object.values(G.ps).forEach(p => { if (p.t === 0) p.rs = {...p.r}; }); const g = Sim.day(G); ev.push(...g.ev); }
   se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; se.card = card(s) || card(s, 4);
   // 다른 팀에 있는 사람들의 소식
-  if (s.y) { Career.midyear(s); return; }
+  if (!opening(s)) { Career.midyear(s); return; }
   const gone = (id, m, t) => { if (se.m === m && G.ps[id] && G.ps[id].t !== 0 && s.w[id] === 1) { out(G, id); se.paper.push(t); } };
   gone('dg', 2, ['포항 한도겸, 무릎 수술', '올 시즌은 더 뛰지 못한다.']); gone('jh', 3, ['강릉 민재후, 어깨 수술', '내년에도 던지기 어렵다.']); gone('dh', 3, ['여수 구도현, 은퇴', '“야구가 재미없어졌다”고 말했다.']); gone('mg', 2, ['춘천 장무결, 2군으로', '팔꿈치가 아프다고 한다.']);
 }
@@ -129,8 +129,9 @@ const HURT = {
 };
 function card(s, m_) {
   const G = s.G, se = s.se, US = G.teams[0], m = m_ ?? se.m, WHO = known(s);
-  if (s.y > 0) { const c = Career.card(s, m); if (c) return c; }
+  if (!opening(s)) { const c = Career.card(s, m); if (c) return c; }
   if (m === 0) { const c = Sim.POS.map(pos => G.ps[US.bat[pos]]).filter(o => o.x.PA > 60 && o.pos !== '포수').sort((a, b) => Sim.ops(a.x) - Sim.ops(b.x))[0]; return {k: 'slump', id: c.id, who: '감독 ' + mgr(s), t: `“${c.n} 말인데요. 한 달 내내 이래요. 계속 쓸까요?”`, grid: batGrid(c), gt: `${c.pos} ${c.n}`, q: '어떻게 할까요?', o: [['keep', '계속 믿고 쓰죠'], ['farm', '2군에서 다시 만들어 오죠'], ['low', '타순만 뒤로 내리죠']]}; }
+  if (m === 1 && !(se.fw >= 0 && G.ps[G.ids.fo])) return card(s, 4);
   if (m === 1) { const o = G.ps[G.ids.fo]; return {k: 'foreign', id: o.id, who: '감독 ' + mgr(s), t: `“1선발이라고 데려온 외국인인데, 이 정도면 바꿔야 하지 않아요?”`, grid: pitGrid(o), gt: `외국인 투수 ${o.n}`, asks: 2, q: '어떻게 할까요?', o: [['wait', '조금만 더 기다려 보죠'], ['fix', '투수코치한테 맡겨 보죠'], ['swap', '다른 선수를 알아보죠']]}; }
   if (m === 2) {
     const id = ['dh', 'jh', 'mg', 'dg', 'so', 'mj'].find(i => ours(s.deal[i]) && s.w[i] === 1);
@@ -164,7 +165,7 @@ function decide(s, k) {
     if (w === 2) up(o.r, 1.35, HK); else if (w === 0) up(o.r, .5, HK); else up(o.r, -.3, HK); if (w === 1) se.fout = G.day + 24;
     return w === 2 ? '글러브 위치를 바꿨더니 주자가 나가도 안 맞아요.' : w === 0 ? '폼은 그대로 두기로 했어요. 공에는 조금씩 익숙해지고 있어요.' : '폼을 바꿨는데 팔꿈치가 더 아프대요.';
   }
-  if (c.k === 'hurt' && s.y) return Career.hurt(s, c, k);
+  if (c.k === 'hurt' && !opening(s)) return Career.hurt(s, c, k);
   if (c.k === 'hurt') { if (G.ps[c.id] && (k === 'rest' || k === 'bench')) G.ps[c.id].heal = 1; remember(s, c.id, 'hurt', {rest: '아플 때 쉬게 해 줌', play: '아픈데도 계속 뛰게 함', bench: '아플 때 무리시키지 않음'}[k], k === 'play' ? -1.5 : 1.2);
     const id = c.id, bat = ['dg', 'dh', 'so'].includes(id); if (id === 'mj') return {rest: '민준이가 한참 말을 못 했어요. 수술은 다음 주예요.', play: '일단 쉬기로 했어요.', bench: '어머니가 먼저 알고 계셨어요. 고맙다고 하셨어요.'}[k];
     if (k === 'rest' && id !== 'so') { out(G, id); return {dg: '수술이 잘 끝났어요. 내년 봄에 보자고 했어요.', jh: '수술 날짜를 잡았어요. 재후가 처음으로 푹 잤대요.', dh: '글러브 하나를 두고 갔어요. 윤가온 사물함에요.', mg: '수술하러 갔어요. 9회는 이제 다른 투수가 맡아요.'}[id]; }
@@ -201,5 +202,5 @@ function roll(s) { const p = s.ps; while (p.st < 4) { const hi = p.t[3 - p.st], 
 function playoff(s, how) { const p = s.ps, q = p.now, r = series(s, q.hi, q.lo, q.n, how, 0x700 + p.st * 13); s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, r.ev)[0]; p.alive = r.win; p.hist.push([STEP[p.st], r.win, r.win === q.hi ? q.lo : q.hi]); p.last = {name: q.name, op: q.op, win: r.win === 0, g: r.g, scene: sc, n: q.n, hi: q.hi === 0}; p.st++; roll(s); if (!p.last.win) p.now = null; return p.last; }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };
 return {start, month(s) { tick(s); month(s); }, decide, askList, answer, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
-})(typeof module !== 'undefined' ? require('./rules.js') : {rng, D, person, ours, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
+})(typeof module !== 'undefined' ? require('./rules.js') : {rng, D, person, ours, remember, opening}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
 if (typeof module !== 'undefined') { module.exports = Year; global.Career = require('./career.js'); }

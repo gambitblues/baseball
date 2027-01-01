@@ -7,7 +7,7 @@ const Panels = (() => {
     <h1 tabindex="-1"><img src="photos/title.svg" alt="백 번의 겨울"></h1>
     <p class="opening">${Y0}년, 열여섯 구단이 첫 시즌을 맞아요.<br>구단을 맡아 첫 선수를 지명해 보세요.</p>
     <div class="ticket"><span>중부·남부 리그</span><b>구단당 144경기</b></div>
-    ${start}<p class="dim">한 단장이 최대 ${Gen.SPAN}년씩, ${Gen.MAX}대에 걸쳐 구단의 역사를 이어요. 성적에 따라 해임될 수도 있어요.</p>`;
+    ${start}<p class="dim">한 단장이 최대 ${Gen.SPAN}년씩, ${Gen.MAX}대에 걸쳐 구단의 역사를 이어요. 성적에 따라 해임될 수도 있어요.</p><p class="ver">버전 ${VERSION}</p>`;
   // Keep a department's visual identity on the pages it owns.
   const rooms = {
     gm:'desk', mgr:'manager', ana:'analysis', ops:'operations',

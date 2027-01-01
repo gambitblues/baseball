@@ -4,7 +4,7 @@
 
 ## 정해진 것
 - 재판 게임(the-verdict)과 별개다. 역할은 단장만 한다.
-- 답과 게임 글은 쉬운 한국어로. 선수의 진짜 모습은 겨울이 끝나기 전에 화면에서 말하지 않는다.
+- 답과 게임 글은 쉬운 한국어로. **야구 용어와 기록은 풀어 쓰지 않는다.** 선수의 진짜 모습은 겨울이 끝나기 전에 화면에서 말하지 않는다.
 
 ## 디자인: 기획자의 `docs/DESIGN.md`가 기본이다
 파일이 길다. 1~4장과 6장(화면의 말)을 읽고 패턴 사전은 필요한 절만 찾는다. 이 게임에서 쓰는 값:
@@ -18,4 +18,4 @@
 - 야구장은 `art/park.py`가 만든다(원본 `art/*.blend`). 카메라를 바꾸면 `art/spots.json`의 자리를 `data.js`의 x, y로 옮긴다. 눈 덮인 구장은 쓰지 않는다. 비는 7월 경기 날에만 온다.
 
 ## 고친 뒤
-`node tests/balance.cjs`, `node tests/play.cjs`, `node tests/design.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
+`node tests/balance.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.

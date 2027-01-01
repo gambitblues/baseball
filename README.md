@@ -19,5 +19,6 @@
 ```
 node tests/balance.cjs   # 읽는 단장이 찍는 단장보다 한 계단 넘게 위인지
 node tests/play.cjs      # 무작위로 23판 (Playwright 필요, 화면은 shots/에 남는다)
+node tests/stats.cjs     # 선수 기록이 계산과 맞는지
 node tests/design.cjs    # 글자·간격·대비·키보드·200% 글자
 ```

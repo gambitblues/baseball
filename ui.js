@@ -3,7 +3,8 @@ const $ = id => document.getElementById(id), KEY = 'winter20-v12', GAP = navigat
 let s = null, sel = null, fresh1 = null, sure = false, last = 0;
 const face = k => Face.of(s, k);
 const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0]   : '', year = () => Y0 + (s ? s.y : 0);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+let unsaved = false;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); unsaved = false; } catch (e) { unsaved = true; } };
 const btn = (a, t, r = '', c = '', d = '') => `<button class="go ${c}" data-a="${a}" ${d}><span>${t}</span>${r ? `<small>${r}</small>` : ''}</button>`;
 const srcName = (p, k) => k === 'say' ? p.by : s.org ? `${k === 'num' ? '전력분석팀장' : '스카우트팀장'} ${Club.nm(s, k === 'num' ? 'ana' : 'sct')}` : SRC[k].who;
 let pg = '';
@@ -158,7 +159,7 @@ const move = i => { touched = true; at = Math.max(0, Math.min(143, Math.round(i)
 const point = e => { const g = e.target.closest('#run'); if (!g) return; const r = g.getBoundingClientRect(); move((e.clientX - r.left - 40) / (r.width - 48) * 143); };
 // 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다. 말을 들었을 때는 그 말만 읽어 준다
 function draw(top, focus) {
-  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar(); $('card').innerHTML = Lg.show(s && pg ? Office.page(pg) : V[s ? s.step : 'title']()); chart();
+  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar(); $('card').innerHTML = (unsaved ? '<p class="note" role="alert">지금 저장이 안 되고 있어요. 이 창을 닫으면 방금 한 일이 사라질 수 있어요. 브라우저의 저장 공간을 확인해 주세요.</p>' : '') + Lg.show(s && pg ? Office.page(pg) : V[s ? s.step : 'title']()); chart();
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
 }

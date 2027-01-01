@@ -2,6 +2,18 @@
 
 게임 규칙과 글은 그대로 두고 모양만 바꿀 수 있게 나눠 두었다. 빌드는 없다. `index.html`을 브라우저로 열면 바로 보인다.
 
+## Git에 올리는 방법
+**`design` 브랜치에 올린다. `main`에는 바로 올리지 않는다.** 개발 쪽이 검사하고 합친다. 그래야 서로의 작업이 지워지지 않는다.
+```
+git fetch origin && git switch design     # 처음 한 번
+git merge origin/main                     # 일을 시작할 때마다. 새 화면이 생겼을 수 있다
+# 아래 표의 파일만 고친다
+git add -A && git commit -m "무엇을 바꿨는지" && git push origin design
+```
+- 한꺼번에 다 하지 않아도 된다. 팀 하나, 화면 하나씩 올려도 게임은 돌아간다.
+- `skin.css`의 class, id, 변수(`--t1` 같은 것) 이름은 지우거나 바꾸지 않는다. 안 쓰는 것처럼 보여도 나중 화면에서 쓴다.
+- 지금 모든 화면을 한꺼번에 보려면 `node tests/shots.cjs before`. 바꾼 뒤 `node tests/shots.cjs after`를 돌려 `shots/` 안의 두 폴더를 견준다. 화면은 마흔 장이 넘고, 폭을 바꾸려면 뒤에 `1100`처럼 적는다.
+
 ## 디자인 쪽이 고치는 파일
 | 파일 | 무엇 |
 |---|---|
@@ -53,6 +65,7 @@ faces: {km: 240, kf: 40, fm: 60, am: 20}, ages: ['a', 'b', 'c'], wear: ['T-uni',
 
 ## 넣은 뒤 확인
 ```
+node tests/handoff.cjs design   # 디자인 파일만 바뀌었는지, 이름이 사라지지 않았는지
 node tests/art.cjs       # 빠진 파일, 크기, 얼굴이 유지되는지
 node tests/design.cjs    # 글자 크기, 대비, 간격, 키보드, 200% 글자
 ```

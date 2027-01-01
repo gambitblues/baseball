@@ -44,6 +44,8 @@ node tests/trade.cjs     # 기울어진 거래가 안 되는지
 node tests/history.cjs   # 상이 성적 순서인지, 감독의 야구에 정답이 없는지
 node tests/lives.cjs all 5  # 다섯 해를 다섯 성격으로 살려 본다
 node tests/play.cjs      # 무작위로 눌러 보기 (Playwright 필요)
+node tests/handoff.cjs origin/design  # 디자이너가 올린 것을 합치기 전에
+node tests/shots.cjs 이름  # 모든 화면을 찍어 shots/에 모은다
 node tests/art.cjs       # 그림 꾸러미에 빠진 것이 없는지
 node tests/design.cjs    # 글자·간격·대비·키보드·200% 글자
 ```

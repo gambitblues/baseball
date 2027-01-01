@@ -9,7 +9,7 @@ const wonPct = T => T.w / (T.w + T.l || 1);
 function newName(s, r) { const used = new Set(Object.values(s.G.ps).map(p => p.n).concat(s.cast.map(c => c.n), s.old.map(o => o.n), s.gone || [])); let n, i = 0; do n = pick(r, Sim.FAM) + pick(r, Sim.GIV); while (used.has(n) && i++ < 60); return n; }
 function make(s, r, t, pos, age, q, pt) {
   const G = s.G, id = 'g' + (G.nid = (G.nid || 0) + 1), g = Sim.gauss, P = /투수/.test(pos), off = {포수: -.2, '1루수': .4, 유격수: -.3, '2루수': -.3, 지명타자: .4}[pos] || .05;
-  const o = {id, n: newName(s, r), pos, age, t, c: 1 + (r() * 4 | 0), r: P ? {k: q + g(r) * .45, b: q + g(r) * .45, p: q + g(r) * .4, h: q * .7 + g(r) * .35, st: pos === '선발투수' ? 15.5 : 3} : {k: q + g(r) * .5, b: q + g(r) * .5, p: q + g(r) * .55 + off, h: q * .8 + g(r) * .45, s: g(r) * .7 + (['유격수', '중견수', '2루수'].includes(pos) ? .5 : pos === '포수' ? -.8 : 0), d: q * .5 + g(r) * .45}, x: Sim.zero(P)};
+  const o = {id, n: newName(s, r), pos, age, t, c: 1 + (r() * 4 | 0), r: P ? {k: q + g(r) * .45, b: q + g(r) * .45, p: q + g(r) * .4, h: q * .7 + g(r) * .35, st: pos === '선발투수' ? 15.5 : 3} : {k: q + g(r) * .5, b: q + g(r) * .5, p: q + g(r) * .55 + off, h: q * .8 + g(r) * .45, s: g(r) * .7 + (['유격수', '중견수', '2루수'].includes(pos) ? .5 : pos === '포수' ? -.8 : 0), d: q * .5 + g(r) * .45}, x: Sim.zero(P), z: Sim.style(r, pos, P)};
   o.pt = pt ?? (age < 26 ? Sim.lvl(o) + Math.abs(g(r)) * .8 : Sim.lvl(o)); G.ps[id] = o; return o;
 }
 // ── 신인 ── g는 재능. 그 뒤는 어디서 어떻게 뛰느냐에 달렸다
@@ -49,6 +49,7 @@ function finish(s) {
   return s.tr < 22 && !champ;
 }
 function rollover(s) {
+  s.G.env0 = s.G.env; s.G.env = Sim.weather(s.seed, s.y + 1);
   const G = s.G, r = R(s, 1), N = s.nw = [], year = 2027 + s.y, US = G.teams[0];
   s.mk.forEach(p => { const w = s.w[p.id], d = s.deal[p.id], q = G.ps[p.id]; s.old = s.old.filter(o => o.id !== p.id); s.old.push({id: p.id, n: p.n, pos: p.pos, y: s.y, w, d, truth: p.truth[w], right: 1}); if (q && p.b0) { if (w === 1) { if (q.heal || p.c === 2 && r() < .6) q.r = {...p.b0}; } else if (w === 2 && d !== 'M') q.r = {...p.b0}; } if (q && opening(s) && w === 1 && q.heal) HK.forEach(k => q.r[k] += .85); if (q) delete q.heal; });
   const seen = id => s.cast.some(c => c.id === id);

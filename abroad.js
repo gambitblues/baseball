@@ -12,11 +12,15 @@ const ROUNDS = 11, LOOKS = 6;
 const byId = (s, id) => World.season(s.seed, 'HS', Y0 + s.y).ps[id];
 function list(s, n = 60) { const e = eyeErr(s) / 7, B = World.board(s.seed, Y0 + s.y); return B.map(p => [p.id, p.v + p.pt * Math.max(0, 1.1 - e) * .7 + fog(s, p.id, 9, .55 * e)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(a => a[0]); }
 function rookie(s, id) { const p = byId(s, id), P = pit(p); return {id, n: p.n, age: 19, pos: P ? '투수' : p.pos === '지명타자' ? '1루수' : p.pos, sch: World.name('HS', p.t), grid: grid(p), tools: [...tools(s, p, 'HS'), ['장래', g20(49 + p.pt * 11 + fog(s, id, 7, eyeErr(s) * 1.15))]], rank: s.se.bd.indexOf(id) + 1, p}; }
+// 다른 팀이 뽑은 아이들. 지명된 순서대로 팀에 나눈다. 시즌이 끝난 뒤 겨울에 들어간다
+function enroll(s, r) {
+  const se = s.se, G = s.G, tk = se && se.tk; if (!tk || !tk.length) return; const mine = new Set((se.picks || []).map(i => G.ps[i] && G.ps[i].n)), names = [...(s.ordd || G.names)].reverse(), C = Career(); tk.forEach((id, i) => { const p = byId(s, id), n = names[i % NT], t = G.names.indexOf(n); if (!p || t <= 0 || mine.has(p.n) || (se.ps || []).includes(id)) return; const o = C.make(s, r, t, pit(p) ? '선발투수' : p.pos === '지명타자' ? '1루수' : p.pos, 19, -1.15 + p.gift * .12, p.pt + Sim.gauss(r) * .25); Object.assign(o, {n: p.n, farm: 1, dy: s.y, rd: (i / NT | 0) + 1, z: p.z, sch: World.name('HS', p.t), sv: 0}); });
+}
 function gone(s, n) { const se = s.se, r = R(s, 430 + se.tk.length), B = World.board(s.seed, Y0 + s.y); for (let i = 0; i < n; i++) { const a = B.filter(p => !se.tk.includes(p.id)); if (a.length) se.tk.push(a[Math.min(a.length - 1, r() < .55 ? 0 : 1 + (r() * 4 | 0))].id); } }
 const rookie0 = s => { const p = s.G.ps[s.se.picks[0]]; return {n: p.n, sch: p.sch, pos: p.pos}; };
 const remain = s => s.se.bd.filter(id => !s.se.tk.includes(id));
 function round(s) {
-  const se = s.se, first = !se.ol; if (first) { se.ol = TD().turns(s); se.oi = -1; se.bd = list(s); se.tk = []; se.asked = []; se.picks = []; } const pv = first ? 0 : se.ol[se.oi][1], cur = se.ol[++se.oi], n = se.rd = cur[0]; gone(s, Math.max(0, cur[1] - pv - 1));
+  const se = s.se, first = !se.ol; if (first) { s.ordd = s.ord; se.ol = TD().turns(s); se.oi = -1; se.bd = list(s); se.tk = []; se.asked = []; se.picks = []; } const pv = first ? 0 : se.ol[se.oi][1], cur = se.ol[++se.oi], n = se.rd = cur[0]; gone(s, Math.max(0, cur[1] - pv - 1));
   if (remain(s).length < 12) { const more = list(s, 400).filter(id => !se.bd.includes(id) && !se.tk.includes(id)); se.bd.push(...more.slice(0, 15)); }          // 적어 온 아이들이 거의 불려 가면 이름을 더 꺼낸다
   const a = remain(s), nm = Club().nm(s, 'sct');
   return {k: 'draft', rd: n, who: '스카우트팀장 ' + nm, t: first ? `“${n}라운드, 우리가 전체 ${cur[1]}순위예요. ${se.bd.length}명을 추려서 순번을 매겨 왔어요.”` : `“${n}라운드, 전체 ${cur[1]}순위예요.${cur[2] ? ` ${cur[2].split(' ')[0]}에서 받아 온 지명권이고요.` : ''}”`, asks: 0, q: '누구를 뽑을까요?', o: [...a.slice(0, 3).map(id => { const p = byId(s, id); return [id, `${pit(p) ? '투수' : p.pos} ${p.n}`, World.name('HS', p.t)]; }), ['all', '남은 라운드는 팀장에게 맡긴다']]};
@@ -47,6 +51,8 @@ function imports(s) {
 const room = im => CAP - im.keep.filter(k => k.on && !k.aq).reduce((a, k) => a + k.pay, 0);
 const mine = (s, f) => Object.values(s.G.ps).filter(p => p.t === 0 && p[f]);
 function pool(s, k) { const y = lastY(s), G = lg => Object.values(World.season(s.seed, lg, y, xs(s)).ps); if (k === 'P') return G('AAA').filter(p => pit(p) && p.pos === '선발투수' && p.x.O > 250 && p.age >= 24 && p.age <= 34 && Sim.lvl(p) > -.5 && Sim.lvl(p) < .95); if (k === 'H') return G('AAA').filter(p => !pit(p) && p.x.PA > 300 && p.age >= 24 && p.age <= 34 && ['1루수', '3루수', '좌익수', '우익수', '중견수', '2루수', '지명타자'].includes(p.pos) && Sim.lvl(p) > -.1 && Sim.lvl(p) < 1.05); return G('NPB').filter(p => ['일본', '대만'].includes(p.nat) && p.age >= 21 && p.age <= 32 && Sim.lvl(p) < 0 && Sim.lvl(p) > -.9 && (pit(p) ? p.x.O > 60 : p.x.PA > 60)).concat(G('AAA').filter(p => ['호주', '대만', '일본'].includes(p.nat) && Sim.lvl(p) < .4)); }
+// 해마다 외국인 500명, 아시아쿼터 100명이 시장에 있다
+function list500(s, k) { const y = lastY(s), G = lg => Object.values(World.season(s.seed, lg, y, xs(s)).ps), free = p => !(s.wo || {})[p.id], top = (a, n) => a.filter(free).sort((p, q) => Sim.lvl(q) - Sim.lvl(p)).slice(0, n); return k === 'a' ? top([...G('NPB').filter(p => ['일본', '대만'].includes(p.nat) && Sim.lvl(p) < .25), ...G('AAA').filter(p => ['호주', '대만', '일본'].includes(p.nat))], 100) : top(G('AAA'), 500); }
 // 팀장의 인맥이 넓으면 더 많은 사람 가운데서 고르고, 눈이 좋으면 잘 고른다
 function find(s, k, n, salt) {
   const r = R(s, 510 + salt), q = s.org ? Club().z(s, 'sct') : 0, err = eyeErr(s), all = pool(s, k), m = Math.min(all.length, Math.round(n * (2 + clamp(q, -1.4, 2.2) * .6))), c = []; while (c.length < m && all.length) c.push(all.splice(r() * all.length | 0, 1)[0]);
@@ -93,6 +99,6 @@ function year(s, N, grow) {
 }
 // 봄: 새로 온 투수 가운데 문제가 있는 사람이 5월에 불려 온다
 function spring(s) { const G = s.G, a = G.teams[0].sp.map(i => G.ps[i]).filter(p => p.fx && p.ny === s.y && p.iw !== undefined), o = a.find(p => p.iw) || (R(s, 640)() < .35 ? a[0] : null); a.filter(p => p !== o && p.iw).forEach(p => HK.forEach(k => p.r[k] -= [0, .7, .45][p.iw])); if (o) { G.ids.fo = o.id; s.se.fw = o.iw; HK.forEach(k => o.r[k] -= 1.1); } else s.se.fw = -1; a.forEach(p => { if (p.iw !== undefined) { p.tw = p.iw; delete p.iw; } }); }
-return {firstHire, find, plant, round, draft, scout, rookie, remain, LOOKS, ROUNDS, ASK, imports, room, deal, free, rivalsHire, POST, year, spring, where, xs, CAP, lastY};
+return {enroll, list500, firstHire, find, plant, round, draft, scout, rookie, remain, LOOKS, ROUNDS, ASK, imports, room, deal, free, rivalsHire, POST, year, spring, where, xs, CAP, lastY};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim, typeof module !== 'undefined' ? require('./world.js') : World, () => typeof module !== 'undefined' ? require('./career.js') : Career, () => typeof module !== 'undefined' ? require('./season.js') : Year, typeof module !== 'undefined' ? require('./lines.js') : LINES, () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club);
 if (typeof module !== 'undefined') module.exports = Abroad;

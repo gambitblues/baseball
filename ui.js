@@ -1,5 +1,5 @@
 {
-const $ = id => document.getElementById(id), KEY = 'winter20-v11', GAP = navigator.webdriver ? 20 : 250;
+const $ = id => document.getElementById(id), KEY = 'winter20-v12', GAP = navigator.webdriver ? 20 : 250;
 let s = null, sel = null, fresh1 = null, sure = false, last = 0;
 const face = k => Face.of(s, k);
 const mk = () => s ? s.mk : [], team = () => s && s.G ? s.G.names[0]   : '', year = () => Y0 + (s ? s.y : 0);
@@ -87,7 +87,7 @@ const V = {
     return `<h2 tabindex="-1">${year() - 1}년 겨울</h2>` + (one ? `<p>${team()}의 첫 단장이 됐어요. 아직 선수도 기록도 없어요. 오늘부터 생기는 거예요.</p>` :
       (fresh ? `<p>${team()} 단장이 됐어요. 작년 성적은 ${9 - clampRank(s.last9)}위예요.</p>` : '') + papers(s.nw.slice(0, 4).map(x => [x[0], x[1]])) + cells([['쓸 수 있는 돈', s.cash + '억'], ['이미 약속한 연봉', s.owed + '억'], ['계약한 선수', C.length + '명']]) +
       (C.length ? `<details><summary>계약한 선수 보기</summary>${tableOf(['이름', '1년', '남은 계약'], C.map(([i, c]) => rows([`${s.G.ps[i].n}<small>${s.G.ps[i].age}세</small>`, c.a + '억', c.y + '년'])))}</details>` : '')) +
-      head(O.f, '구단주 ' + O.n, O.d) + `<p>“${t}”</p><p class="q">${O.q}</p>` + btn('goal:five', '3위 안에 들게요') + btn('goal:win', '우승하겠습니다') + btn('goal:kid', '젊은 선수들을 키울게요') + btn('goal:none', '일단 해 보고 말씀드릴게요');
+      ((s.rq || []).length ? btn('pg:num', `${s.rq[0].n}의 ${s.rq[0].no}번, 영구결번을 정해 주세요`, s.rq.length + '명') : '') + head(O.f, '구단주 ' + O.n, O.d) + `<p>“${t}”</p><p class="q">${O.q}</p>` + btn('goal:five', '3위 안에 들게요') + btn('goal:win', '우승하겠습니다') + btn('goal:kid', '젊은 선수들을 키울게요') + btn('goal:none', '일단 해 보고 말씀드릴게요');
   },
   event: () => { const e = s.now; return head(e.face || e.id, e.who, e.sub || '단장실') + `<p>${e.t}</p>${e.t2 ? `<p>${e.t2}</p>` : ''}<p class="q">${e.q}</p>` + e.o.map(x => btn('ev:' + x[0], x[1])).join(''); },
   imports: () => Office.imports(),

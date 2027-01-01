@@ -50,9 +50,9 @@ const snap = s => Object.fromEntries(s.cast.filter(p => s.G.ps[p.id]).map(p => [
 const diff = (a, b) => Object.fromEntries(Object.keys(a).map(k => [k, a[k] - (b && b[k] || 0)]));
 const line = (o, x = o.x) => 'O' in x ? (x.SV + x.BS + x.HD > x.GS ? [x.SV && `${x.SV}세이브`, x.HD && `${x.HD}홀드`, x.BS && `${x.BS}블론`].filter(Boolean).join(' ') : `${x.W}승 ${x.L}패`) + (x.O ? ` 평균자책 ${Sim.era(x).toFixed(2)}` : '') : x.AB ? `타율 ${Sim.f3(Sim.avg(x))} ${x.HR}홈런 ${x.R + x.RBI ? x.RBI + '타점' : ''}` : '기록 없음';
 function lead(G, key, n = 3) {
-  const all = Object.values(G.ps).filter(p => p.t >= 0), g = G.world ? {HS: 20, NPB: 143, AAA: 150, MLB: 162}[G.lg] : G.day, hit = all.filter(p => 'PA' in p.x), pit = all.filter(p => 'O' in p.x), q = hit.filter(p => p.x.PA >= g * 3.1), qi = pit.filter(p => p.x.O >= g * 3);
+  const all = Object.values(G.ps).filter(p => p.t >= 0), g = G.world ? {HS: 20, NPB: 143, AAA: 150, MLB: 162}[G.lg] : Math.max(1, G.day), hit = all.filter(p => 'PA' in p.x), pit = all.filter(p => 'O' in p.x), q = hit.filter(p => p.x.PA >= g * 3.1), qi = pit.filter(p => p.x.O >= g * 3);
   const K = {타율: [q, p => Sim.avg(p.x), v => Sim.f3(v)], 홈런: [hit, p => p.x.HR], 타점: [hit, p => p.x.RBI], OPS: [q, p => Sim.ops(p.x), v => v.toFixed(3).replace(/^0/, '')], 안타: [hit, p => p.x.H], 도루: [hit, p => p.x.SB], 다승: [pit, p => p.x.W], 평균자책: [qi, p => -Sim.era(p.x), v => (-v).toFixed(2)], 탈삼진: [pit, p => p.x.K], 세이브: [pit, p => p.x.SV], 홀드: [pit, p => p.x.HD], WHIP: [qi, p => -Sim.whip(p.x), v => (-v).toFixed(2)]}[key];
-  return K[0].map(p => ({p, v: K[1](p)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => ({p: x.p, v: K[2] ? K[2](x.v) : x.v}));
+  return K[0].map(p => ({p, v: K[1](p)})).filter(x => x.v).sort((a, b) => b.v - a.v).slice(0, n).map(x => ({p: x.p, v: K[2] ? K[2](x.v) : x.v}));
 }
 const gap = (G, r) => { const t = Sim.div(G), d = (a, b) => ((a.w - b.w + b.l - a.l) / 2), me = t[r - 1], n = v => v === 0 ? '승차 없음' : v + '경기 차'; return r === 1 ? `2위와 ${n(d(me, t[1]))}.` : r <= 3 ? `선두와 ${n(d(t[0], me))}, 4위와 ${n(d(me, t[3]))}.` : `가을야구 막차인 3위와 ${n(d(t[2], me))}.`; };
 function paper(s, from) {
@@ -67,7 +67,7 @@ function paper(s, from) {
   return N;
 }
 // 한 달은 하루씩 간다. begin으로 달을 열고, 하루마다 step, 마지막 날 저녁에 finish
-function begin(s) { tick(s); TD().mend(s); const se = s.se; se.m++; se.snap0 = snap(s); se.from = s.G.day; se.hx = {out: [], back: []}; se.evs = []; se.on = 1; se.today = null; }
+function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const se = s.se; se.m++; se.snap0 = snap(s); se.from = s.G.day; se.hx = {out: [], back: []}; se.evs = []; se.on = 1; se.today = null; }
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
@@ -77,7 +77,7 @@ function step(s) {
 function finish(s) {
   const se = s.se, G = s.G, from = se.from, ev = se.evs, hurt_ = {out: se.hx.out, back: se.hx.back.map(i => G.ps[i]).filter(Boolean)}; se.on = 0; se.evs = null;
   se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; if (se.m === 3) { const q = allstar(s), a = q.mine; se.paper.push([`올스타전, ${LG().NAME[q.win]} ${Math.max(...q.sc)}-${Math.min(...q.sc)} 승리`, `한국시리즈 일곱 경기 가운데 네 경기를 ${LG().NAME[q.win]} 팀의 구장에서 한다.`], [a.length ? `올스타에 ${a.map(p => p.n).slice(0, 3).join(', ')}${a.length > 3 ? ` 등 ${a.length}명` : ''}` : '올스타에 우리 선수는 없어', '전반기 성적 순서대로 뽑았다.']); } derbyNews(s, from); ejected(s); if (se.m <= 3) se.paper.push(...TD().others(s).slice(0, 1)); se.card = card(s) || card(s, 4); if (s.org && se.m === 2) { const b = require2().discharge(s); if (b.length) se.paper.push([`${b.map(p => p.n).slice(0, 3).join(', ')} 전역`, '열여덟 달 만에 유니폼을 다시 입었다. 2군에서 몸을 만든다.']); }
-  Career.midyear(s); MD().month(s, from, hurt_);
+  Career.midyear(s); globalThis.__folk.numbers(s); MD().month(s, from, hurt_); Career.tidy(s);
 }
 function back(s) { const G = s.G, b = s.se.back; s.se.back = null; delete G.ps[b.id].dl; const T = G.teams[0], i = T.bench.indexOf(b.id); if (i >= 0) { T.bench[i] = T.bat[b.pos]; T.bat[b.pos] = b.id; } if (b.r) Object.assign(G.ps[b.id].r, b.r); }
 // ── 부상 ── 팀마다 한 달에 한 명쯤. 열흘짜리부터 시즌 아웃까지. 나으면 제자리를 다시 겨룬다

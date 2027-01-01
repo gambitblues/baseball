@@ -54,7 +54,7 @@ function travel(cal, names) { const cs = names.map(city), p = [...cs], out = nam
 // 우리 팀의 경기 묶음: 며칠째부터, 몇 경기, 홈인지, 상대
 function mine(cal, t = 0) { const out = []; let d = 0; for (const [n, s, x] of cal) { for (let i = 0; i < s.length; i += 2) { const h = parseInt(s[i], 36), a = parseInt(s[i + 1], 36); if (h === t || a === t) out.push({d, n, home: h === t, op: h === t ? a : h, x}); } d += n; } return out; }
 // ── 관중 ── 인기, 성적, 상대. 한 경기 평균
-const crowd = (n, pct, riv = 0) => { const q = of(n); return Math.round(q.seat * Math.max(.22, Math.min(.99, .46 + (q.pop - 50) * .0095 + (pct - .5) * 1.1 + riv)) / 100) * 100; };
+const crowd = (n, pct, riv = 0) => { const q = of(n); return Math.round(q.seat * Math.max(.2, Math.min(.99, .5 + (q.pop - 50) * .0085 + (pct - .5) * .9 + riv - .06)) * .84 / 100) * 100; };
 return {T, NAME, of, lg, idx, city, KIND, RIV, rival, rivals, plan, today, mine, travel, km, crowd, FALL: 3, SIZE: 8};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 globalThis.__lg = Lg;

@@ -2,7 +2,7 @@
 const R=require('../rules.js'),S=require('../sim.js'),C=require('../career.js'),K=require('../club.js'),Y=require('../season.js'),D=require('../club_data.js'),W=require('../world.js');let bad=0;const no=(...a)=>{bad++;if(bad<20)console.log('✗',...a)},N=+process.argv[2]||24,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const {boot}=require('./boot.cjs');const mk=i=>{const s=boot(i*131+7,i%16,0);s.ob+=12;for(const k of ['run','tac'])s.org[k]=null;s.rp={};return s};
 // 사람
-const s0=mk(1),ids=new Set(),age=[];let ex=0,fld=0,fem=0;for(let i=0;i<K.N;i++){const p=K.who(s0,'h'+i);ids.add(p.n+p.b+p.exl);age.push(p.age);ex+=!!p.ex;fld+=p.field;if(/undefined|NaN/.test(JSON.stringify(p)))no('사람',p);if(p.age<28||p.age>67)no('나이',p.age)}
+const s0=mk(1),ids=new Set(),age=[];let ex=0,fld=0,fem=0;for(let i=0;i<K.N;i++){const p=K.who(s0,'h'+i);ids.add(p.n+p.b+p.exl);age.push(p.age);ex+=!!p.ex;fld+=p.field;if(/undefined|NaN/.test(JSON.stringify(p)))no('사람',p);if(p.age<28||p.age>=70)no('나이',p.age)}
 console.log('인력풀',K.N,'명, 선수 출신',ex,'현장',fld,'나이 평균',mean(age).toFixed(0),'서로 다른 사람',ids.size);if(K.N<3000)no('수천 명이 아님');
 // 5배수
 for(let i=0;i<12;i++){const s=mk(i+2);for(const k in K.ROLE){const a=K.report(s,k);if(a.length!==5)no('보고',k,a.length);for(const [id] of a){const p=K.who(s,id);if(p.field!==(K.ROLE[k][3]!=='front')&&id[0]!=='r')no('엉뚱한 사람',k,id)}}if(K.plans(s).length!==5||K.camps(s).length!==5)no('5배수가 아님');const ins=new Set(K.camps(s).map(x=>D.camp[x.i].in));if(ins.size<3)no('캠프지가 한쪽으로 몰림',[...ins]);if(K.left(s)<4||K.left(s)>60)no('첫해 운영비',K.left(s))}

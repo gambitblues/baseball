@@ -52,7 +52,7 @@ function man(seed, lg, t, i, y, x) {
 // 고교는 팀마다 열여덟 명. 한 학년에 여섯. 재능은 대부분 비슷하고 아주 드물게 튀어나온 아이가 있다
 const HPOS = ['선발투수', '유격수', '중견수', '불펜투수', '포수', '1루수', '선발투수', '3루수', '우익수', '불펜투수', '내야수', '지명타자', '선발투수', '2루수', '좌익수', '불펜투수', '외야수', '포수'];
 function kid(seed, t, i, y) {
-  const c = y - ((y + 300 - (i + (i / 3 | 0)) % 3) % 3), pos0 = HPOS[i], r = rng(H(seed, 1, t, i, c)), gr = y - c + 1, P = /투수/.test(pos0), u = r(), fame = rng(H(seed, 1, t, 5))(), gift = -.35 + g(r) * .5 + (fame ** 3) * .8 + (u < .05 ? .6 + r() * 1.5 : 0), b = body(r, P, pos0, 0, .3), grown = (gr - 3) * .4 + g(rng(H(seed, 1, t, i, y))) * .1;
+  const c = y - ((y + 300 - (i + (i / 3 | 0)) % 3) % 3), pos0 = HPOS[i % 18], r = rng(H(seed, 1, t, i, c)), gr = y - c + 1, P = /투수/.test(pos0), u = r(), fame = rng(H(seed, 1, t, 5))(), gift = -.35 + g(r) * .5 + (fame ** 3) * .8 + (u < .05 ? .6 + r() * 1.5 : 0), b = body(r, P, pos0, 0, .3), grown = (gr - 3) * .4 + g(rng(H(seed, 1, t, i, y))) * .1;
   for (const k of ['k', 'b', 'p', 'h']) b[k] = (b[k] + gift + grown) * (P ? 1.05 : 1.75); if (!P) { b.d = gift * .5 + g(r) * .4; b.s += gift * .2; } else b.st = pos0 === '선발투수' ? 15 : 7;
   // gift는 지금 잘하는 정도, pt는 프로에서 어디까지 클지. 둘은 닮았지만 같지 않다
   return {id: `HS${t}-${i}-${c}`, n: Sim.kname(r, y - 15 - gr), nat: '한국', pos: pos0 === '내야수' ? '2루수' : pos0 === '외야수' ? '좌익수' : pos0, slot: pos0, age: 16 + gr, gr, t, lg: 'HS', r: b, gift, pt: -1.05 + gift * .72 + g(r) * .62, x: Sim.zero(P), z: Sim.style(r, pos0, P)};
@@ -99,6 +99,8 @@ function season(seed, lg, y, x) {
 }
 // 지명을 기다리는 3학년. 스카우트의 순위표는 성적과 몸을 함께 보지만 늘 맞지는 않는다
 function board(seed, y) { const G = season(seed, 'HS', y); return Object.values(G.ps).filter(p => p.gr === 3 && ('O' in p.x ? p.x.O >= 54 : p.x.PA >= 45)).map(p => { const r = rng(H(seed, y, p.t, p.id.length, +p.id.split('-')[1])), P = 'O' in p.x; return {p, v: p.gift * .5 + p.pt * .5 + g(r) * .25 + Math.max(-.6, Math.min(.6, P ? (2.6 - Sim.era(p.x)) * .3 : (Sim.ops(p.x) - .95) * 1.9))}; }).sort((a, b) => b.v - a.v).slice(0, 260).map(a => Object.assign(a.p, {v: a.v})); }
-return {LG, season, board, build, play, man, kid, name, short, H};
+// 야구부 서른 명. 경기에는 열여덟 명이 나온다
+function school(seed, t, y) { return Array.from({length: 30}, (_, i) => { const p = kid(seed, t, i, y); return i < 18 ? p : {...p, sub: 1}; }); }
+return {school, LG, season, board, build, play, man, kid, name, short, H};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
 if (typeof module !== 'undefined') module.exports = World;

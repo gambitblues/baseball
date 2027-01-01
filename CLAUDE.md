@@ -41,3 +41,5 @@
 - 구장 그림은 `art/cities.sh`(4코어에서 30분쯤). `parks.json`과 `league.js`의 숫자를 함께 고친다.
 - **시간**(docs/TIME.md): 비시즌은 한 주, 시범경기부터 가을야구는 하루. 시작하는 해는 `data.js`의 `Y0`, 몇 해를 사는지는 `career.js`의 `LIMIT`(시험은 `YEARS=5`). 연도를 숫자로 적지 않는다.
 - 새로 생긴 일은 기사(`media.js`)로도 나가게 한다. 기록은 `rec.js`, 돈은 `fin.js`, 대화는 `talk.js`, 캠프는 `camp.js`.
+- **사람**(docs/PEOPLE.md): 사진은 열여섯 구단의 선수·코치·프런트와 기자에게만. 얼굴은 id에서, 옷은 소속에서 나온다. 나이·은퇴·영구결번·전당은 `folk.js`, 고치면 `node tests/people.cjs`.
+- `tests/play.cjs`는 길어서 `0`~`4` 다섯 부분으로 나눠 돌린다.

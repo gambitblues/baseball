@@ -41,7 +41,7 @@ function close(s) {
 }
 // ── 명예의 전당 ── 은퇴한 날 통산 성적과 상, 반지를 더해 정한다
 const score = p => (p.cw ?? seed0(p)) + Object.entries(p.aw || {}).reduce((a, [k, n]) => a + n * ({mvp: 5, cy: 4, hit: 3, glove: 2, gg: 1.2, ss: 1.2, as: .6, roy: 1}[k]), 0) + (p.rg || 0) * .8;
-function retire(s, p) { if (p.fx || p.aq || score(p) < 31) return false; const h = his(s); h.hof.push({n: p.n, y: now(s), pos: p.pos, t: clean(s.G.names[p.t] || p.home || ''), id: p.id, l: p.tot && Year().line(p, p.tot) !== '기록 없음' ? `${Y0}년부터 ` + Year().line(p, p.tot) : '', cw: Math.round(p.cw ?? seed0(p)), aw: p.aw || {}, rg: p.rg || 0}); return true; }
+function retire(s, p) { const f = globalThis.__folk.fame(s, p); if (!f.ok) return false; const h = his(s); h.hof.push({n: p.n, y: now(s), pos: p.pos, t: clean(s.G.names[p.t] || p.home || ''), id: p.id, l: p.tot && Year().line(p, p.tot) !== '기록 없음' ? `${Y0}년부터 ` + Year().line(p, p.tot) : '', m: f.m, sv: f.sv, no: p.no, cw: Math.round(p.cw ?? seed0(p)), aw: p.aw || {}, rg: p.rg || 0}); return true; }
 const medal = (aw, rg) => [rg && `우승 반지 ${rg}개`, ...Object.keys(AW).filter(k => aw && aw[k]).map(k => `${AW[k]}${aw[k] > 1 ? ` ${aw[k]}번` : ''}`)].filter(Boolean), rings = (s, p) => (s.sr || {})[p.id + '/' + p.b] || 0;
 function titles(s, name) { const n = clean(name), h = his(s); return h.ch.filter(c => c.t === n).map(c => c.y); }
 return {AW, his, START, war, rate, stars, close, retire, medal, rings, titles, score, seed0, clean};

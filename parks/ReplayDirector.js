@@ -151,7 +151,10 @@ export class ReplayDirector{
     if(cross(p.hit-.105)&&['hr','go','dp','e','k','bk'].includes(m.type))j.batTrail.start(m.type==='hr');
     if(cross(p.hit+.13))j.batTrail.stop();
     if(cross(p.hit)){
-      if(this.contactPlay)j.triggerContact(p.contact,{quality:m.type==='hr'?'homerun':'normal'});
+      if(this.contactPlay){
+        const exitSpeed=p.batted[1].distanceTo(p.batted[0])/dt;
+        j.triggerContact(p.contact,{quality:m.type==='hr'?'homerun':'normal',strength:clamp((exitSpeed-24)/21)});
+      }
       else if(m.type==='k'||m.type==='bk')hitter.setExpression('shocked');
     }
     if(h<.026){
@@ -328,7 +331,12 @@ export class ReplayDirector{
     const {simDt,shake}=this.juice.step(dt,this.camera,this.ball.visible?this.ball.position:null);
     this.shake=shake;
     if(simDt){
-      this.time+=simDt;this.position(this.time,last);
+      // Pin the impact frame to the exact sweet spot, even between fixed ticks.
+      const hit=this.plan.hit;
+      const impact=this.contactPlay&&last<hit&&last+simDt>=hit;
+      this.time=impact?hit:last+simDt;
+      this.position(this.time,last);
+      if(impact)this.juice.hitstopTimer-=last+simDt-hit;
       this.juice.hand=hand(this.hitter);
     }
   }

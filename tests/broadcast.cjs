@@ -268,7 +268,17 @@ console.log('Five fielding actions, misses, skipped frames and chained throws pa
 
 // 타격 순간의 고리와 파편은 넣지 않는다
 for (const f of ['../parks/BaseballPlayerSuite.js','../parks/players.min.js']) assert.ok(!/triggerContact\([^}]*spawnContactBurst/.test(fs.readFileSync(require.resolve(f),'utf8')), f);
-console.log('타격 순간 효과 없음');
+for(const strength of [0,.5,1]){
+  const {hold,zoom}=suite.contactFeedback(.041,strength);
+  assert.ok(Math.abs(hold-(.032+.043*strength))<1e-8);
+  assert.ok(zoom>1&&zoom<1.04);
+  assert.equal(suite.contactFeedback(.19,strength).zoom,1);
+}
+for(const key of ['bat_normal','bat_power','hit_normal','homerun']){
+  const {color,opacity}=suite.TRAIL_PRESETS[key];
+  assert.ok(parseInt(color.slice(5),16)>=parseInt(color.slice(1,3),16)&&opacity<.36);
+}
+console.log('타격 파편 없음, 타구 강도별 정지와 카메라 복귀 확인');
 // Match the spin-only displacement against a gravity/drag baseline at the
 // same release velocity. Positive X is the throwing-arm side for an RHP.
 const Vec=suite.bases[0].constructor;

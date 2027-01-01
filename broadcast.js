@@ -385,7 +385,7 @@ const Broadcast = (() => {
           oval(x-dx*t,y-dy*t,r*(1-.25*t),r*(1-.25*t),'#fffcf1');
         }
         c.globalAlpha=1;
-        haze(x,y,r*2.1,'#fff6ce77');
+        if(time<1.36)haze(x,y,r*2.1,'#fff6ce77');
       }
       gloss(x,y,r,r,'white');
       c.save();
@@ -902,7 +902,7 @@ const Broadcast = (() => {
             const time=actors.step((now-previous)/1000);
             const {x,y,roll}=actors.shake;
             c.translate(480+x*36,270+y*36);c.rotate(roll);
-            const zoom=1+Math.abs(roll)*2+Math.abs(x+y)*.15;
+            const zoom=(actors.shake.zoom??1)+Math.abs(roll)*2+Math.abs(x+y)*.15;
             c.scale(zoom,zoom);c.translate(-480,-270);
             action(c,backdrop,m,time,reverse,moundView,actors);
           }catch(error){
@@ -911,7 +911,18 @@ const Broadcast = (() => {
           }finally{c.restore()}
         }
         previous=now;
-        if(!actors)action(c,backdrop,m,elapsed-1.45,reverse,moundView);
+        if(!actors){
+          let time=elapsed-1.45;
+          const age=time-1.36;
+          c.save();
+          if(age>=0&&['hr','go','dp','e'].includes(m.type)&&globalThis.Player3D?.contactFeedback){
+            const {hold,zoom}=Player3D.contactFeedback(age,m.type==='hr'?1:.18);
+            time=1.36+Math.max(0,age-hold);
+            c.translate(480,270);c.scale(zoom,zoom);c.translate(-480,-270);
+          }
+          action(c,backdrop,m,time,reverse,moundView);
+          c.restore();
+        }
         last += Math.max(1,Math.floor((now-last+.5)*60/1000))*1000/60;
       }
       raf = requestAnimationFrame(next);

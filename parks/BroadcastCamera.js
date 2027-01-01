@@ -53,6 +53,7 @@ export class BroadcastCamera{
     this.name=name;this.shots.add(name);
     const k=cut?1:1-Math.exp(-dt*13);
     cam.position.lerp(eye,k);this.focus.lerp(target,cut?1:1-Math.exp(-dt*19));
+    cam.zoom=d.shake.zoom??1;
     cam.fov+=(fov-cam.fov)*k;cam.updateProjectionMatrix();cam.lookAt(this.focus);
     cam.rotateZ(d.shake.roll);cam.translateX(d.shake.x*.22);cam.translateY(d.shake.y*.2);
     cam.updateMatrixWorld();

@@ -192,7 +192,7 @@ export function createChibiPlayer(opts={}){
 
 export const TRAIL_PRESETS={
   fastball:['#f0f9ff',.72,.055],breaking:['#38bdf8',.78,.06],power_pitch:['#fb7185',.85,.072],
-  bat_normal:['#e0f2fe',.55],bat_power:['#fde047',.75],hit_normal:['#fef08a',.75,.065],homerun:['#f59e0b',.92,.095]
+  bat_normal:['#eef5fa',.12],bat_power:['#eef5fa',.17],hit_normal:['#f4f8ff',.26,.031],homerun:['#f4f8ff',.34,.037]
 };
 for(const [k,[color,opacity,width]] of Object.entries(TRAIL_PRESETS))TRAIL_PRESETS[k]={color,opacity,width};
 class Ribbon{
@@ -221,7 +221,7 @@ class Ribbon{
       if((this.mesh.material.opacity-=dt*4)<=0)this.clear();
       return;
     }
-    this.points.unshift(pair);if(this.points.length>this.n)this.points.pop();
+    this.points.unshift(pair);if(this.points.length>(this.limit||this.n))this.points.pop();
     let i=0;
     for(const [a,b] of this.points){this.xyz.setXYZ(i++,a.x,a.y,a.z);this.xyz.setXYZ(i++,b.x,b.y,b.z)}
     this.xyz.needsUpdate=true;this.mesh.geometry.setDrawRange(0,(i-2)*3);this.mesh.visible=i>=4;
@@ -229,7 +229,7 @@ class Ribbon{
   dispose(){release(this.mesh)}
 }
 export class BatRibbonTrail extends Ribbon{
-  constructor(scene,{maxSamples=18}={}){super(scene,maxSamples)}
+  constructor(scene,{maxSamples=7}={}){super(scene,maxSamples)}
   start(power=false){super.start(power?'bat_power':'bat_normal')}
   update(dt,h,{baseY=.17,tipY=.73}={}){
     this.push(dt,this.active&&h&&[h.localToWorld(new V(0,baseY,0)),h.localToWorld(new V(0,tipY,0))]);
@@ -237,7 +237,10 @@ export class BatRibbonTrail extends Ribbon{
 }
 export class BallTrailEffect extends Ribbon{
   constructor(scene,{maxPoints=28}={}){super(scene,maxPoints)}
-  start(key){super.start(key);this.last=null}
+  start(key){
+    super.start(key);this.last=null;
+    this.limit=key==='hit_normal'||key==='homerun'?Math.min(6,this.n):this.n;
+  }
   update(dt,p,cam){
     if(!this.active||!p||!cam)return this.push(dt);
     const d=p.clone().sub(this.last||p);
@@ -373,6 +376,17 @@ export class BaseballMotionController{
     }
   }
 }
+// The camera impulse uses elapsed presentation time, even during hitstop.
+// A fast push and a smaller second settling pulse keep the plate readable.
+export function contactFeedback(age,strength){
+  const power=clamp(strength),hold=.032+.043*power;
+  const pulse=(start,duration)=>{
+    const t=clamp((age-start)/duration);
+    return 16*t*t*(1-t)*(1-t);
+  };
+  const zoom=1+(.014+.024*power)*(pulse(0,.082)+.19*pulse(.082,.105));
+  return {hold,zoom};
+}
 export class BaseballJuiceSystem{
   constructor(scene){
     this.random=noise(740);this.vfx=new ImpactVFXPool(scene);this.motion=new BaseballMotionController(this.vfx);
@@ -380,10 +394,11 @@ export class BaseballJuiceSystem{
   }
   triggerPitch(p,o={}){this.motion.playPitch(p,{...o,onRelease:v=>{this.ballTrail.start(o.pitchType);o.onRelease?.(v)}})}
   triggerSwing(p,o={}){this.hand=sides(p,o.handedness)[1];this.motion.playSwing(p,{...o,batTrail:this.batTrail})}
-  triggerContact(pos,{quality}={}){
-    const hr=quality==='homerun',sweetSpot=hr||quality==='sweet';
-    this.hitstopTimer=hr?.075:sweetSpot?.055:.032;this.trauma=hr?.65:sweetSpot?.42:.22;
-    // No burst at bat contact (planner's call). The glove catch keeps its own.
+  triggerContact(pos,{quality,strength}={}){
+    const hr=quality==='homerun';
+    this.impactPower=strength??(hr?1:quality==='sweet'?.535:0);
+    this.impactAge=0;
+    this.hitstopTimer=contactFeedback(0,this.impactPower).hold;
     this.ballTrail.start(hr?'homerun':'hit_normal');
   }
   triggerCatcherReceive(p,o){this.ballTrail.stop();this.motion.playCatcherReceive(p,o);this.trauma=.14}
@@ -395,6 +410,10 @@ export class BaseballJuiceSystem{
     this.hitstopTimer=Math.max(0,this.hitstopTimer-dt);
     const jiggle=()=>this.trauma**2*(2*this.random()-1);
     const shake={x:.22*jiggle(),y:.16*jiggle(),roll:.014*jiggle()};
+    if(this.impactAge<.187){
+      this.impactAge+=dt;
+      shake.zoom=contactFeedback(this.impactAge,this.impactPower).zoom;
+    }
     this.trauma=Math.max(0,this.trauma-dt*2.4);
     this.motion.update(simDt);
     if(simDt)this.batTrail.update(simDt,this.hand);

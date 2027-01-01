@@ -23,10 +23,18 @@ const assert=require('node:assert/strict');
         stats.maxPlayers=Math.max(stats.maxPlayers,d.players.length);
         const before=d.scene.children.length;
         const p=d.plan;
+        let held=false,zoomed=false;
         for(let n=0;n<700&&d.time<p.end;n++){
           d.step(n%5===0?.047:1/60);
           d.rig.update(d,.02);
           stats.shots.add(d.rig.name);
+          if(d.contactPlay&&d.time===p.hit){
+            held=true;
+            if(d.ball.position.distanceTo(p.contact)>.001)throw Error('Missed contact '+type);
+            if(!zoomed&&d.camera.zoom>1&&i===0){d.render(ctx);stats.draws++}
+          }
+          if(d.camera.zoom>1)zoomed=true;
+          if(d.time>p.hit+.2&&d.camera.zoom!==1)throw Error('Stuck zoom '+type);
           for(const actor of d.players){
             for(const part of [actor.root,...Object.values(actor.parts)]){
               if(!part.position.toArray().every(Number.isFinite))throw Error('Invalid pose '+type);
@@ -35,6 +43,7 @@ const assert=require('node:assert/strict');
           if(!d.ball.position.toArray().every(Number.isFinite))throw Error('Invalid ball '+type);
           if(n===71&&[0,2,4,7,10,15].includes(i)){d.render(ctx);stats.draws++}
         }
+        if(held!==d.contactPlay||zoomed!==d.contactPlay)throw Error('Wrong impact '+type);
         if(d.time<p.end)throw Error('Replay did not finish '+type);
         d.dispose();stats.clips++;
         if(d.scene.children.length!==3||before<=3)throw Error('Scene leak '+type+' '+d.scene.children.length);

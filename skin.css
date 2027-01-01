@@ -273,7 +273,7 @@ h1 img{width:100%;display:block}
 #clip.solo img:nth-child(-n+2){display:none}
 #park.tv #clip.solo img:last-of-type{grid-area:1/1/-1/-1;object-fit:contain}
 @container (aspect-ratio < 6/5){
- #park.tv #clip{grid-template:26% 1fr/1fr 1fr}
+ #park.tv div#clip{grid-template:26% 1fr/1fr 1fr}
  #clip img:nth-child(3){grid-area:2/1/3/3}
 }
 @media(min-width:860px){

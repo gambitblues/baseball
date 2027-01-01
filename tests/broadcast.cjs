@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm');
 const Face = require('../face'), Lg = require('../league'), Year = require('../season');
 const {CLUBS:names} = require('../data');
+const ART = require('../art-pack');
 const Days = {short:String, game:(s, d)=>d};
-const {match} = vm.runInNewContext(fs.readFileSync(require.resolve('../broadcast'), 'utf8') + '\nBroadcast', {Face, Lg, Year, Days});
+const {match} = vm.runInNewContext(fs.readFileSync(require.resolve('../broadcast'), 'utf8') + '\nBroadcast', {Face, Lg, Year, Days, ART});
 const s = {G:{names, teams:[{log:[]}], ps:{}}, step:'day', se:{}};
 const shots = new Set();
 for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
@@ -82,7 +83,6 @@ for (const scene of ['agent','signing','draft','rookie','champion','podium','loc
 }
 console.log('32 team marks and 8 scene assets passed');
 
-const ART = require('../art-pack');
 const wardrobe = new Set();
 for (const n of names) {
   const letter = Face.letter(n);
@@ -98,7 +98,7 @@ for (const n of names) {
 }
 assert.equal(wardrobe.size,144);
 for (const mine of [false,true]) {
-  for (const [day,op,expected] of [[4,1,'home'],[5,1,'alt'],[5,2,'home'],[5,8,'alt']]) {
+  for (const [day,op,expected] of [[4,1,'home'],[5,1,'alt'],[5,2,'alt'],[5,8,'home']]) {
     const play={t:'hr',home:1,mine,op,fin:[3,1],v:'pitcher'};
     s.G.ps.pitcher={no:21};
     s.se.today={d:day,clip:Year.CLIP(play),play};
@@ -132,11 +132,12 @@ console.log('16 distinct helmet monograms passed');
 // 유니폼에 찍힌 번호는 옷감 색과 견준다(design.cjs는 옷 뒤의 판만 볼 수 있다). 큰 글자라 어두운 테두리까지 쳐서 2.8
 {
   const L = h => { const v = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(x => x<=.03928 ? x/12.92 : ((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
-  for (const t of ART.classic) {
-    const {base,body,sleeve} = ART.kit(t,"road");
-    assert.equal(body,base);
-    assert.equal(sleeve,base);
-    assert.ok((L("#"+ART.monograms[t][0])+.05)/(L(base)+.05) >= 4.5, t+" helmet");
+  for (const t of Object.keys(ART.clubs)) {
+    const {base} = ART.kit(t,'home');
+    const face=L('#'+ART.monograms[t][0]);
+    assert.ok((face+.05)/(L(base)+.05)>=4.5 || (L('#'+ART.monograms[t][1])+.05)/(L(base)+.05)>=4.5,t+' helmet');
+    const fabrics=['home','road','alt'].map(k=>ART.kit(t,k).body);
+    assert.equal(new Set(fabrics).size,3,t+' fabric variants');
   }
   for (const t in ART.clubs) for (const k of ['home','road','alt']) { const {body,ink} = ART.kit(t,k), a = L(body), b = L(ink); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 2.8, t+' '+k); }
 }

@@ -42,7 +42,9 @@ const Broadcast = (() => {
     const hitter = s.G.ps[batter], thrower = s.G.ps[pitcher];
     const host=kit(home ? 0 : op), visitor=kit(home ? op : 0);
     // Keep similarly coloured road and alternate tops apart.
-    const clash = {T:'F',W:'F',G:'FB',N:'FHR',H:'FNBR',L:'SK'}[host]?.includes(visitor);
+    const alt=ART.kit(host,'alt').body, road=ART.kit(visitor,'road').body;
+    const channel=(hex,i)=>parseInt(hex.slice(i,i+2),16);
+    const clash=Math.hypot(...[1,3,5].map(i=>channel(alt,i)-channel(road,i)))<115;
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
       pitcherNo: thrower?.no, batterNo: hitter?.no,
@@ -76,18 +78,13 @@ const Broadcast = (() => {
       }
       c.globalAlpha=1;
     }
-    c.fillStyle=k.trim;
-    c.beginPath();
-    if(k.cut==='sash'){
-      c.moveTo(x,y+h); c.lineTo(x+w,y); c.lineTo(x+w,y+h*.18); c.lineTo(x,y+h*1.18);
-    }else if(k.cut==='wave'){
-      c.moveTo(x,y+h*.62); c.quadraticCurveTo(x+w*.36,y+h,x+w,y+h*.66);
-      c.quadraticCurveTo(x+w*.44,y+h*1.16,x,y+h*.8);
-    }else if(['yoke','wing'].includes(k.cut)){
-      c.moveTo(x,y); c.lineTo(x+w,y); c.lineTo(x+w,y+h*.27);
-      c.lineTo(x+w*.5,y+h*.1); c.lineTo(x,y+h*.27);
+    if(k.cut==='raglan'){
+      c.fillStyle=k.sleeve;
+      c.beginPath();
+      c.moveTo(x,y); c.lineTo(x+w*.3,y); c.lineTo(x,y+h*.5);
+      c.moveTo(x+w,y); c.lineTo(x+w*.7,y); c.lineTo(x+w,y+h*.5);
+      c.fill();
     }
-    c.fill();
   }
   function patch(c,team,x,y,r){
     const emblem=badges.get(team);
@@ -355,7 +352,7 @@ const Broadcast = (() => {
       c.beginPath(); c.ellipse(0,-28,35,33,0,0,2*Math.PI); c.clip();
       cloth(c,k,-35,-53,70,59);
       for(const d of [-1,1]){
-        if(!k.classic) stroke(24*d,-39,24*d,-9,2.3,k.trim);
+        if(k.cut==='pipe') stroke(24*d,-39,24*d,-9,1,k.trim);
         stroke(22*d,-39,22*d,-9,1,'#fff5');
       }
       oval(0,-28,35,33,ramp(-35,0,35,0,'#10173099','#fff1','#17122a99'));
@@ -363,7 +360,8 @@ const Broadcast = (() => {
       shape('M-30 -10Q0 -4 30 -10',null,'#10182f',5);
       for(const d of [-1,1]){
         gloss(d*32,-25,10,12,k.sleeve);
-        stroke(d*25,-17,d*37,-16,k.classic?1.4:3,k.trim);
+        if(k.cut!=='plain') stroke(d*25,-17,d*37,-16,1.6,k.trim);
+        if(k.cut==='double') stroke(d*24,-21,d*39,-20,1.6,k.trim);
         stroke(d*24,-7,d*21,8,k.classic?1:2,k.classic?k.base:k.trim);
       }
       oval(0,-45,34,10,'#0b102453');
@@ -371,9 +369,9 @@ const Broadcast = (() => {
       patch(c,team,back?-32:32,-25,7);
       const number=helmet ? m.batterNo : m.pitcherNo;
       const surname=helmet ? m.batterName : m.pitcherName;
-      const word=(label,sz,y,width,font='')=>{
+      const word=(label,sz,y,width,font='',ink=k.ink)=>{
         c.font=font+'900 '+sz+'px sans-serif';
-        c.fillStyle=k.ink; c.textAlign='center'; c.strokeStyle=k.body;
+        c.fillStyle=ink; c.textAlign='center'; c.strokeStyle=k.body;
         c.lineWidth=1.8;
         c.strokeText(label,0,y,width);
         c.fillText(label,0,y,width);
@@ -383,9 +381,15 @@ const Broadcast = (() => {
         word(String(number??team),22,-13,42);
       }else if(!mask){
         stroke(0,-35,0,-11,1,k.trim);
-        word(k.name,13,-21,52,'italic ');
+        if(k.lettering==='crest'){
+          c.save(); c.translate(6,-33); c.scale(.14,.14);
+          c.fillStyle=k.ink; c.fill(new Path2D(ART.monograms[team][2]),'evenodd'); c.restore();
+        }else{
+          const block=k.lettering==='block'||k.lettering==='arch';
+          word(block?k.name.toUpperCase():k.name,block?11:13,-21,52,block?'':'italic ');
+        }
         if(number!=null && helmet){
-          c.save(); c.translate(13,0); word(String(number),8,-12,16); c.restore();
+          c.save(); c.translate(13,0); word(String(number),8,-12,16,'',k.frontNumber); c.restore();
         }
       }else{
         for(let i=0;i<3;i++) stroke(-18,-28+i*8,18,-28+i*8,7,'#101c34');
@@ -420,18 +424,18 @@ const Broadcast = (() => {
       if(helmet){
         shape(cap,ramp(-30,-131,15,-70,'#fff4ce44','#24293911','#080b22aa'));
         if(!k.classic) oval(-31,-121,10,2.5,'#fffde679',-.45);
-        if(back) shape('M-55 -78L-81 -72Q-74 -67 -44 -72Z',color,'#091632',1.4);
+        if(back) shape('M-55 -78L-81 -72Q-74 -67 -44 -72Z',k.brim,'#091632',1.4);
         gloss(back?-50:49,-70,11,19,color);
         oval(back?-53:52,-70,4,7,'#101426');
       }
       if(back && !helmet){
-        shape('M55 -79Q78 -77 74 -74L48 -75Z',color);
+        shape('M55 -79Q78 -77 74 -74L48 -75Z',k.brim);
         shape('M-13 -75Q0 -94 13 -75Z','#231923');
         stroke(-13,-75,13,-75,4,color);
       }else if(!back){
         const bill=helmet ? 'M-55 -79Q-11 -87 46 -79L51 -74Q-10 -76 -72 -69Q-82 -70 -55 -79' :
           'M-56 -78Q-5 -88 56 -78Q68 -75 64 -71Q0 -74 -64 -71Q-68 -75 -56 -78';
-        shape(bill,color,'#13152a',1.5);
+        shape(bill,k.brim,'#13152a',1.5);
         shape(bill,ramp(0,-83,0,-70,'#fff2','#09102e99'));
         monogram(c,team,helmet);
       }

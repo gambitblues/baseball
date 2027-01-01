@@ -12,6 +12,8 @@ const srcName = (p, k) => k === 'say' ? p.by : s.org ? `${k === 'num' ? '전력�
 let pg = '';
 // ── 이어하기, 새로 하기, 저장 칸 ── kept: 처음 화면에서 기다리는 하던 판. scr: new 새로 하기 전에, load 불러오기, put:칸·get:칸 확인
 let kept = null, scr = '', said = '', out = '', got = null;
+// 예전 판에 남은 옛 연고지 이름을 지금 이름으로
+const renamed = t => t && t.replaceAll('목포', '제주');
 const ON = 'winter20-on', onair = v => { try { v ? sessionStorage.setItem(ON, 1) : sessionStorage.removeItem(ON); } catch (e) {} }, wasOn = () => { try { return !!sessionStorage.getItem(ON); } catch (e) { return false; } };
 const tagOf = q => { const ended = ['final', 'heir', 'cent'].includes(q.step), g = (q.gens || []).length + (q.gd ? 0 : 1); return q.step === 'offers' ? '팀 고르는 중' : `${q.G.names[0]}, ${Y0 + q.y}년${ended ? ' 마침' : ''}${g > 1 ? `, ${g}대` : ''}`; };
 const metaOf = q => ({t: tagOf(q), at: new Date().toLocaleString('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'})});
@@ -29,7 +31,7 @@ function shelf() {
 }
 const enter = q => { s = q; kept = null; scr = pg = said = ''; sel = s.sel || null; fresh1 = null; sure = false; at = 143; touched = false; onair(1); save(); draw(true, true); };
 const fail = () => { scr = ''; said = '저장 칸을 쓰지 못했어요. 브라우저의 저장 공간을 확인해 주세요.'; draw(true, true); };
-const take = t => Move.unpack(t).then(q => { if (!V[q.step] || !q.mk) throw 0; got = q; scr = 'got'; draw(true, true); }).catch(() => { said = '이 게임에서 내보낸 판이 아니거나, 글자가 중간에 잘렸어요.'; draw(); });
+const take = t => Move.unpack(t).then(q => JSON.parse(renamed(JSON.stringify(q)))).then(q => { if (!V[q.step] || !q.mk) throw 0; got = q; scr = 'got'; draw(true, true); }).catch(() => { said = '이 게임에서 내보낸 판이 아니거나, 글자가 중간에 잘렸어요.'; draw(); });
 // 판을 다루는 단추면 여기서 끝낸다
 function keep(a) {
   const [k, n] = a.split(':'), cur = s || kept; if (k !== 'put!' && k !== 'put') said = '';
@@ -50,7 +52,7 @@ function keep(a) {
   else if (k === 'put' && Saves.list[n - 1]) { scr = a; draw(true, true); }
   else if (k === 'put' || k === 'put!') Saves.put(+n, metaOf(s), JSON.stringify(s)).then(() => { scr = ''; said = `${n}번 칸에 저장했어요.`; draw(true, true); }).catch(fail);
   else if (k === 'get' && cur) { scr = a; draw(true, true); }
-  else if (k === 'get' || k === 'get!') Saves.get(+n).then(z => { const q = JSON.parse(z); if (!V[q.step] || !q.mk) throw 0; enter(q); }).catch(fail);
+  else if (k === 'get' || k === 'get!') Saves.get(+n).then(z => { const q = JSON.parse(renamed(z)); if (!V[q.step] || !q.mk) throw 0; enter(q); }).catch(fail);
   else return false; return true;
 }
 let Office = null;
@@ -279,6 +281,6 @@ $('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') |
 $('spots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && s && s.step === 'market' && !s.ring) { draft = ''; if (b.dataset.p !== sel) s.f.tour = 1; sel = b.dataset.p; s.sel = sel; s.news = []; fresh1 = null; sure = false; save(); draw(); $('desk').scrollTop = 0; const again = document.querySelector(`[data-p="${sel}"]`); if (again) again.focus({preventScroll: true}); $('live').textContent = `${person(s, sel).pos} ${person(s, sel).n}`; } });
 addEventListener('keydown', e => { if (draft && e.key === 'Escape') act('cancel'); });
 addEventListener('resize', chart);
-const start = d => { try { s = d && d.s || JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; } if (s && (!V[s.step] || !s.mk)) s = null; if (s && !(d && d.s) && !wasOn()) { kept = s; s = null; } if (s) { sel = s.sel || null; onair(1); } draw(); Saves.load().then(() => { if (!s || pg === 'sv') draw(); }); };
+const start = d => { try { s = d && d.s || JSON.parse(renamed(localStorage.getItem(KEY))); } catch (e) { s = null; } if (s && (!V[s.step] || !s.mk)) s = null; if (s && !(d && d.s) && !wasOn()) { kept = s; s = null; } if (s) { sel = s.sel || null; onair(1); } draw(); Saves.load().then(() => { Saves.list.forEach(m => { if (m) m.t = renamed(m.t); }); if (!s || pg === 'sv') draw(); }); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({s})); if (hot && hot.ready) hot.ready(start); else start();
 }

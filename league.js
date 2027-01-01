@@ -1,6 +1,7 @@
 // 리그: 열여섯 팀과 두 리그, 구장, 라이벌, 해마다 새로 짜는 일정, 가을야구 대진(docs/LEAGUE.md)
 const Lg = (({rng, D}) => {
 const C = D.CLUBS, clean = n => String(n).replace(/\u00a0/g, ' '), city = n => clean(n).split(' ')[0], NAME = {C: '중부리그', S: '남부리그'};
+// wind 바람이 센 구장. 날마다 홈런이 나오는 정도가 이만큼 위아래로 흔들린다(평균은 그대로)
 // at 위도·경도(이동 거리), m 시장, pop 인기(20~80), d 담장까지의 거리 [좌, 좌중, 중, 우중, 우], w 담장 높이, hr 홈런이 나오는 정도, hit 인플레이 타구가 안타가 되는 정도
 // 거리와 그림은 art/parks.json과 같아야 한다
 const T = {
@@ -19,7 +20,7 @@ const T = {
   울산: {lg: 'S', at: [35.53, 129.27], m: 'mid', pop: 50, seat: 18500, park: '울산 웨일파크', look: 'whale', d: [100, 117, 122, 117, 100], w: 3.4, hr: .9, hit: -.003},
   창원: {lg: 'S', at: [35.22, 128.58], m: 'mid', pop: 55, seat: 20500, park: '창원 윈드파크', look: 'crane', d: [101, 118, 122, 118, 101], w: 3.3, hr: .72, hit: -.009},
   나주: {lg: 'S', at: [35.02, 126.71], m: 'small', pop: 40, seat: 15000, park: '나주 배꽃파크', look: 'pear', d: [100, 118, 124, 118, 100], w: 3, hr: .88, hit: -.002},
-  목포: {lg: 'S', at: [34.81, 126.39], m: 'small', pop: 45, seat: 15500, park: '목포 선셋파크', look: 'islands', d: [98, 114, 119, 115, 99], w: 3, hr: 1.08, hit: .001}
+  제주: {lg: 'S', at: [33.50, 126.53], m: 'small', pop: 45, seat: 15500, park: '제주 선셋파크', look: 'islands', d: [98, 114, 119, 115, 99], w: 3, hr: 1.08, hit: .001, wind: .3}
 };
 // ── 화면에 보이는 이름 ── 서울 네 팀은 모두 '서울 ○○'다. 안에서는 연고(강남, 잠실, 용산, 동대문)를 열쇠로 쓰고, 화면에 쓰기 직전에 show를 한 번 거친다
 // 도시만 부를 때는 '서울'로는 누구인지 모르니 별명을 쓴다. 네 연고는 모두 받침으로 끝나고 네 별명은 모두 받침이 없어서 조사도 여기서 맞춘다
@@ -30,15 +31,15 @@ const show = h => String(h).replace(/<[^>]*>|[^<]+/g, x => x[0] === '<' ? x.repl
 const of = n => T[city(n)] || T[city(C[0])], lg = n => of(n).lg, idx = (names, k) => names.map((n, i) => [n, i]).filter(x => lg(x[0]) === k).map(x => x[1]);
 const KIND = p => p.hr > 1.25 ? '홈런이 아주 많이 나와요' : p.hr > 1.06 ? '타자가 조금 편해요' : p.hr < .76 ? '투수가 아주 편해요' : p.hr < .93 ? '투수가 조금 편해요' : '한쪽으로 기울지 않아요';
 // ── 라이벌 ── 3은 온 나라가 보는 경기, 2는 지역 맞수, 1은 이웃
-const N1 = ['용산', '동대문'], N2 = ['강남', '잠실'], JL = ['광주', '전주', '나주', '목포'], GS = ['대구', '부산', '울산', '창원'];
-const RIV = [['한강 더비', 2, N1, N2], ['경인 더비', 2, ['인천'], ['수원']], ['치악 계룡전', 2, ['원주'], ['대전']], ['호남 더비', 2, ['전주'], ['광주']], ['영남 더비', 2, ['대구'], ['부산']], ['영호남전', 3, JL, GS], ['나주 목포전', 1, ['나주'], ['목포']], ['울산 창원전', 1, ['울산'], ['창원']]];
+const N1 = ['용산', '동대문'], N2 = ['강남', '잠실'], JL = ['광주', '전주', '나주'], GS = ['대구', '부산', '울산', '창원'];
+const RIV = [['한강 더비', 2, N1, N2], ['경인 더비', 2, ['인천'], ['수원']], ['치악 계룡전', 2, ['원주'], ['대전']], ['호남 더비', 2, ['전주'], ['광주']], ['영남 더비', 2, ['대구'], ['부산']], ['영호남전', 3, JL, GS], ['바다 더비', 3, ['제주'], ['부산', '울산']], ['남쪽 뱃길전', 1, ['나주'], ['제주']], ['울산 창원전', 1, ['울산'], ['창원']]];
 const rival = (a, b) => { const x = city(a), y = city(b); for (const [n, v, p, q] of RIV) if (p.includes(x) && q.includes(y) || p.includes(y) && q.includes(x)) return {n, v}; return null; };
 const rivals = n => C.filter(m => m !== clean(n) && rival(n, m)).map(m => ({m, ...rival(n, m)})).sort((a, b) => b.v - a.v);
 // ── 일정 ── 팀마다 144경기. 같은 리그 115경기, 다른 리그 29경기(20.1%). 세 경기씩 마흔여섯 번, 두 경기씩 세 번
 const km = (() => { const m = {}; return (a, b) => { const k = a + b; if (k in m) return m[k]; const [p, q] = T[a].at, [r, s] = T[b].at, t = Math.PI / 180, x = (s - q) * t * Math.cos((p + r) / 2 * t), y = (r - p) * t; return m[k] = m[b + a] = Math.hypot(x, y) * 6371 * 1.25; }; })();
 const PAIR = a => a.map(p => p.split('-'));
 const EXTRA = {C: [PAIR(['용산-강남', '동대문-잠실', '인천-수원', '원주-대전']), PAIR(['용산-잠실', '동대문-강남', '인천-수원', '원주-대전']), PAIR(['용산-강남', '동대문-잠실', '인천-대전', '수원-원주']), PAIR(['용산-잠실', '동대문-강남', '인천-수원', '원주-대전'])],
-  S: [PAIR(['전주-광주', '대구-부산', '나주-목포', '울산-창원']), PAIR(['광주-대구', '전주-부산', '나주-울산', '목포-창원']), PAIR(['전주-광주', '대구-부산', '나주-창원', '목포-울산']), PAIR(['광주-부산', '전주-대구', '나주-목포', '울산-창원'])]};
+  S: [PAIR(['전주-광주', '대구-부산', '나주-제주', '울산-창원']), PAIR(['광주-대구', '전주-부산', '나주-울산', '제주-창원']), PAIR(['전주-광주', '대구-부산', '나주-창원', '제주-울산']), PAIR(['광주-부산', '전주-대구', '나주-제주', '울산-창원'])]};
 function plan(names, ord, seed) {
   const r = rng(seed ^ 0x3ca1), mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, cs = names.map(city), at = c => cs.indexOf(c), L = {C: idx(names, 'C'), S: idx(names, 'S')}, rank = i => { const k = (ord || names).map(clean).indexOf(clean(names[i])); return k < 0 ? 99 : k; };
   const robin = o => Array.from({length: 7}, (_, k) => { const q = [o[0], ...Array.from({length: 7}, (_, i) => o[1 + (i + k) % 7])]; return [0, 1, 2, 3].map(i => [q[i], q[7 - i]]); });
@@ -48,7 +49,7 @@ function plan(names, ord, seed) {
   const rest = mix([...same.slice(1).map((m, i) => ({n: i < 2 ? 2 : 3, m, x: 0})), ...inter.map((m, i) => ({n: i ? 3 : 2, m, x: 1}))]), W = [{n: 3, m: same[0], x: 0}, ...rest]; W.forEach((w, i) => w.m = w.m.map(([h, a]) => i && r() < .5 ? [a, h] : [h, a]));
   const n = W.length, V = W.map(w => { const v = []; w.m.forEach(([h, a]) => { v[h] = [h, a]; v[a] = [h, h]; }); return v; });        // V[주][팀] = [경기하는 곳, 상대]. 홈이면 곳이 자기
   const M = cs.map(a => cs.map(b => km(a, b))), vs = new Int8Array(cs.length);
-  const cost = t => { let c = 0, run = 0, was = -1, home = 0, p = t; vs.fill(0); for (let i = 0; i < n; i++) { const v = V[i][t][0], o = V[i][t][1], hm = v === t; c += M[p][v]; p = v; if (i && V[i - 1][t][1] === o) c += 900; run = hm === was ? run + 1 : 1; was = hm; if (run > 3) c += 260 * (run - 3); if (hm) { home += W[i].n; vs[o]++; } else vs[o]--; if (i && i < n && W[i].x && W[i - 1].x) c += 60; } for (let k = 0; k < vs.length; k++) c += Math.max(0, Math.abs(vs[k]) - 1) * 300; return c + Math.max(0, Math.abs(home - 72) - 1) * 420; };
+  const cost = t => { let c = 0, run = 0, was = -1, home = 0, p = t; vs.fill(0); for (let i = 0; i < n; i++) { const v = V[i][t][0], o = V[i][t][1], hm = v === t; c += M[p][v]; p = v; if (i && V[i - 1][t][1] === o) c += 900; run = hm === was ? run + 1 : 1; was = hm; if (run > 3) c += 260 * (run - 3) + (run > 5 ? 6000 : 0); if (hm) { home += W[i].n; vs[o]++; } else vs[o]--; if (i && i < n && W[i].x && W[i - 1].x) c += 60; } for (let k = 0; k < vs.length; k++) c += Math.max(0, Math.abs(vs[k]) - 1) * 300; return c + Math.max(0, Math.abs(home - 72) - 1) * 420; };
   const now = cs.map((_, t) => cost(t)); let heat = 260; const ok = d => d <= 0 || r() < Math.exp(-d / heat);
   for (let k = 0; k < 16000; k++) { heat *= .9996; if (k % 9) { const i = 1 + (r() * (n - 1) | 0), j = r() * 8 | 0, m = W[i].m[j], [h, a] = m, s0 = V[i][h], s1 = V[i][a]; V[i][h] = [a, a]; V[i][a] = [a, h]; const x = cost(h), y = cost(a); if (ok(x + y - now[h] - now[a])) { now[h] = x; now[a] = y; W[i].m[j] = [a, h]; } else { V[i][h] = s0; V[i][a] = s1; } }
     else { const i = 1 + (r() * (n - 1) | 0), j = 1 + (r() * (n - 1) | 0), sw = () => { [W[i], W[j]] = [W[j], W[i]]; [V[i], V[j]] = [V[j], V[i]]; }; if (i === j) continue; sw(); const q = cs.map((_, t) => cost(t)), d = q.reduce((a, b) => a + b, 0) - now.reduce((a, b) => a + b, 0); if (ok(d)) q.forEach((v, t) => now[t] = v); else sw(); } }

@@ -12,7 +12,7 @@ const fan = s => s.fan ?? (s.fan = 50);
 const seats = (s, t, pct) => Lg.crowd(s.G.names[t], pct, (t === 0 ? (fan(s) - 50) * .0035 : 0) + Rec.pull(s, s.G.names[t]) * .03), gate = (s, t, pct) => r1(seats(s, t, pct) * 72 * price(s.y) / 1e4);
 // ── 샐러리캡 ── 첫해 평균 연봉의 1.25배에서 시작해 스무 해에 걸쳐 2할 오른다
 const pay = (s, t) => { const a = Object.values(s.G.ps).filter(p => p.t === t && Squad().kr(p)); return r1(t === 0 ? Squad().total(s) : a.map(p => Squad().worth(s, p)).sort((x, y) => y - x).slice(0, 45).reduce((x, y) => x + y, 0)); };
-function cap(s) { const on = s.se && s.se.m >= 0 && s.G.teams[0].sp.length; if (!s.sc && !on) return Math.max(40, Math.round(pay(s, 0) / 5) * 5); if (!s.sc) s.sc = Math.round(mean(s.G.teams.map((_, t) => pay(s, t))) * 1.25 / 5) * 5; return Math.round(s.sc * (1 + .2 * lift(s.y))); }
+function cap(s) { const on = s.ps && s.ps.champ !== null; if (!s.sc && !on) return Math.max(40, Math.round(pay(s, 0) / 5) * 5); if (!s.sc) s.sc = Math.round(mean(s.G.teams.map((_, t) => pay(s, t))) * 1.25 / 5) * 5; return Math.round(s.sc * (1 + .2 * lift(s.y))); }
 // ── 가을야구 상금 ── 가을야구 관중 수입의 55%를 순위대로 나눈다. 샐러리캡을 넘긴 팀은 절반만 받고 나머지는 다른 팀에 나눈다
 // 가을야구는 늘 매진이다. [자리, 전체 좌석에서 차지하는 몫, 표값(만 원)]. 경기를 여는 데 45%를 쓰고 나머지를 상금으로 나눈다(기획자 확정: 2만 원부터 VIP석 20만 원까지)
 const SEATS = [['외야석', .48, 2], ['내야석', .34, 5], ['테이블석', .14, 10], ['VIP석', .04, 20]], FALLT = SEATS.reduce((a, x) => a + x[1] * x[2], 0);

@@ -17,6 +17,7 @@
 | `trade.js`, `abroad.js`, `world.js` | 트레이드, 외국인과 신인, 다른 리그들 (`docs/TRADE.md`, `docs/WORLD.md`) |
 | `days.js`, `daily.js`, `camp.js` | 달력, 하루와 한 주, 캠프와 시범경기 (`docs/TIME.md`, `docs/CAMP.md`) |
 | `rooms.js`, `talk.js`, `media.js`, `fin.js`, `rec.js` | 오피스, 단장실 대화, 언론, 살림, 기록실 (`docs/OFFICE.md`, `docs/MEDIA.md`, `docs/MONEY.md`) |
+| `broadcast.js`, `panels.js`, `reactions.js` | 경기 중계 컷, 방 배경, 표정 (디자인 쪽) |
 | `nod.js` | 60억 이상 계약의 구단주 재가 (`docs/MONEY.md`) |
 | `gen.js`, `texts.js` | 다섯 세대를 잇는 규칙, 더한 글 (`docs/GENERATION.md`) |
 | `folk.js` | 등번호, 영구결번, 감독 경력, 기자, 구단 직원 (`docs/PEOPLE.md`) |

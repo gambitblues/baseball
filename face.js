@@ -5,7 +5,7 @@ const hash = k => { let n = 7; for (const c of String(k)) n = n * 31 + c.charCod
 const INK = '#2b2b2c', P = '#545556', A = '#dcd1b7', W = '#ffffff', G = '#3d3e3f';
 // ── 그림 꾸러미 ── art-pack.js에 얼굴과 옷이 적혀 있으면 그것을 겹쳐 쓰고, 하나라도 없으면 아래의 그린 얼굴을 쓴다(docs/DESIGN_HANDOFF.md)
 function photo(key, kind, o) {
-  const g = o.fem ? 'kf' : o.asia ? 'am' : o.foreign ? 'fm' : 'km', n = ART.faces[g] || 0, team = kind === 'uni' || kind === 'train', w = team ? `${o.letter}-${kind}` : kind; if (!n || !ART.wear.includes(w)) return '';
+  const g = o.fem ? 'kf' : ART.faces.coach && kind === 'suit' && OWN[key] >= 50 ? 'coach' : o.asia ? 'am' : o.foreign ? 'fm' : 'km', n = ART.faces[g] || 0, team = kind === 'uni' || kind === 'train', w = team ? `${o.letter}-${kind}` : kind; if (!n || !ART.wear.includes(w)) return '';
   const a = (o.age || 27) < 30 ? 'a' : (o.age || 27) < 50 ? 'b' : 'c', no = String((hash(key) >>> 0) % n + 1).padStart(3, '0'), im = (s, x = 0, y = 0, z = 80) => `<image href="${ART.dir}${s}.webp" x="${x}" y="${y}" width="${z}" height="${z}"/>`, cap = `${o.letter}-cap`;
   return `<svg viewBox="0 0 80 80" aria-hidden="true" class="ph">${im('wear/' + w)}${im(`face/${g}-${no}-${ART.ages.includes(a) ? a : ART.ages[0]}`)}${team && ART.wear.includes(cap) && (kind === 'uni' || (hash(key) >>> 0) % 2) ? im('wear/' + cap) : ''}${kind === 'uni' && o.no !== undefined ? `<text x="${ART.number[0]}" y="${ART.number[1]}" text-anchor="middle" class="no">${o.no}</text>` : ''}</svg>`;
 }

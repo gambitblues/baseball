@@ -82,7 +82,218 @@ h3{font-size:var(--t3);line-height:1.4;margin:var(--s3) 0 var(--s1)}.bars+.go,.s
 .spot u{pointer-events:none}.chips{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin:0 0 var(--s2)}.chip{min-height:56px;padding:var(--s1);border:1px solid var(--edge);border-radius:var(--r);background:var(--raised);text-align:left;cursor:pointer}.chip b,.chip small{display:block}.chip small{color:var(--muted)}.chip[aria-pressed=true]{background:var(--color-accent);border-color:var(--text)}.chip[aria-pressed=true] small{color:var(--text)}
 .grow{display:flex;gap:var(--s2);align-items:center;padding:var(--s1) 0;border-top:1px solid var(--line)}.grow svg{flex:none;width:48px;height:48px;border-radius:var(--r);background:var(--color-accent)}.grow>div{flex:1}.grow b{margin-right:var(--s1)}.grow p{margin:0}.grow small{color:var(--muted)}.grow span{font-size:var(--t1);white-space:nowrap}.grow .up{font-weight:700}
 .box th,.box td{padding:var(--s1) 0;text-align:center}.box th:first-child{text-align:left;padding-right:var(--s1)}
-@media(min-width:860px){main{grid-template:auto 1fr/minmax(0,1.1fr) minmax(0,1fr);height:100%}#bar{position:static;padding:var(--s2) var(--s3);font-size:var(--t3)}#park,#park.tall{grid-area:2/1;height:auto;container-type:size}#clip,#park.tv #storm,#park.tv #rain{inset:auto 0;top:50%;height:auto;aspect-ratio:736/544;transform:translateY(-50%)}#field,#park.tall #field{width:max(100cqw,calc(100cqh/1.3));left:50%;top:50%;transform:translate(-50%,-50%)}#desk{grid-area:1/2/3/3;overflow:auto;padding:var(--s6) var(--s4)}.spot{font-size:var(--t2)}.spot i{width:48px;height:48px}.spot u{left:36px;font-size:var(--t1)}}
+@media(min-width:860px){main{grid-template:auto 1fr/minmax(0,1.1fr) minmax(0,1fr);height:100%}#bar{position:static;padding:var(--s2) var(--s3);font-size:var(--t3)}#park,#park.tall{grid-area:2/1;height:auto;container-type:size}video#clip,#park.tv #storm,#park.tv #rain{inset:auto 0;top:50%;height:auto;aspect-ratio:736/544;transform:translateY(-50%)}#field,#park.tall #field{width:max(100cqw,calc(100cqh/1.3));left:50%;top:50%;transform:translate(-50%,-50%)}#desk{grid-area:1/2/3/3;overflow:auto;padding:var(--s6) var(--s4)}.spot{font-size:var(--t2)}.spot i{width:48px;height:48px}.spot u{left:36px;font-size:var(--t1)}}
 @media(prefers-reduced-motion:reduce){*,#storm{animation:none!important;transition:none!important}.go:active:not(:disabled){transform:none}}
 @media(forced-colors:active){.spot.on span{outline:2px solid Highlight}}
 .ph .no{font-size:12px;font-weight:700;fill:var(--text)}
+
+/* 단장 일지. 베이지 종이와 먹선, 포인트는 유니폼의 적갈색. */
+:root{
+ --ink:#172438;--red:#9e2923;--paper:#fcf9f1;
+ --surface:var(--paper);--text:var(--ink);--accent:var(--red);--source:#872621;
+ --night:var(--ink);--r:4px;--edge:#797872;--muted:#545556;--line:#d4cdbf;
+ --serif:"Noto Serif CJK KR","Batang",serif;
+}
+body{font-family:"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}
+#desk{border-top:4px solid var(--ink)}
+#bar{align-items:center;font-weight:700;border-bottom:1px solid var(--color-accent)}
+#bar .rt{gap:8px}
+#bar button{border-radius:4px;font-weight:700}
+h1,h2,h3,.big{font-family:var(--serif);font-weight:900;letter-spacing:-.04em}
+#art{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat}
+[data-art=cover] #art{background-image:url(photos/cover.webp);background-position:50% 34%}
+[data-art=desk] #art{background-image:url(photos/desk.webp);background-position:50% 67%}
+[data-art=bat] #art{background-image:url(photos/bat.webp);background-position:50% 37%}
+[data-art=scout] #art{background-image:url(photos/scout.webp);background-position:32% 36%}
+[data-art=farewell] #art{background-image:url(photos/farewell.webp)}
+body:not([data-art=""]) #art{z-index:1}
+[data-art=""] #art{display:none}
+[data-season=winter] #view{filter:saturate(.55) brightness(.96)}
+[data-season=autumn] #view{filter:sepia(.25)}
+[data-season=spring] #view{filter:brightness(1.09)}
+[data-page=title] #bar{display:none}
+[data-page=title] #park{grid-row:1}
+[data-page=title] #desk{grid-row:2/4;border-color:var(--red);background:linear-gradient(115deg,#fff0,#dcd1b740),var(--paper)}
+[data-page=title] #card{max-width:464px}
+.issue{display:flex;align-items:center;gap:16px;font-weight:900;color:var(--red);letter-spacing:.12em;margin-bottom:32px}
+.issue:before{content:"";width:32px;height:32px;flex:none;background:url(ball.webp) center/contain no-repeat}
+.issue:after{content:"";flex:1;border-top:4px double}
+h1 img{width:100%;display:block}
+.opening{font-family:var(--serif);font-weight:700;font-size:var(--t3);line-height:1.75;margin:32px 0}
+.ticket{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:16px 0;margin:0 0 24px;border-top:2px solid;border-bottom:1px dashed var(--edge)}
+[data-page=title] .main{font-size:var(--t3);min-height:64px;gap:16px;margin-bottom:16px;box-shadow:3px 3px 0 var(--ink)}
+.main:not(:has(small)):after{content:"";width:8px;height:8px;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.go{border-color:var(--edge);font-weight:600;transition:background 140ms cubic-bezier(.2,0,0,1)}
+.go.main{gap:16px}
+.go[data-a^="offer"] small{font-weight:700;color:var(--red)}
+.go.quiet{justify-content:center}
+.row>summary{gap:8px}
+.row>summary:after{content:"＋";font-weight:700}
+.row[open]>summary:after{content:"−"}
+.row>summary span{flex:1}
+.row[open]>summary{color:var(--red)}
+.row>summary img{width:56px;height:32px;object-fit:cover;object-position:50% 0;flex:none}
+#card .ph{background:repeating-linear-gradient(125deg,#efe6d4 0 4px,#e9dfcb 4px 5px);border:1px solid var(--ink)}
+.ph .no{fill:var(--ink);font-weight:900;stroke:white;stroke-width:1.2px;paint-order:stroke;font-family:serif}
+.who:not(.mini) svg{width:96px;height:96px}
+.who h2{font-size:var(--t4)}
+.truth .who svg{width:80px;height:80px}
+.st{border-top:2px solid var(--ink)}
+.st:has(>div:nth-child(2):last-child){grid-template-columns:1fr 1fr}
+.st dd,.hall dd{letter-spacing:-.03em}
+#warning,.said li,.note{background:#f2e8d3;border-left:4px solid var(--ink);padding:8px 16px}
+#warning,.said li.new{border-left-color:var(--red)}
+.said li+li{margin-top:8px}
+.said b{margin-bottom:8px}
+.spot.on span{background:var(--red)}
+.spot.on i svg{box-shadow:0 0 0 2px white,0 0 0 5px var(--red)}
+.spot span,.spot u{box-shadow:0 2px 5px #0005;font-weight:700}
+.night{border-left:4px solid var(--color-accent)}
+.paper{padding:16px 0;border-bottom:0}
+.paper b{font:900 var(--t3)/1.5 var(--serif)}
+[data-view=news] .paper:first-of-type{border-top:4px double}
+[data-view=records] h2,[data-view=news] h2{border-bottom:4px double;padding-bottom:8px}
+.journal{border-block:1px solid var(--edge)}
+.past{border-left:2px solid var(--color-accent);padding-left:16px}
+.past li{margin-bottom:8px;position:relative}
+.past li:before{content:"";position:absolute;left:-21px;top:.6em;width:8px;height:8px;background:var(--red);border-radius:50%}
+[data-view=farewell] .truth{border-top:4px double}
+.scroll th[scope=row]{position:sticky;left:0;background:var(--paper)}
+.scroll .me th{background:var(--color-accent)}
+.box th,.box td{min-width:1.45em}
+.box thead th{background:var(--ink);color:white}
+.box td:last-child{background:var(--red);color:white;position:sticky;right:0}
+.box thead th:last-child{position:sticky;right:0}
+#score:not([hidden]){position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--ink);color:white;font-weight:700;border-left:4px solid var(--color-accent);font-size:var(--t1)}
+#score span:nth-child(3){font-size:var(--t3)}
+#score.close{border-left-color:#ff6457}
+#score.close span:first-child{background:var(--red);padding:0 8px}
+#again{min-width:48px;z-index:1}
+@media(hover:hover){
+ #card .go:hover:enabled:not(.main),.rm:hover,.chip:hover,.row>summary:hover{background:#eee6d6}
+ .main:hover:enabled{background:#7f211a}
+}
+@media(min-width:860px){
+ #desk{padding:32px;display:flex;flex-direction:column}
+ #card{margin:0 auto;flex:none;width:100%}
+ [data-page=title] #park{grid-area:1/1/3/2}
+ [data-page=title] #desk{grid-area:1/2/3/3}
+ :is([data-page=title],[data-page=event],[data-page=told],[data-page=fired]) #card{margin:auto}
+ #score:not([hidden]){top:16px;left:16px;gap:16px;font-size:var(--t2)}
+ #park:not(.tv) #field{width:max(100cqw,min(100cqh,124cqw))}
+}
+@media(max-width:859px){
+ [data-art=cover] #art{background-image:url(photos/phone.webp)}
+ #park.tall{height:min(88vw,45svh,440px)}
+ body:not([data-art=""]):not([data-art=cover]) #park{height:min(46vw,224px)}
+ #desk{padding-top:16px}
+ .issue{margin-bottom:16px}
+ .opening{font-size:var(--t2);margin:16px 0}
+ .ticket{padding:8px 0;margin-bottom:16px}
+ [data-page=title] .main{min-height:56px}
+ #rain i+i,#storm{display:none}
+ #score:not([hidden]){max-width:calc(100% - 16px);flex-wrap:wrap;gap:0 8px}
+ .row>summary img{width:48px}
+}
+@media(max-width:360px){.rooms,.slips,.hall,.chips{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+.mast{font:900 var(--t5)/1.5 var(--serif);text-align:center;border-block:4px double}
+[data-view=news] [data-id^=md] summary span{font:700 var(--t3)/1.45 var(--serif)}
+[data-view=news] [data-id^=md] small{font:400 var(--t1)/1.6 sans-serif;margin-top:8px}
+.journal .promise{color:var(--red);font-weight:700}
+[data-page=found] #card h2,[data-page=imports] #card h2{border-bottom:2px solid;padding-bottom:8px}
+[data-page=market] .who h2::after{content:'FA';display:inline-block;font:700 var(--t1)/1.5 sans-serif;letter-spacing:.05em;margin-left:8px;vertical-align:middle;color:var(--red);border:1px solid;padding:0 8px}
+#park.tv #score{z-index:1;pointer-events:none}
+#park.tv #again{background:var(--night);color:white;border:1px solid white}
+#park.tv #rain,#park.tv #storm{pointer-events:none}
+@media(max-width:859px){
+  [data-art=cover] #art{background-position:50% 4%}
+  [data-art=scout] #art{background-position:50% 18%}
+  [data-art=bat] #art{background-position:50% 28%}
+  #bar{font-size:var(--t1);gap:0 8px}
+  #bar button{font-size:var(--t2)}
+  #park.tv{height:auto;aspect-ratio:736/544;max-height:64svh;background:var(--night)}
+
+}
+@media(max-width:859px) and (orientation:landscape){
+  #park.tall{height:60svh}
+  [data-art=cover] #art{background-position:50% 12%}
+}
+#tv{background:repeating-linear-gradient(118deg,#152237 0 4px,#1c2a40 4px 5px)}
+#score:not([hidden]){box-shadow:0 1px 6px #0003}
+@media(min-width:860px){
+ #park.tv #score{left:24px}
+ #park.tv #again{right:24px;bottom:16px}
+}
+@media(max-width:859px){
+ #park.tv #score{font-size:var(--t1)}
+ #score span:nth-child(3){font-size:var(--t2)}
+ #park.tv #again{min-height:44px}
+}
+[data-art=farewell] #art{background-position:50% 0}
+@media(max-width:859px){
+  body[data-art=farewell][data-view=farewell] #park{height:min(62vw,42svh)}
+}
+
+/* 오피스에서 현재 들어간 방의 삽화 한 장만 요청한다. */
+[data-art=lobby] #art{background-image:url(photos/rooms/lobby.webp);background-position:54% 48%}
+[data-art=manager] #art{background-image:url(photos/rooms/manager.webp);background-position:59% 39%}
+[data-art=analysis] #art{background-image:url(photos/rooms/analysis.webp);background-position:56% 52%}
+[data-art=operations] #art{background-image:url(photos/rooms/operations.webp);background-position:52% 58%}
+[data-art=training] #art{background-image:url(photos/rooms/training.webp);background-position:50% 56%}
+[data-art=press] #art{background-image:url(photos/rooms/press.webp);background-position:47% 55%}
+[data-art=finance] #art{background-image:url(photos/rooms/finance.webp);background-position:50% 64%}
+[data-art=records] #art{background-image:url(photos/rooms/records.webp);background-position:50% 44%}
+.call-reply{display:flex;align-items:center;gap:16px;padding:16px 0;border-block-start:1px solid var(--line)}
+.call-reply svg{flex:none;width:80px;height:80px;border-radius:var(--r)}
+.call-reply p{margin:0}
+[data-page="rm:gm"] .truth .who svg{width:96px;height:96px}
+[data-page^="rm:"] .who:not(.mini){padding-bottom:16px;border-bottom:4px double var(--ink)}
+[data-page="rm:gm"] .truth .who{border:0;padding:0}
+@media(max-width:360px){
+ .call-reply svg{width:64px;height:64px}
+ [data-page="rm:gm"] .truth .who svg{width:80px;height:80px}
+}
+
+/* 경기 만화. 두 시선과 결정적인 한 컷 */
+#park.tv{container-type:size}
+#park.tv #field,#park.tv #art,#park.tv #storm{display:none}
+#park.tv div#clip{display:grid;grid-template:1fr 1fr/39% 1fr;gap:8px;padding-top:40px;background:#151924;filter:none}
+#clip img{display:block;min-height:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+#clip img:nth-child(2){object-position:50% 39%}
+#clip img:nth-child(3){grid-area:1/2/3/3;object-position:50% 9%}
+#park.tv #score:not([hidden]){inset:0 0 auto;height:40px;justify-content:center;gap:8px;max-width:none;border:0;box-shadow:none}
+#park.tv #score span:first-child{margin-right:auto}
+#park.tv #score span:nth-child(3){color:#ffe2a4;font-variant-numeric:tabular-nums}
+#clip .call{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 120px);color:white;line-height:1.32;transform:skew(-7deg)}
+.call b{display:block;width:fit-content;padding:0 8px;background:var(--ink);font-size:var(--t1);font-weight:800}
+.call b:last-child{font-size:var(--t4);letter-spacing:-.045em;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px var(--ink)}
+.tense .call b:last-child{color:white;background:#ab211e;border-color:#fff5dc}
+#park.tv #again{bottom:8px;right:8px}
+#clip.solo img:nth-child(-n+2){display:none}
+#park.tv #clip.solo img:last-of-type{grid-area:1/1/-1/-1;object-fit:contain}
+@container (aspect-ratio < 6/5){
+ #park.tv div#clip{grid-template:26% 1fr/1fr 1fr}
+ #clip img:nth-child(3){grid-area:2/1/3/3}
+}
+@media(min-width:860px){
+ #clip .call{left:24px;bottom:24px}
+ .call b{font-size:var(--t2)}
+ .call b:last-child{font-size:var(--t5)}
+ #park.tv #again{right:24px;bottom:24px}
+}
+@media(max-width:859px){
+ #park.tv:has(div#clip){width:100%;min-height:min(14rem,80svh)}
+}
+@container (width < 19rem){
+ #park.tv #score:not([hidden]){height:auto;min-height:48px;gap:0 8px;line-height:1.25}
+ #park.tv #score span:first-child{width:100%;text-align:center}
+ #park.tv #score span{font-size:var(--t1)}
+ #clip .call{max-width:calc(100% - 24px);bottom:64px;transform:none}
+ .call b:last-child{font-size:var(--t2)}
+ #park.tv #again{min-height:48px}
+}
+/* 접는 폰을 펼친 폭: 그림은 그대로 두고 아래로 내려 포수와 마무리투수 단추까지 구장 안에 들어오게 한다 */
+@media(min-width:600px) and (max-width:859px){
+  #park:not(.tv) #field:has(.spot),#park.tall:not(.tv) #field:has(.spot){transform:translateY(calc(396px - 72.5%))}
+}

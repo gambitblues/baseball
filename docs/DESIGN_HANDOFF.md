@@ -3,12 +3,12 @@
 게임 규칙과 글은 그대로 두고 모양만 바꿀 수 있게 나눠 두었다. 빌드는 없다. `index.html`을 브라우저로 열면 바로 보인다.
 
 ## Git에 올리는 방법
-**`design` 브랜치에 올린다. `main`에는 바로 올리지 않는다.** 개발 쪽이 검사하고 합친다. 그래야 서로의 작업이 지워지지 않는다.
+**`design`(그림과 모양만) 또는 `design-broadcast`(화면 코드까지)에 올린다. `main`에는 바로 올리지 않는다.** 개발 쪽이 검사하고 합친다. 그래야 서로의 작업이 지워지지 않는다.
 ```
-git fetch origin && git switch design     # 처음 한 번
+git fetch origin && git switch design-broadcast     # 처음 한 번
 git merge origin/main                     # 일을 시작할 때마다. 새 화면이 생겼을 수 있다
 # 아래 표의 파일만 고친다
-git add -A && git commit -m "무엇을 바꿨는지" && git push origin design
+git add -A && git commit -m "무엇을 바꿨는지" && git push origin design-broadcast
 ```
 - 한꺼번에 다 하지 않아도 된다. 팀 하나, 화면 하나씩 올려도 게임은 돌아간다.
 - `skin.css`의 class, id, 변수(`--t1` 같은 것) 이름은 지우거나 바꾸지 않는다. 안 쓰는 것처럼 보여도 나중 화면에서 쓴다.
@@ -23,6 +23,8 @@ git add -A && git commit -m "무엇을 바꿨는지" && git push origin design
 | `parks/` | 구장 16곳 |
 | `play/` | 경기 장면 14가지 |
 | `ball.webp`, `bolt.webp` | 공, 번개 |
+
+`broadcast.js`(경기 중계 컷), `panels.js`(방 배경과 화면 분위기), `reactions.js`(표정)도 디자인 쪽이 맡는다. 셋 다 보여 주기만 하고 달력, 난수, 세이브를 바꾸지 않는다.
 
 그 밖의 `.js`는 규칙과 글이다. 화면 구조(HTML)를 바꿔야 하면 `ui.js`, `office.js`, `rooms.js`, `daily.js`에 있으니 먼저 알려 준다. `data-a`와 `id`는 단추가 일하는 이름이라 바꾸면 게임이 멈춘다. 지금 쓰는 class 이름을 지우지 않고 `skin.css`에서 모양만 바꾸는 것이 제일 안전하다.
 
@@ -67,5 +69,7 @@ faces: {km: 240, kf: 40, fm: 60, am: 20}, ages: ['a', 'b', 'c'], wear: ['T-uni',
 ```
 node tests/handoff.cjs design   # 디자인 파일만 바뀌었는지, 이름이 사라지지 않았는지
 node tests/art.cjs       # 빠진 파일, 크기, 얼굴이 유지되는지
+node tests/broadcast.cjs && node tests/reactions.cjs   # 중계 컷과 표정이 실제 경기와 말에 맞는지
+node tests/spots.cjs     # FA 선수 단추가 어느 폭에서도 잘리지 않는지
 node tests/design.cjs    # 글자 크기, 대비, 간격, 키보드, 200% 글자
 ```

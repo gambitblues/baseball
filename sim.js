@@ -21,7 +21,7 @@ const REAL = new Set('이정후 류현진 김하성 김광현 양현종 이대�
 const kname = (r, born) => { for (;;) { const n = kn1(r, born); if (!REAL.has(n)) return n; } }, kn1 = (r, born) => { let u = r() * SURN, f = '김'; for (const [k, n] of SUR) if ((u -= n) < 0) { f = k; break; } const b = born + (r() - .5) * 7, a = (BORN.find(x => b <= x[0]) || BORN.at(-1))[1]; return f + a[r() * a.length | 0]; };
 const POS = '포수 1루수 2루수 3루수 유격수 좌익수 중견수 우익수 지명타자'.split(' ');
 function gauss(r) { return Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r()); }
-// 선수의 결 z. 타자 [거포(+)와 교타자(-), 공을 고르는 정도, 쉬는 날], 투수 [구위, 거친 정도, 거르는 날]. 실력(lvl)은 그대로 두고 생김새만 가른다. 폭은 진짜 기록에서 쟀다(docs/DATA.md)
+// 선수의 결 z. 타자 [거포(+)와 교타자(-), 공을 고르는 정도, 쉬는 날], 투수 [구위, 거친 정도, 거르는 날]. 실력(lvl)은 그대로 두고 생김새만 가른다. 폭은 docs/DATA.md
 const Z0 = [0, 0, .06], style = (r, pos, P) => [gauss(r) + (P ? 0 : {'1루수': .5, 지명타자: .6, 좌익수: .3, 우익수: .3, 유격수: -.5, '2루수': -.5, 중견수: -.4}[pos] || 0), gauss(r), r()];
 // 해마다 공과 구장이 조금씩 달라진다. 평균으로 되돌아오려는 힘이 있어 멀리 가지 않는다
 function weather(seed, y) { let hr = 0, hit = 0, k = 0; for (let i = -6; i <= y; i++) { const r = rng(seed * 7 + i * 6131 + 99 | 0), a = gauss(r); hr = hr * .55 + a * .12; hit = hit * .45 + a * .0022 + gauss(r) * .0028; k = k * .7 + gauss(r) * .03; } return {hr, hit, k}; }

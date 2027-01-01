@@ -37,10 +37,16 @@ const Broadcast = (() => {
     const close = Math.abs(score[0] - score[1]) <= 1;
     const tense = !!(prefix || e.full || e.n === 4 && type === 'hr' || close && (fall || e.inn >= 7 || type === 'sv'));
     const venue = Lg.of(s.G.names[home ? 0 : op]);
+    const pitcher = type==='hr' ? e.v : ['k','bk','sp','sv'].includes(type) ? e.id : null;
+    const host=kit(home ? 0 : op), visitor=kit(home ? op : 0);
+    // Keep dark navy and red alternates apart from similar road jerseys.
+    const clash = {T:'G',W:'G',G:'TWOER',N:'H'}[host]?.includes(visitor);
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
+      pitcherNo: s.G.ps[pitcher]?.no,
+      homeKit: !fall && !clash && Number.isInteger(q.d) && (q.d+1)%6===0 ? 'alt' : 'home',
       type, park: venue.park, turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
-      visitor: kit(home ? op : 0), field: kit(defense), bat: kit(offense), host: kit(home ? 0 : op), dome: !!venue.dome,
+      visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
       away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense,
@@ -49,11 +55,92 @@ const Broadcast = (() => {
     };
   }
   // Articulated replay in a fixed 16:9 space. The play is already over in the simulation.
-  const colors = {
-    T:'#1a3070', S:'#105e93', F:'#7e1938', N:'#493071', L:'#113ba1', P:'#006067',
-    B:'#623427', W:'#152249', G:'#b61e31', H:'#542a78', E:'#252342', D:'#007595',
-    O:'#132944', R:'#294578', A:'#116c43', K:'#15458e'
+  // Use the fixture's day, not the current calendar or the attacking side.
+  const styleFor = (m,team) => team===m.host ? m.homeKit : 'road';
+  const badges = new Map();
+  function cloth(c,k,x,y,w,h) {
+    c.fillStyle=k.body;
+    c.fillRect(x,y,w,h);
+    if(k.spacing){
+      const step=w*k.spacing/115;
+      c.fillStyle=k.ink;
+      c.globalAlpha=.44;
+      for(let i=x;i<x+w;i+=step) {
+        c.fillRect(i,y,Math.max(.7,w/65),h);
+        if(k.cut==='twin') c.fillRect(i+step*.36,y,.75,h);
+      }
+      c.globalAlpha=1;
+    }
+    c.fillStyle=k.trim;
+    c.beginPath();
+    if(k.cut==='sash'){
+      c.moveTo(x,y+h); c.lineTo(x+w,y); c.lineTo(x+w,y+h*.18); c.lineTo(x,y+h*1.18);
+    }else if(k.cut==='wave'){
+      c.moveTo(x,y+h*.62); c.quadraticCurveTo(x+w*.36,y+h,x+w,y+h*.66);
+      c.quadraticCurveTo(x+w*.44,y+h*1.16,x,y+h*.8);
+    }else if(['yoke','wing'].includes(k.cut)){
+      c.moveTo(x,y); c.lineTo(x+w,y); c.lineTo(x+w,y+h*.27);
+      c.lineTo(x+w*.5,y+h*.1); c.lineTo(x,y+h*.27);
+    }
+    c.fill();
+  }
+  function patch(c,team,x,y,r){
+    const emblem=badges.get(team);
+    if(!emblem?.naturalWidth) return;
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle='white'; c.fill();
+    c.strokeStyle='#122546'; c.lineWidth=r*.13; c.stroke();
+    c.drawImage(emblem,x-r,y-r,2*r,2*r);
+  }
+  // Visible fabric in each illustrated pose. Masks leave gloves, faces and belts clear.
+  const poses={
+    plate:['M350 208Q345 189 359 181L371 176Q367 190 392 192L397 204Z',347,175,51,36,381,183,6],
+    batter:['M82 168Q113 165 152 172Q173 183 163 211Q158 179 93 186Z',81,165,86,46,151,184,9],
+    homer:['M57 103Q61 99 70 101L73 119L103 117L109 130L64 139Q63 127 57 121Z',56,100,55,39,63,112,6],
+    pitch:['M101 124Q117 133 129 111L151 120L143 147Q119 148 101 124Z',100,110,52,37,114,128,5],
+    run:['M58 137L68 116Q90 125 120 129L107 154Q84 152 58 137Z',57,115,64,39,72,128,5],
+    dive:['M49 125L59 106L97 116L82 133Q66 134 49 125Z',48,105,50,29,63,118,5],
+    double:['M77 111L82 87L125 89L125 113Q104 118 77 111Z',76,85,51,30,86,99,5],
+    error:['M74 163L82 141L113 136L122 161Z',73,135,51,30,109,149,5],
+    miss:['M94 114L123 106Q113 113 114 128L95 132Z M100 152L145 143L148 154L104 153Z',91,105,59,50,104,121,5],
+    throw:['M54 137L64 114L78 117L68 140Z',53,112,27,29,66,125,5],
+    block:['M45 146L54 133L59 139L53 152Z',44,133,16,21,51,143,4],
   };
+  function fabricLayer(m,team,view){
+    if(view==='indoor') view='plate';
+    if(!poses[view]) return;
+    const wide=view==='plate';
+    const [path,x,y,w,h,px,py,r]=poses[view];
+    const layer=document.createElement('canvas');
+    layer.className='fabric';
+    layer.width=wide?1000:440; layer.height=wide?563:440;
+    const c=layer.getContext('2d');
+    if(!c) return;
+    const k=ART.kit(team,styleFor(m,team));
+    c.scale(2,2);
+    c.save(); c.clip(new Path2D(path));
+    cloth(c,k,x,y,w,h);
+    const piping={
+      plate:'M370 176Q347 183 355 210', batter:'M90 164L99 176L113 165M99 176V190',
+      homer:'M91 114L96 139',pitch:'M133 110L139 122L127 149',
+      run:'M85 115L98 130L89 155', dive:'M85 107L76 121L63 136',
+      double:'M94 85L104 93L100 120M104 93L113 85',error:'M95 133L104 142L107 165',
+      miss:'M132 140L128 157'
+    }[view];
+    if(piping){
+      c.strokeStyle=k.ink;
+      c.lineWidth=1.7;
+      c.stroke(new Path2D(piping));
+    }
+    const shade=c.createLinearGradient(x,y,x+w,y+h*.3);
+    shade.addColorStop(0,'#07123388'); shade.addColorStop(.45,'#fff3'); shade.addColorStop(1,'#1a133c55');
+    c.fillStyle=shade; c.fillRect(x,y,w,h); c.restore();
+    const paint=()=>patch(c,team,px,py,r);
+    const badge=badges.get(team);
+    if(badge?.complete) paint();
+    else badge?.addEventListener('load',paint,{once:true});
+    return layer;
+  }
   const unit = n => Math.max(0,Math.min(1,n));
   // Soften distant seats once. Never filter the full frame during playback.
   let source, stands;
@@ -143,7 +230,7 @@ const Broadcast = (() => {
     function player(team,x,y,scale,tilt,stride,lift,back,arms,mask=false) {
       c.save();
       c.translate(x,y); c.scale(scale,scale);
-      const color = colors[team] || '#153e75';
+      const k=ART.kit(team,styleFor(m,team)), color=k.base;
       oval(24,0,73,11,'#23162965',.07);
       oval(9,1,51,5,'#1e112943');
       for(const d of [-1,1]) {
@@ -158,15 +245,25 @@ const Broadcast = (() => {
       }
       c.translate(0,-21); c.rotate(tilt);
       gloss(0,-3,29,19,'#f2f5ff');
-      gloss(0,-28,35,33,color);
+      c.save();
+      c.beginPath(); c.ellipse(0,-28,35,33,0,0,2*Math.PI); c.clip();
+      cloth(c,k,-35,-36,70,42);
+      oval(0,-28,35,33,ramp(-35,0,35,0,'#10173099','#fff1','#17122a99'));
+      c.restore();
       shape('M-30 -10Q0 -4 30 -10',null,'#10182f',5);
       for(const d of [-1,1]){
-        stroke(d*24,-28,d*22,-11,1.4,'#fff9');
-        stroke(d*24,-7,d*21,8,2,color);
+        gloss(d*32,-25,10,12,k.sleeve);
+        stroke(d*25,-17,d*37,-16,3,k.trim);
+        stroke(d*24,-7,d*21,8,2,k.trim);
       }
       oval(0,-38,34,15,'#0b102453');
-      c.fillStyle='#fff'; c.textAlign='center'; c.font='italic 900 20px sans-serif';
-      c.fillText(team,0,-13);
+      patch(c,team,back?-32:32,-25,7);
+      c.fillStyle=k.ink; c.textAlign='center'; c.font='italic 900 20px sans-serif';
+      const label=back && m.pitcherNo!=null ? String(m.pitcherNo) : team;
+      c.strokeStyle=k.body;
+      c.lineWidth=2;
+      c.strokeText(label,0,-13);
+      c.fillText(label,0,-13);
       const head='M-55 -79Q-57 -49 -45 -40C-30 -27 30 -27 45 -40Q57 -49 55 -79Z';
       shape(head,back?ramp(0,-79,0,-30,'#130f18','#45312a','#231821'):skin);
       shape(head,ramp(-56,-51,52,-38,'#5c2b2b6b','#fff4c938','#39152979'));
@@ -369,7 +466,11 @@ const Broadcast = (() => {
       const span = document.createElement('span');
       span.textContent = value;
       const letter = i === 1 ? m.visitor : i === 3 ? m.host : '';
-      if (letter) span.prepend(pic('photos/mark-' + letter + '.svg'));
+      if (letter) {
+        const badge=pic('photos/mark-' + letter + '.svg');
+        badges.set(letter,badge);
+        span.prepend(badge);
+      }
       return span;
     }));
     clip.className = m.tense ? 'tense' : '';
@@ -381,7 +482,15 @@ const Broadcast = (() => {
       call.append(line);
     }
     const shots = m.cuts.map(pair => game(...pair));
-    clip.replaceChildren(...shots, call);
+    const frames=shots.map((image,i)=>{
+      const frame=document.createElement('div');
+      frame.className='still';
+      frame.append(image);
+      const layer=fabricLayer(m,...m.cuts[i]);
+      if(layer) frame.append(layer);
+      return frame;
+    });
+    clip.replaceChildren(...frames,call);
     get('camera')?.remove();
     const camera = document.createElement('div');
     camera.id = 'camera';
@@ -393,6 +502,8 @@ const Broadcast = (() => {
     duel.textContent = m.byline;
     const turf = pic(m.turf);
     camera.append(park, plate, turf, field, sign, venue, duel);
+    const jersey=fabricLayer(m,m.bat,m.dome?'indoor':'plate');
+    if(jersey) camera.append(jersey);
     tv.prepend(camera);
     get('again').hidden = false;
     cut(manual() ? 3 : 0);

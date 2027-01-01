@@ -50,6 +50,43 @@ const Panels = (() => {
       (x.G ? stats.map(([name,v]) => '<span>' + name + '<b>' + v + '</b></span>').join('') : '');
     return box;
   }
+  function wardrobe(letter, who, no) {
+    const rack=document.createElement('div');
+    rack.className='wardrobe';
+    rack.setAttribute('role','group');
+    rack.setAttribute('aria-label',ART.clubs[letter][0]+' 유니폼');
+    const shirt=who?.querySelector('svg.ph image');
+    for(const [style,label] of [['home','홈'],['road','원정'],['alt','얼터네이트']]) {
+      const item=document.createElement(who?'button':'div');
+      const image=document.createElement('img');
+      image.loading='lazy';
+      image.alt='';
+      image.src='photos/wear/'+letter+'-'+style+'.webp';
+      const jersey=document.createElement('span');
+      jersey.append(image);
+      if(no!=null){
+        const number=document.createElement('b');
+        number.style.color=ART.kit(letter,style).ink;
+        number.textContent=no;
+        jersey.append(number);
+      }
+      item.append(jersey,label);
+      if(who){
+        item.type='button';
+        item.setAttribute('aria-pressed',String(style==='home'));
+        item.addEventListener('click',()=>{
+          const suffix=style==='home'?'':style+'-';
+          if(shirt){
+            shirt.removeAttribute('data-file');
+            shirt.setAttribute('href','photos/wear/'+letter+'-'+suffix+'uni.webp');
+          }
+          for(const button of rack.children) button.setAttribute('aria-pressed',String(button===item));
+        });
+      }
+      rack.append(item);
+    }
+    return rack;
+  }
   function players(s, page, card) {
     if (page.split(':')[0] === 'roster') {
       for (const row of card.querySelectorAll('details[data-id^=r]')) {
@@ -62,8 +99,17 @@ const Panels = (() => {
         const number = document.createElement('strong');
         number.textContent = p.no == null ? 'R' : '#' + p.no;
         who.append(number);
-        const letter = Face.letter(s.G.names[0]);
-        if (letter) number.prepend(crest(letter));
+        const letter = Face.letter(p.t >= 0 ? s.G.names[p.t] : p.home);
+        if (letter) {
+          number.prepend(crest(letter));
+          const display = () => {
+            if (!row.open) return;
+            who.after(wardrobe(letter,who,p.no));
+            row.removeEventListener('toggle',display);
+          };
+          row.addEventListener('toggle',display);
+          display();
+        }
       }
     }
     if (!/^ppl:[^:]+(:p)?$/.test(page)) return;
@@ -161,12 +207,17 @@ const Panels = (() => {
         const l = Face.letter(name);
         if (!l) continue;
         row.querySelector('summary').prepend(crest(l));
+        row.querySelector('summary + div')?.prepend(wardrobe(l));
       }
     }
     if (page === 'menu' || page.startsWith('ppl:')) {
       const club = page === 'menu' ? s.G.names[0] : s.G.names.find(n => Lg.city(n) === page.split(':')[1]);
       const letter = Face.letter(club);
-      if (letter) card.querySelector('h2')?.prepend(crest(letter));
+      if (letter) {
+        const heading=card.querySelector('h2');
+        heading?.prepend(crest(letter));
+        if(page.startsWith('ppl:')) heading?.after(wardrobe(letter));
+      }
     }
     if (page === 'rm:gm') {
       const history = s.mem.filter(m => s.G.ps[m.id] && m.t);

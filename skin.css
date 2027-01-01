@@ -259,9 +259,9 @@ h1 img{width:100%;display:block}
 #park.tv{container-type:size}
 #park.tv #field,#park.tv #art,#park.tv #storm{display:none}
 #park.tv div#clip{display:grid;grid-template:1fr 1fr/39% 1fr;gap:8px;padding-top:40px;background:#151924;filter:none}
-#clip img{display:block;min-height:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-#clip img:nth-child(2){object-position:50% 39%}
-#clip img:nth-child(3){grid-area:1/2/3/3;object-position:50% 9%}
+#clip .still{display:block;min-height:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+#clip .still:nth-child(2){object-position:50% 39%}
+#clip .still:nth-child(3){grid-area:1/2/3/3;object-position:50% 9%}
 #park.tv #score:not([hidden]){inset:0 0 auto;height:40px;justify-content:center;gap:8px;max-width:none;border:0;box-shadow:none}
 #park.tv #score span:first-child{margin-right:auto}
 #park.tv #score span:nth-child(3){color:#ffe2a4;font-variant-numeric:tabular-nums}
@@ -270,11 +270,11 @@ h1 img{width:100%;display:block}
 .call b:last-child{font-size:var(--t4);letter-spacing:-.045em;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px var(--ink)}
 .tense .call b:last-child{color:white;background:#ab211e;border-color:#fff5dc}
 #park.tv #again{bottom:8px;right:8px}
-#clip.solo img:nth-child(-n+2){display:none}
-#park.tv #clip.solo img:last-of-type{grid-area:1/1/-1/-1;object-fit:contain}
+#clip.solo .still:nth-child(-n+2){display:none}
+#park.tv #clip.solo .still:nth-child(3){grid-area:1/1/-1/-1;object-fit:contain}
 @container (aspect-ratio < 6/5){
  #park.tv div#clip{grid-template:26% 1fr/1fr 1fr}
- #clip img:nth-child(3){grid-area:2/1/3/3}
+ #clip .still:nth-child(3){grid-area:2/1/3/3}
 }
 @media(min-width:860px){
  #clip .call{left:24px;bottom:24px}
@@ -300,18 +300,18 @@ h1 img{width:100%;display:block}
 
 /* 중계 카메라 */
 #camera{position:absolute;inset:40px 0 0;display:grid;place-items:center;background:#10274e;overflow:hidden}
-#camera img{position:absolute;width:100%;height:100%;object-fit:cover;display:none}
+#camera :is(img,.fabric){position:absolute;width:100%;height:100%;object-fit:cover;display:none}
 #camera b{display:none;position:absolute;bottom:8px;left:8px;padding:8px 16px;font-size:var(--t2);max-width:calc(100% - 128px);background:#063578;color:white;border:2px solid #a8ebff;border-radius:10px;box-shadow:0 3px #051738}
 #tv[data-shot=park] #camera :is(img:first-child,b:first-of-type),#tv[data-shot=plate] #camera :is(img:nth-child(2),img:nth-child(3),img:nth-child(4),b:last-child){display:block}
-#tv[data-shot=park] #camera img{object-position:50% 52%}
+#tv[data-shot=park] #camera :is(img,.fabric){object-position:50% 52%}
 #tv:is([data-shot=park],[data-shot=plate]) #clip{visibility:hidden}
-#tv[data-shot=duel] #clip .call,#tv[data-shot=duel] #clip img:nth-child(3){display:none}
+#tv[data-shot=duel] #clip .call,#tv[data-shot=duel] #clip .still:nth-child(3){display:none}
 #park.tv #tv[data-shot=duel] div#clip{grid-template:1fr/1fr 1fr}
-#tv[data-shot=duel] #clip img{object-position:center}
+#tv[data-shot=duel] #clip .still{object-position:center}
 #tv[data-shot=duel] #clip:after{content:"VS";position:absolute;top:49%;left:50%;transform:translate(-50%,-50%) skew(-12deg);background:#102557;color:#ffdf61;border:3px solid white;border-radius:50%;padding:8px;font-size:var(--t4);font-weight:900}
 @container (aspect-ratio < 6/5){
  #park.tv #tv[data-shot=duel] div#clip{grid-template:1fr 1fr/1fr}
- #tv[data-shot=plate] #camera img{object-fit:contain}
+ #tv[data-shot=plate] #camera :is(img,.fabric){object-fit:contain}
  #tv[data-shot=plate] #camera{background:repeating-linear-gradient(-45deg,#102955 0 8px,#123161 8px 16px)}
 }
 
@@ -382,32 +382,32 @@ h1 img{width:100%;display:block}
  #park.tv:has(#camera){height:min(calc(56.3vw + 104px),64svh)}
 }
 #tv[data-shot=plate] #camera{background:linear-gradient(120deg,#063879,#082556)}
-#tv[data-shot=plate] #camera img{height:calc(100% - 60px);top:0;object-fit:contain}
+#tv[data-shot=plate] #camera :is(img,.fabric){height:calc(100% - 60px);top:0;object-fit:contain}
 @container (aspect-ratio < 6/5){
  #park.tv #tv[data-shot=plate] div#clip{visibility:visible;background:none;grid-template:1fr/1fr 1fr;height:calc(100% - 56.3cqw - 64px);pointer-events:none}
- #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip img:nth-child(3){display:none}
- #tv[data-shot=plate] #camera img{height:56.3cqw;bottom:60px;top:auto}
+ #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip .still:nth-child(3){display:none}
+ #tv[data-shot=plate] #camera :is(img,.fabric){height:56.3cqw;bottom:60px;top:auto}
 }
 @container (aspect-ratio > 2/1){
- #tv[data-shot=plate] #camera img{height:100%}
- #tv[data-shot=result] #clip img:nth-child(3){object-fit:contain}
+ #tv[data-shot=plate] #camera :is(img,.fabric){height:100%}
+ #tv[data-shot=result] #clip .still:nth-child(3){object-fit:contain}
 }
 @container (width < 19rem){
  #park.tv #tv[data-shot=plate] div#clip{visibility:hidden}
- #tv[data-shot=plate] #camera img{height:calc(100% - 128px);top:40px}
+ #tv[data-shot=plate] #camera :is(img,.fabric){height:calc(100% - 128px);top:40px}
  #camera b{font-size:var(--t1);padding:8px;max-width:calc(100% - 160px)}
 }
-#tv[data-shot=plate] #clip img{object-position:50% 50%}
+#tv[data-shot=plate] #clip .still{object-position:50% 50%}
 #tv[data-shot=plate] #camera b{bottom:8px}
 #tv[data-shot=plate] #again{bottom:8px}
-#tv[data-shot=result] #clip img:first-child{object-position:50% 44%}
+#tv[data-shot=result] #clip .still:first-child{object-position:50% 44%}
 @container (aspect-ratio > 5/2){
  #park.tv #tv[data-shot=plate] div#clip{
    visibility:visible;background:none;pointer-events:none;
    grid-template:1fr/1fr calc(177.62cqh - 71px) 1fr
  }
- #tv[data-shot=plate] #clip img:nth-child(2){grid-column:3}
- #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip img:nth-child(3){display:none}
+ #tv[data-shot=plate] #clip .still:nth-child(2){grid-column:3}
+ #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip .still:nth-child(3){display:none}
  #tv[data-shot=plate] #camera b{z-index:1}
 }
 /* Keep the skyline, scoreboard and home plate together in the wide camera. */
@@ -485,3 +485,18 @@ h2 img.crest{margin-right:8px}
 }
 #card .go.slot{border-left:8px solid #1265bc;background:linear-gradient(105deg,#fafdff,#e0efff);color:#0b3362}
 #card .go.slot:disabled{border-left-color:#adbed3}
+
+/* Team issue jerseys */
+.wardrobe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#102b50;padding:8px;border-radius:12px;margin:8px 0}
+.wardrobe>*{border:2px solid transparent;background:#1a3a64;border-radius:8px;text-align:center;color:#eff7ff;font-size:var(--t1);font-weight:700;line-height:1.35;padding:0 0 8px}
+.wardrobe button{cursor:pointer;min-height:48px}
+.wardrobe button[aria-pressed=true]{border-color:#ffda66;background:#244c75;color:#ffe689}
+.wardrobe button:focus-visible{outline:3px solid white}
+.wardrobe span{display:block;position:relative;width:100%;max-width:176px;aspect-ratio:1;margin:auto;container-type:inline-size}
+.wardrobe img{width:100%;height:100%;display:block}
+.wardrobe span b{position:absolute;top:57%;left:64%;transform:translate(-50%,-50%);font:900 11cqw/1 sans-serif}
+.trading .wardrobe{border-radius:0;margin:0}
+.trading .who:has(+.wardrobe){margin-bottom:0}
+#clip .still{position:relative;overflow:hidden}
+#clip .still>*{position:absolute;inset:0;width:100%;height:100%;object-fit:inherit;object-position:inherit}
+#tv[data-shot=plate] #camera canvas.fabric{display:block;pointer-events:none}

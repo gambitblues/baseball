@@ -79,3 +79,30 @@ for (const scene of ['agent','signing','draft','rookie','champion','podium','loc
   assert.equal(image.toString('ascii',8,12),'WEBP');
 }
 console.log('32 team marks and 8 scene assets passed');
+
+const ART = require('../art-pack');
+const wardrobe = new Set();
+for (const n of names) {
+  const letter = Face.letter(n);
+  for (const style of ['home','road','alt']) {
+    const kit = ART.kit(letter,style);
+    assert.notEqual(kit.body,kit.ink);
+    for (const suffix of [style, style==='home' ? 'uni' : style+'-uni']) {
+      const data = fs.readFileSync(__dirname + '/../photos/wear/' + letter + '-' + suffix + '.webp');
+      assert.equal(data.toString('ascii',8,12),'WEBP');
+      wardrobe.add(data.toString('base64'));
+    }
+  }
+}
+assert.equal(wardrobe.size,96);
+for (const mine of [false,true]) {
+  for (const [day,op,expected] of [[4,1,'home'],[5,1,'alt'],[5,8,'home']]) {
+    const play={t:'hr',home:1,mine,op,fin:[3,1],v:'pitcher'};
+    s.G.ps.pitcher={no:21};
+    s.se.today={d:day,clip:Year.CLIP(play),play};
+    const m=match(s);
+    assert.equal(m.homeKit,expected);
+    assert.equal(m.pitcherNo,21);
+  }
+}
+console.log('48 jerseys, portrait variants and kit rotation passed');

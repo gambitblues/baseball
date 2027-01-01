@@ -287,7 +287,7 @@ const Broadcast = (() => {
     ctx.putImageData(pixels,0,0);highlights.set(roughness,tile);
     return tile;
   }
-  function action(c, bg, m, time, reverse, moundView) {
+  function action(c, bg, m, time, reverse, moundView, actors) {
     const {type,field,bat} = m;
     const arc = n => Math.sin(Math.PI*n);
     c.lineJoin='round';
@@ -359,6 +359,7 @@ const Broadcast = (() => {
     }
     // Integrate a short shutter interval along the actual flight path.
     function ball(x,y,r,dx=0,dy=0) {
+      actors?.track(x,y);
       if(dx || dy){
         for(let i=10;i>0;i--){
           const t=i/10;
@@ -583,6 +584,7 @@ const Broadcast = (() => {
       stroke(60,208,224,208,22,ART.kit(bat,styleFor(m,bat)).base);
       c.fillStyle='white'; c.font='900 14px sans-serif';
       c.fillText(m.park,142,213);
+      if(actors)return actors.draw(c,"intro",time);
       const drift=32*(1-ease)**2;
       player(field,754+drift,461,1.61,-.13,16,0,false,()=>{
         gloss(-47,-20,17,17,skin);glove(-59,-22);
@@ -603,6 +605,8 @@ const Broadcast = (() => {
       c.drawImage(reverse,0,0);
       globalThis.Stadium3D?.drawAmbient(c,m.look,time,false);
       const travel=unit((time-.94)/.42), after=unit((time-1.36)/.58);
+      if(actors)actors.draw(c,"bat",time);
+      else {
       for(const [x,y,z] of [[54,387,.36],[288,373,.31],[606,371,.31],[916,383,.36]]){
         player(field,x+after*15,y,z,-.12,5,0,false,()=>glove(-42,-21));
       }
@@ -636,6 +640,7 @@ const Broadcast = (() => {
         stroke(swing>.5?24:-24,-27,hand,y,19,ART.kit(bat,styleFor(m,bat)).base);
         gloss(hand,y,18,18,skin); gloss(hand+8*Math.cos(angle(swing)),y+8*Math.sin(angle(swing)),16,16,skin);
       },false,true);
+      }
       if(!after || type==='k'){
         const t=type==='k'?(time-.94)/.42:travel;
         ball(449+33*t,338+48*t*t+250*unit(t-1),5+11*t*t,2*t,16*t);
@@ -667,6 +672,8 @@ const Broadcast = (() => {
       c.drawImage(bg,236,462,450,70,0,285,960,210);
       c.restore();
       oval(490,375,53,17,'white');
+      if(actors)actors.draw(c,"bag",time);
+      else {
       if(steal){
         const slide=unit(u/(type==='sb'?.51:.83));
         player(bat,890-345*slide,385,1.24,-1.1*slide,11,7,false,()=>{
@@ -679,6 +686,7 @@ const Broadcast = (() => {
         gloss(-48,-28-58*arc(relay),17,17,skin);
       });
       if(type==='dp') player(field,822,366,1.08,-.18,10,0,false,()=>glove(-48,-32));
+      }
       if(run<1) {
         const end=dive?490:504;
         ball(920-(920-end)*run,steal?80+246*run:328-80*arc(run)+(dive?95*run:0),12,-24,steal?14:(dive?5:0)-13*Math.cos(Math.PI*run));
@@ -703,6 +711,7 @@ const Broadcast = (() => {
     const hit=unit((time-1.36)/.48), swing=['hr','k','go','dp','e'].includes(type);
     const turn=swing?unit((time-(type==='k'?1.31:1.19))/.36):0;
     const block=type==='bk'?pitch:0;
+    if(!actors){
     player(field,480+24*block,236,.64,.32*block,8,0,false,()=>glove(0,-13+28*block),true);
     player(bat,571-13*turn,248,.87,-.18+.34*turn,9,12*arc(wind),false,()=>{
       const x=-33-9*arc(turn), y=-25-22*arc(turn);
@@ -723,13 +732,19 @@ const Broadcast = (() => {
       batFinish(x,y,X,Y);
       gloss(x,y,17,17,skin); gloss(x+14,y+5,16,16,skin);
     });
+    }
     // Rosin bag and chalk stay on the mound. The short plume trails the throwing hand.
     shadow(359,469,22,4,.48);
     shape('M340 468L346 459Q357 455 369 461L375 469Q357 474 340 468Z',ramp(0,457,0,472,'#fffdf1','#e3ddcf','#a29181'));
     flecks(41,360,471,32,6,26,'#fff7d7ad',1.2);
     // Release point is transformed with the pitching shoulder.
     let origin;
-    player(field,198+59*fire,468-30*fire,1.78,-.22*wind+.74*fire,11*fire,52*arc(unit(time/.93)),true,()=>{
+    if(actors){
+      actors.draw(c,"pitch",time);
+      origin=actors.hand();
+      if(!pitch)ball(origin.x,origin.y,9);
+      flecks(m.fieldSeed||31,origin.x,origin.y,16,12,16,'#fff9e6ad',1.3);
+    }else player(field,198+59*fire,468-30*fire,1.78,-.22*wind+.74*fire,11*fire,52*arc(unit(time/.93)),true,()=>{
       const x=50+27*arc(fire)-32*fire+42*pitch, y=-26-78*wind-28*arc(fire)-12*fire+76*pitch;
       glove(-44,-27-18*wind+19*fire);
       gloss(x,y,18,18,skin);
@@ -801,10 +816,18 @@ const Broadcast = (() => {
       pair.bat=rig.frame('bat');pair.pitch=rig.frame('pitch');
     }catch{}finally{rig?.dispose()}
   }
-  let raf, backdrop;
+  let raf, backdrop, actors, playerScript;
+  function loadPlayers(){
+    if(playerScript)return;
+    playerScript=document.createElement('script');
+    playerScript.src='parks/players.min.js';
+    playerScript.onerror=()=>{playerScript.remove();playerScript=null};
+    document.head.append(playerScript);
+  }
   function stopMotion() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    actors?.dispose(); actors=null;
     get('motion')?.remove();
     get('matchup')?.remove();
   }
@@ -829,14 +852,34 @@ const Broadcast = (() => {
       bar.append(part);
     }
     get('tv').append(bar);
+    if(globalThis.Player3D){
+      try{actors=new globalThis.Player3D.ReplayPlayers(m,ART)}
+      catch{actors=null} // Keep the canvas replay available without hardware WebGL2.
+    }
     const start = performance.now();
+    let previous=start;
     let last = start-1000/60;
     function next(now) {
       if (current !== m || manual()) return stopMotion();
       if (now-last >= 1000/60-.5) {
         const elapsed=(now-start)/1000;
         if(elapsed>=1.45 && bar.isConnected) bar.remove();
-        action(c,backdrop,m,elapsed-1.45,reverse,moundView);
+        if(actors){
+          c.save();
+          try{
+            const time=actors.step((now-previous)/1000);
+            const {x,y,roll}=actors.shake;
+            c.translate(480+x*36,270+y*36);c.rotate(roll);
+            const zoom=1+Math.abs(roll)*2+Math.abs(x+y)*.15;
+            c.scale(zoom,zoom);c.translate(-480,-270);
+            action(c,backdrop,m,time,reverse,moundView,actors);
+          }catch(error){
+            console.warn('Player replay unavailable',error);
+            actors.dispose();actors=null;
+          }finally{c.restore()}
+        }
+        previous=now;
+        if(!actors)action(c,backdrop,m,elapsed-1.45,reverse,moundView);
         last += Math.max(1,Math.floor((now-last+.5)*60/1000))*1000/60;
       }
       raf = requestAnimationFrame(next);
@@ -940,6 +983,7 @@ const Broadcast = (() => {
     cut(manual() ? 3 : 0);
     if (!manual()) {
       clearTimeout(timer);
+      loadPlayers();
       prepareStadium(m);
       backdrop ||= pic('photos/rooms/live.webp');
       // Don't spend the first cut waiting for cold images. Skip failed cameras.

@@ -93,3 +93,11 @@ node tests/broadcast.cjs
 ```
 
 한 구장만 다시 그리려면 두 번째 명령 끝에 `islands`처럼 키를 붙인다. 소스와 번들, 변경된 두 시점의 WebP를 함께 올린다.
+
+## SD 선수 리플레이
+
+`parks/BaseballPlayerSuite.js`는 구장과 별개의 투명 WebGL2 레이어다. 선수 모듈을 바꾼 뒤 구장 빌드와 같은 개발 환경에서 `node parks/buildPlayers.cjs`를 실행하고 `parks/players.min.js`도 함께 올린다. 구장 이미지를 다시 구울 필요는 없다.
+
+`broadcast.js`는 재생할 때만 `ReplayPlayers`를 만들고 컷이 끝나거나 건너뛸 때 해제한다. 구단 마크와 유니폼은 ART에서 읽는다. `step`은 초 단위의 프레임 간격을 받아 모션과 효과를 진행한다. 궤적은 중계에서 그린 공의 좌표를 사용한다. 타격과 베이스 터치 이벤트는 연출 전용이며 경기 결과에 관여하지 않는다. 가속 WebGL2나 선수 번들을 사용할 수 없으면 기존 캔버스 중계가 재생된다.
+
+`node tests/broadcast.cjs`로 양손 장비 배치, 모션 이벤트, 히트스톱과 자원 해제를 확인한다.

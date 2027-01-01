@@ -178,3 +178,45 @@ for(const venue of Object.values(Lg.T)){
 }
 assert.equal(cameraFiles.size,32);
 console.log('16 stadium profiles, two broadcast angles per park passed');
+
+// Check the shipped offline player bundle without requiring GPU access in league CI.
+const fakeContext=new Proxy({}, {get(o,k){
+  if(k==='createLinearGradient')return ()=>({addColorStop(){}});
+  return ()=>{};
+}});
+const suite=vm.runInNewContext(fs.readFileSync(__dirname+'/../parks/players.min.js','utf8')+'\nPlayer3D',{
+  document:{createElement:()=>({getContext:()=>fakeContext})},Path2D:class{}
+});
+for(const handedness of ['L','R']){
+  const roster=['batter','pitcher','catcher','runner','fielder'].map(role=>
+    suite.createChibiPlayer({role,handedness,monogram:ART.monograms.T}));
+  const [bat,pitcher,catcher,runner,fielder]=roster;
+  const scene=bat.root.clone(false);
+  for(const p of roster)scene.add(p.root);
+  const juice=new suite.BaseballJuiceSystem(scene);
+  const events=[];
+  const step=(count,dt=.017)=>{for(let i=0;i<count;i++)juice.step(dt,null)};
+  assert.ok(bat.parts[handedness==='R'?'rightHand':'leftHand'].getObjectByName('bat'));
+  assert.ok(catcher.root.getObjectByName('mask'));
+  assert.ok(runner.root.getObjectByName('slidingMitt'));
+  assert.ok(fielder.root.getObjectByName('glove'));
+  juice.triggerPitch(pitcher,{onRelease:()=>events.push('release')});
+  juice.triggerSwing(bat,{swingType:'power',onImpactWindow:()=>events.push('contact')});
+  step(4,.29);
+  assert.deepEqual(events,['contact','release']);
+  juice.triggerContact(bat.root.position,{quality:'homerun'});
+  assert.equal(juice.step(.05,null).simDt,0);
+  assert.ok(Math.abs(juice.step(.05,null).simDt-.025)<1e-6);
+  juice.triggerCatcherReceive(catcher);
+  step(18);
+  assert.equal(catcher.parts.headGroup.position.y,.89);
+  for(const style of ['head','feet']){
+    juice.startRun(runner);step(12);
+    juice.triggerSlide(runner,{style,onBaseTouch:()=>events.push(style),onComplete:()=>events.push('done')});
+    step(65);
+    assert.equal(runner.parts.headGroup.position.y,1.12);
+  }
+  assert.deepEqual(events.slice(2),['head','done','feet','done']);
+  juice.dispose();roster.forEach(p=>p.dispose());assert.equal(scene.children.length,0);
+}
+console.log('Five SD roles, both hands, event timing, hitstop and disposal passed');

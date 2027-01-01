@@ -1,6 +1,6 @@
-// 세계의 리그들. 고교 200팀, NPB 12팀, AAA 30팀, MLB 30팀이 KBO와 같은 엔진으로 경기를 치르고 같은 칸에 기록을 남긴다.
+// 세계의 리그들. 고교 200팀, NPB 12팀, AAA 30팀, MLB 30팀이 우리 리그와 같은 엔진으로 경기를 치르고 같은 칸에 기록을 남긴다.
 // 선수는 (씨앗, 리그, 팀, 자리)로 언제든 다시 만들어진다. 그래서 세이브에는 아무것도 넣지 않는다. 리그를 옮긴 선수만 x로 알려 준다.
-// 선수의 능력은 자기 리그 평균이 0이다. KBO에 오면 pro만큼 더한다(docs/WORLD.md)
+// 선수의 능력은 자기 리그 평균이 0이다. 우리 리그에 오면 pro만큼 더한다(docs/WORLD.md)
 const World = (({rng, D}, Sim) => {
 const g = Sim.gauss, H = (...a) => { let h = 0x811c9dc5; for (const v of a) { h = Math.imul(h ^ v + 0x9e3779b9, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); h ^= h >>> 16; } return h | 0; }, pick = (r, a) => a[r() * a.length | 0], W = t => t.split(' ');
 const LG = {

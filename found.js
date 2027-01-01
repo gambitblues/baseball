@@ -29,7 +29,7 @@ function pool(s) {
   for (const P of [0, 1]) { const top = a.filter(p => pit(p) === !!P).sort((x, y) => Sim.lvl(y) - Sim.lvl(x)).slice(0, P ? 11 * NT : 10 * NT), m = mean(top.map(Sim.lvl)) - (P ? .1 : .12); a.forEach(p => { if (pit(p) === !!P) { HK.forEach(k => p.r[k] = r2(p.r[k] - m)); p.pt = r2(p.pt - m); } }); } return a;
 }
 // ── 출범 ──
-const air = (s, y) => { const w = Sim.weather(s.seed, y); return {...w, hit: w.hit - .008}; };      // 우리 리그의 공기. 진짜 기록에 맞춘 값
+const air = (s, y) => { const w = Sim.weather(s.seed, y); return {...w, hit: w.hit - .008}; };      // 우리 리그의 공기
 function create(s, t) {
   const D0 = [...D.CLUBS]; if (t) [D0[0], D0[t]] = [D0[t], D0[0]]; const r = R(s, 2); const ps = {}; pool(s).forEach(p => ps[p.id] = p);
   s.G = {ps, teams: D0.map(() => ({bat: {}, bench: [], sp: [], rp: [], w: 0, l: 0, d: 0, log: []})), day: 0, seed: s.seed, env: air(s, 0), park: D0.map(n => LGE().of(n).hr), ph: D0.map(n => LGE().of(n).hit), names: D0, ids: {}, path: []};

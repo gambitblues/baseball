@@ -46,7 +46,7 @@ node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지
 node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지
 node tests/people.cjs    # 스무 해 동안의 나이, 인원, 영구결번, 명예의 전당
-node tests/real.cjs      # 기록이 진짜 야구처럼 나오는지
+node tests/real.cjs      # 기록이 정해 둔 범위 안에 있는지
 node tests/season.cjs    # 글과 경기 장면이 같은 일인지, 승패표
 node tests/world.cjs     # 고교·NPB·AAA·MLB
 node tests/club.cjs      # 구단 조직, 2군, 뎁스차트

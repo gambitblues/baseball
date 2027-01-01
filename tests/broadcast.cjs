@@ -220,3 +220,48 @@ for(const handedness of ['L','R']){
   juice.dispose();roster.forEach(p=>p.dispose());assert.equal(scene.children.length,0);
 }
 console.log('Five SD roles, both hands, event timing, hitstop and disposal passed');
+
+// Fielding uses the existing motion clock, including short jobs and reentrant throws.
+for(const handedness of ['R','L']){
+  const f=suite.createChibiPlayer({role:'fielder',handedness});
+  const scene=f.root.clone(false);
+  scene.add(f.root);
+  f.root.position.set(3,2,1);
+  const j=new suite.BaseballJuiceSystem(scene);
+  assert.equal(suite.attachFieldingActions(j),j);
+  const events=[];
+  const point=v=>assert.ok(v.toArray().every(Number.isFinite));
+  const release=pos=>{point(pos);events.push('release')};
+  const complete=()=>events.push('done');
+  for(const kind of ['DiveCatch','JumpCatch','WallJumpCatch']){
+    for(const success of [false,true]){
+      events.length=0;
+      j.ballTrail.start();j.startRun(f);j.step(.1);
+      const side=handedness==='R'?'right':'left';
+      j['trigger'+kind](f,{side,catchSuccess:success,wallBackZ:.45,
+        onWallKick:pos=>{point(pos);assert.ok(pos.z>1);events.push('kick')},
+        onCatch:(pos,ok)=>{
+          point(pos);assert.equal(ok,success);events.push('catch');
+          assert.equal(j.ballTrail.active,!success);
+          if(kind==='DiveCatch')assert.equal(pos.x>3,side==='right');
+          if(success)assert.ok(j.hitstopTimer>0);
+        },onComplete:complete});
+      j.step(1.3);j.step(.3);
+      assert.deepEqual(events,kind==='WallJumpCatch'?['kick','catch','done']:['catch','done']);
+      assert.equal(f.parts.headGroup.position.y,1.12);
+    }
+  }
+  events.length=0;
+  j.triggerDoublePlayPivot(f,{pivotDir:handedness==='R'?'left':'right',
+    onBagTouch:pos=>{point(pos);events.push('bag')},onRelease:release,onComplete:complete});
+  for(let i=0;i<60;i++)j.step(1/60);
+  assert.deepEqual(events,['bag','release','done']);
+  events.length=0;
+  j.triggerJumpCatch(f,{onCatch:()=>j.triggerQuickThrow(f,{onRelease:release,onComplete:complete}),
+    onComplete:()=>assert.fail('replaced jump completed')});
+  j.step(.9);j.step(.7);
+  assert.deepEqual(events,['release','done']);
+  assert.throws(()=>j.triggerQuickThrow(f,{duration:0}),/duration/);
+  j.dispose();f.dispose();assert.equal(scene.children.length,0);
+}
+console.log('Five fielding actions, misses, skipped frames and chained throws passed');

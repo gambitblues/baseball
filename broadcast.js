@@ -55,6 +55,8 @@ const Broadcast = (() => {
       night:fall || !!venue.dome || venue.look==='science',
       batSeed:equipmentSeed(kit(offense),batter??hitter?.n),
       fieldSeed:equipmentSeed(kit(defense),pitcher??thrower?.n), inning:e.inn||1,
+      fieldPos:e.pos, flyError:type==='e' && e.th===false,
+      pivotName:s.G.ps[e.sec]?.n, pivotNo:s.G.ps[e.sec]?.no,
       type, look:venue.look, park: ART.location(venue.park), turf: 'parks/' + venue.look + '-turf.webp', stadium: 'parks/' + venue.look + '-' + weather + '.webp',
       visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
@@ -600,7 +602,8 @@ const Broadcast = (() => {
       haze(151,20,450,'#ffeaaa36');
       return;
     }
-    if(reverse && time>=.94 && ['hr','k','go','dp','e'].includes(type) &&
+    const wallShot=actors?.homer&&time>=actors.cut;
+    if(!wallShot && reverse && time>=.94 && ['hr','k','go','dp','e'].includes(type) &&
        (type==='hr'||type==='k'||time<=1.68)){
       c.drawImage(reverse,0,0);
       globalThis.Stadium3D?.drawAmbient(c,m.look,time,false);
@@ -657,7 +660,7 @@ const Broadcast = (() => {
       }
       return;
     }
-    if(time>1.68 && ['dp','go','e','cs','sb'].includes(type)) {
+    if(wallShot || time>1.68 && ['dp','go','e','cs','sb'].includes(type)) {
       const u=unit((time-1.68)/1.32), run=unit(u/.54), relay=unit((u-.54)/.46);
       const steal=type==='cs'||type==='sb', dive=type==='go';
       // Cut to the bag. A throw to second beats the runner only on a caught stealing.
@@ -672,6 +675,7 @@ const Broadcast = (() => {
       c.drawImage(bg,236,462,450,70,0,285,960,210);
       c.restore();
       oval(490,375,53,17,'white');
+      if(actors?.fielding)return actors.drawFielding(c,ball);
       if(actors)actors.draw(c,"bag",time);
       else {
       if(steal){
@@ -901,7 +905,7 @@ const Broadcast = (() => {
         timer = setTimeout(() => {
           animate();
           const long = ['dp','go','e','cs','sb'].includes(current.type);
-          timer = setTimeout(() => cut(3), raf ? (long ? 4450 : 3390) : 0);
+          timer = setTimeout(() => cut(3), raf ? (actors?.homer ? 4680 : long ? 4450 : 3390) : 0);
         }, times[index]);
       } else timer = setTimeout(() => cut(index + 1), times[index]);
     }

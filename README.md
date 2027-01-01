@@ -41,6 +41,7 @@ node tests/gen.cjs 3 10  # 다섯 세대: 돈, 기억, 구단주, 글의 되풀�
 node tests/box.cjs       # 박스스코어를 더하면 점수판과 같은지
 node tests/app.cjs       # 앱처럼 쓰기
 node tests/move.cjs      # 저장 옮기기
+sh tests/pages.sh        # 공개 주소에 올리기
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지
 node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지

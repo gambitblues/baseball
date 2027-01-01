@@ -10,8 +10,10 @@
 | `data.js` | 선수 여섯 명과 글. 사람마다 진짜 모습이 셋이다 |
 | `rules.js` | 화면과 상관없는 규칙. 씨앗이 같으면 같은 겨울 |
 | `ui.js`, `index.html` | 화면 |
-| `park-clear.webp`, `park-rain.webp` | 야구장 그림(맑은 밤, 비 오는 날) |
-| `art/park.py` | 야구장을 Blender로 만드는 코드. `pip install bpy` 뒤 `python3 art/park.py clear 1200 32` |
+| `park-clear.webp`, `park-game.webp`, `park-rain.webp` | 야구장 그림(빈 구장, 관중이 찬 밤, 비 오는 날) |
+| `play/` | 경기 장면 영상 열한 개와 마지막 장면 그림 |
+| `ball.webp`, `bolt.webp` | 야구공, 번개 |
+| `art/` | 그림과 영상을 Blender로 만드는 코드(`pip install bpy`). `park.py` 구장, `play.py` 경기 장면, `extras.py` 공과 번개, `all.sh` 장면 전부 |
 | `docs/PLAN.md` | 기획안 |
 | `docs/DESIGN.md` | 디자인 기조 (기획자 작성, 6장은 화면의 말) |
 
@@ -20,5 +22,6 @@
 node tests/balance.cjs   # 읽는 단장이 찍는 단장보다 한 계단 넘게 위인지
 node tests/play.cjs      # 무작위로 23판 (Playwright 필요, 화면은 shots/에 남는다)
 node tests/stats.cjs     # 선수 기록이 계산과 맞는지
+node tests/clips.cjs     # 글과 경기 장면이 같은 일인지, 파일이 다 있는지
 node tests/design.cjs    # 글자·간격·대비·키보드·200% 글자
 ```

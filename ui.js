@@ -16,13 +16,26 @@ const stats = p => `<dl class="st" aria-label="작년 기록">${p.st.map(([k, v]
 const year = p => { const d = s.deal[p.id], w = s.w[p.id]; return d === 'M' && w === 2 ? p.ym : !ours(d) && p.ya && p.ya[w] || p.yr[w]; };
 const head = (k, t, d, h = 'h2') => `<div class="who">${face(k)}<div><${h} tabindex="-1">${t}</${h}><p class="dim">${d}</p></div></div>`;
 
+// 경기 장면. 소리는 없고 한 번 나온 뒤 멈춘다. 못 트는 기기에서는 마지막 장면 그림이 보인다
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let on = null, spent = null;
+function tv(c) {
+  const v = $('clip'); $('tv').hidden = !c; if (c === on) return; on = c; v.pause();
+  if (!c) { v.removeAttribute('src'); v.innerHTML = ''; return; }
+  v.poster = `play/${c}.webp`; v.innerHTML = `<source src="play/${c}.mp4" type="video/mp4"><source src="play/${c}.webm" type="video/webm">`; v.load(); $('again').hidden = !calm.matches; if (!calm.matches) roll();
+}
+const roll = () => { const p = $('clip').play(); if (p) p.then(() => { $('again').hidden = true; }, () => { $('again').hidden = false; }); };
 function bar() {
   const when = !s ? '' : {owner:'12월', first:'12월', phone:'12월', kid:'1월', camp:'2월', end:'10월'}[s.step] || ['5월', '7월', '9월'][s.n];
-  $('bar').innerHTML = s && s.step === 'market' ? `<span>남은 기회 <b>${s.act}번</b></span><span>남은 돈 <b>${s.cash}억</b></span>` : `<span>군산 등대</span><span>${when}</span>`;
-  // 7월 경기 날에는 비가 온다. 비 오는 그림은 그 전에 미리 받아 둔다
-  const wet = !!s && s.n === 1 && ['night', 'visit'].includes(s.step);
-  if (s && (wet || ['camp', 'night'].includes(s.step)) && !$('wet').src) $('wet').src = 'park-rain.webp';
-  $('wet').hidden = $('rain').hidden = !wet; $('park').className = s ? '' : 'tall';
+  $('bar').innerHTML = s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">남은 기회 <b>${s.act}번</b></span><span>남은 돈 <b>${s.cash}억</b></span>` : `<span>군산 등대</span><span>${when}</span>`;
+  // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비
+  const night = !!s && ['night', 'visit'].includes(s.step), wet = night && s.n === 1, now = wet ? 'wet' : !s || night || s.step === 'end' ? 'game' : 'clear';
+  const FILE = {clear: 'park-clear.webp', game: 'park-game.webp', wet: 'park-rain.webp'}, need = k => { if (!$(k).getAttribute('src')) $(k).src = FILE[k]; };
+  need(now); if (s && ['camp', 'night'].includes(s.step)) need('wet');
+  for (const k in FILE) $(k).hidden = k !== now;
+  tv(s && s.step === 'night' ? nightClip(s, s.ids[s.n]) : null);
+  $('rain').hidden = $('storm').hidden = !wet; $('park').className = !s ? 'tall' : ($('tv').hidden ? '' : 'tv') + (wet ? ' wet' : ''); $('spots').hidden = !$('tv').hidden;
+  spent = s ? s.act : null;
   const live = s && s.step === 'market' && !s.ring;
   $('spots').innerHTML = !s || ['owner', 'first'].includes(s.step) ? '' : PEOPLE.map(p => {
     const d = s && s.deal[p.id], us = ours(d), off = d === 'no' || d === 'gone';
@@ -109,6 +122,8 @@ function act(a) {
   if (sure) $('card').lastElementChild.scrollIntoView({block: 'end'});
   if (k === 'look') { const n = document.querySelector('.said .new'); if (n) n.scrollIntoView({block: 'nearest'}); }
 }
+$('again').addEventListener('click', () => { $('clip').currentTime = 0; roll(); });
+$('clip').addEventListener('ended', () => { $('again').hidden = false; });
 $('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < 250) return; last = now; act(b.dataset.a); });
 $('card').addEventListener('pointerdown', point);
 $('card').addEventListener('pointermove', point);

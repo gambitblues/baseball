@@ -45,5 +45,7 @@ function nights(s) {
   return [...D.PEOPLE].sort((a, b) => score(b) - score(a)).slice(0, 3).map(p => p.id);
 }
 const nightText = (s, id) => { const p = person(id), d = s.deal[id], w = s.w[id]; return d === 'L' ? p.ours[w] : d === 'M' ? (w === 2 ? p.mid : p.mid1 || p.ours[1]) : p.away[w]; };
+const nightClip = (s, id) => { const c = person(id).clip, d = s.deal[id], w = s.w[id]; return (d === 'L' ? c.L[w] : d === 'M' ? (w === 2 ? c.M : p1(c, id)) : c.A[w]) || null; };
+const p1 = (c, id) => person(id).mid1 ? 0 : c.L[1];
 D.PEOPLE.forEach(p => { p.cL = p.costL; p.cM = p.costM; });
-if (typeof module !== 'undefined') module.exports = {rng, person, fresh, look, offer, close, gain, season, nights, nightText, right, ours, used, open, D};
+if (typeof module !== 'undefined') module.exports = {rng, person, fresh, look, offer, close, gain, season, nights, nightText, nightClip, right, ours, used, open, D};

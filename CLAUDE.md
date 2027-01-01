@@ -15,7 +15,9 @@
 - 되돌릴 수 없는데 실수로 누르기 쉬운 것만 한 번 더 묻는다.
 - 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다(`ui.js` draw).
 - 색은 셋: 배경 `#F3F3F3`, 글자와 주요 요소 `#545556`, 포인트 `#DCD1B7`(글자색으로 쓰지 않는다).
+- **3D 작업 순서(기획자 확정): 모델링 → 바탕색 → 질감 → 재질 → 조명 → 폭포와 물안개 → 폭풍 → 후처리.** 구장은 `art/park.py`, 경기 장면은 `art/play.py`. 휴대폰을 위해 실시간 3D 대신 미리 그린 그림과 영상을 쓴다.
+- 밤 경기 글을 쓰거나 고치면 `data.js`의 `clip`도 맞춘다(-h 우리 수비, -a 우리 공격). `tests/clips.cjs`가 글과 장면이 다르면 막는다. 새 장면은 `python3 art/play.py k-h 8 0.5,1.4,2.6`으로 몇 순간만 먼저 본다.
 - 야구장은 `art/park.py`가 만든다(원본 `art/*.blend`). 카메라를 바꾸면 `art/spots.json`의 자리를 `data.js`의 x, y로 옮긴다. 눈 덮인 구장은 쓰지 않는다. 비는 7월 경기 날에만 온다.
 
 ## 고친 뒤
-`node tests/balance.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
+`node tests/balance.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`, `node tests/clips.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.

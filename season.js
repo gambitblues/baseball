@@ -41,9 +41,12 @@ function tell(G, e) {
   return T ? T() : '';
 }
 const known = s => new Set(s.cast.map(p => p.id));
+// Keep only the selected play's broadcast details when the monthly event list is cleared.
+const frame = ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg}) =>
+  ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg});
 function pickScene(s, ev, n = 1) {
   const G = s.G, se = s.se, WHO = known(s), near = e => [e.id, e.v, e.c, e.sec].some(i => WHO.has(i)) ? WHO.has(e.id) ? 4.5 : 2 : Object.values(G.ids).some(i => [e.id, e.c, e.sec].includes(i)) ? 1.6 : 0;
-  return ev.map(e => ({e, c: CLIP(e)})).filter(x => x.c && (x.e.tx || G.ps[x.e.id])).map(x => ({...x, v: x.e.w + near(x.e) - se.clips.filter(c => c === x.c).length * 3.4 - (se.clips.at(-1) === x.c ? 3 : 0)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => { se.clips.push(x.c); return {clip: x.c, t: x.e.tx || tell(G, x.e), d: x.e.d}; });
+  return ev.map(e => ({e, c: CLIP(e)})).filter(x => x.c && (x.e.tx || G.ps[x.e.id])).map(x => ({...x, v: x.e.w + near(x.e) - se.clips.filter(c => c === x.c).length * 3.4 - (se.clips.at(-1) === x.c ? 3 : 0)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => { se.clips.push(x.c); return {clip: x.c, play: frame(x.e), t: x.e.tx || tell(G, x.e), d: x.e.d}; });
 }
 // ── 신문 ── 그달에 실제로 있었던 일만
 const snap = s => Object.fromEntries(s.cast.filter(p => s.G.ps[p.id]).map(p => [p.id, {...s.G.ps[p.id].x}]));
@@ -71,7 +74,7 @@ function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const s
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
-  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; if (se.today.clip) se.lastc = se.today.clip;
+  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); }
   if (G.day >= ENDS[se.m]) finish(s); return se.today;
 }
 function finish(s) {

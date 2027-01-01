@@ -15,7 +15,16 @@ const run=async(W,o={})=>{const c=await b.newContext({viewport:{width:W,height:W
   if(/비 오는 날/.test(await p.innerText('#card'))!==(await p.locator('#rain:visible').count()>0)&&await p.locator('.tabs:visible').count()&&await p.locator('.night').count())bad.add('비 오는 날인데 비가 안 옴');
   for(const x of await p.evaluate(()=>{const out=[],seen=new Map();for(const e of document.querySelectorAll('#card p,#card li,#card .go,#card h2,#card h3')){if(!e.getClientRects().length||!e.checkVisibility({contentVisibilityAuto:true}))continue;const t=e.textContent.trim();if(t.length>110)out.push('너무 긴 글 '+t.length+': '+t.slice(0,30));if(e.matches('p')&&t.length>8&&!/^(올해|작년) |^.{2,6}, \d\d세|백분위|시장, |마켓, |에이전트가 부른|나눠 보면/.test(t)){if(seen.has(t))out.push('같은 말 두 번: '+t);seen.set(t,1)}out.push('말:'+t)}return out}))if(!x.startsWith('말:'))bad.add(x);else if(HARD.test(x)||/undefined|NaN/.test(x))bad.add('어려운 말: '+x.slice(2,60));
   if(await p.locator('[data-a^=offer]').count()&&await p.locator('.st dd').count()<6)bad.add('선수 기록이 안 보임');
-  if(await p.locator('#tv:visible').count()){const v=await p.evaluate(()=>{const v=document.querySelector('#clip');return{err:!!v.error,src:v.currentSrc||v.querySelector('source')?.src,again:!document.querySelector('#again').hidden}});if(v.err||!v.src)bad.add(`[${W}] 경기 장면이 안 나옴 ${v.src}`);if(o.calm&&!v.again)bad.add('동작 줄이기인데 다시 보기 단추가 없음')}
+  if(await p.locator('#tv:visible').count()){
+    const ok=await p.evaluate(async()=>{
+      const images=[...document.querySelectorAll('#clip img')];
+      await Promise.all(images.map(img=>img.decode().catch(()=>{})));
+      return images.length===3 && images.every(img=>img.naturalWidth>0) &&
+        !document.querySelector('#again').hidden && !document.querySelector('#score').hidden &&
+        !performance.getEntriesByType('resource').some(r=>/\.(mp4|webm)$/.test(r.name));
+    });
+    if(!ok)bad.add(`[${W}] 만화 컷, 점수판, 다시 보기 또는 영상 요청 확인`);
+  }
   await p.evaluate(()=>{const f=[...document.querySelectorAll('#card details.row')];if(document.querySelector('#card [data-a^="take"]')&&!f.some(x=>x.open))f[Math.random()*f.length|0].open=true});await p.waitForTimeout(30);  const as=await p.evaluate(()=>[...document.querySelectorAll('#card .go:not(:disabled)')].filter(b=>b.checkVisibility({contentVisibilityAuto:true,visibilityProperty:true})&&!/^(pg|hire|fire:|team|plan|camp5|renew|scout|more|w:|fd:f|cm:f)/.test(b.dataset.a)).map(b=>[b.dataset.a,b.innerText])),t=as.map(x=>x[1]),sel=j=>`#card .go[data-a="${as[j][0]}"]`;done=t.some(x=>/다음 겨울로|구단주가 부른다/.test(x));if(done)break;if(!t.length){await p.locator('#card [data-a^="pg"]').last().click();await p.waitForTimeout(260);continue}let j=(i*7+W)%t.length;if(t.length>1&&/겨울 끝내기/.test(t[j]))j=0;if(t.some(x=>/더 할래요/.test(x)))j=looked++?1:0;
   if(o.key){const before=await p.innerText('#card');for(let n=0;n<90;n++){const hit=await p.evaluate(([j])=>document.activeElement===document.querySelector(j),[sel(j)]);if(hit)break;await p.keyboard.press('Tab')}await p.keyboard.press('Enter');await p.waitForTimeout(270);if(await p.innerText('#card')===before)bad.add('키보드로 안 넘어감: '+t[j]);if(await p.evaluate(()=>document.activeElement===document.body))bad.add('위치를 잃음: '+t[j])}
   else{await p.locator(sel(j)).first().click();await p.waitForTimeout(260)}}

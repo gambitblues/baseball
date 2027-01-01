@@ -47,7 +47,7 @@ function tv(c) {
 }
 const roll = () => { const p = $('clip').play(); if (p) p.then(() => { $('again').hidden = true; }, () => { $('again').hidden = false; }); };
 function bar() {
-  const when = !s ? '' : (['final', 'fired', 'off', 'offers'].includes(s.step) ? '' : ['owner', 'first', 'phone', 'winter'].includes(s.step) ? `${year() - 1}년 ` : `${year()}년 `) + ({owner:'12월', first:'12월', phone:'12월', winter:'12월', kid:'1월', event:'1월', camp:'2월', farm:'2월', fall:'10월', end:'11월', fired:'11월', off:'11월', final:'', offers:'2026년 11월', imports:'1월', office:'12월'}[s.step] ?? (s.se ? Year.MONTH[s.se.m] : ''));
+  const when = !s ? '' : (['final', 'fired', 'off', 'offers'].includes(s.step) ? '' : ['owner', 'first', 'phone', 'winter'].includes(s.step) ? `${year() - 1}년 ` : `${year()}년 `) + ({owner:'12월', first:'12월', phone:'12월', winter:'12월', kid:'1월', event:'1월', camp:'2월', farm:'2월', fall:'10월', end:'11월', fired:'11월', off:'11월', final:'', offers:'2026년 11월', imports:'1월', office:'12월', squad:'1월'}[s.step] ?? (s.se ? Year.MONTH[s.se.m] : ''));
   $('bar').innerHTML = s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">남은 기회 <b>${s.act}번</b></span><span class="rt">남은 돈 <b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '스무 번째 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`;
   // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비
   const night = !!s && ['month', 'fall'].includes(s.step), wet = night && s.step === 'month' && s.se.m === 3, now = wet ? 'wet' : !s || night || ['end', 'fired', 'off', 'final'].includes(s.step) || s.se ? 'game' : 'clear';
@@ -83,6 +83,7 @@ const V = {
     if (s.ring) return h + btn('ring', s.ring === 'phone' || s.ring === 'event' && s.now.tel ? '전화 받기' : '문 열어 주기', s.ring === 'phone' || s.ring === 'event' && s.now.tel ? '전화가 와요' : '누가 왔어요', 'main');
     if (!d && s.act) {
       if (seen.length < 3) h += `<p class="q">${seen.length ? '더' : '누구한테'} 물어볼까요?</p>` + asks(p, 'look', seen);
+      if (p.sal && !p.mine && !opening(s)) h += `<p>작년 연봉은 ${Squad.won(p.sal)} 원. ${Squad.keepN(p.sal) ? `데려오면 ${Squad.keepN(p.sal)}명을 묶고, 나머지 가운데 한 명을 보상으로 줘야 해요.` : '보상선수는 없어요.'}</p>`;
       h += '<p class="q">계약할까요?</p>' + ['L', 'M'].map(k => { const c = k === 'L' ? p.cL : p.cM, no = c > s.cash; return btn('offer:' + k, p['t' + k], `1년에 ${c}억${no ? ', 돈이 모자라요' : ''}`, '', no ? 'disabled' : ''); }).join('') + '<p class="dim">선수가 거절하면 다른 팀으로 가요.</p>';
     }
     if (s.act && n && !s.f.tour && !s.y) h += '<p class="note">야구장에서 다른 선수도 눌러 보세요.</p>';
@@ -101,6 +102,7 @@ const V = {
   event: () => { const e = s.now; return head(e.face || e.id, e.who, e.sub || '단장실') + `<p>${e.t}</p>${e.t2 ? `<p>${e.t2}</p>` : ''}<p class="q">${e.q}</p>` + e.o.map(x => btn('ev:' + x[0], x[1])).join(''); },
   imports: () => Office.imports(),
   office: () => Office.desk(),
+  squad: () => Office.squad(),
   farm: () => { const c = s.cp, p = s.G.ps[c.id], m = s.mem.filter(x => x.id === c.id).at(-1); return head(c.id, c.n, `2군 ${c.pos}, ${c.age}세`) + `<p>2군 감독이 보고서를 가져왔어요. ${c.t} ${c.t2}</p>` + (m ? `<p>${2027 + m.y}년, ${m.t}.</p>` : '') + `<p class="q">올해는 어디서 뛰게 할까요?</p>` + btn('farm:start', '1군 주전으로 쓴다') + btn('farm:bench', '1군에서 백업으로 쓴다') + btn('farm:stay', '2군에서 매일 뛰게 한다'); },
   fired: () => { const o = s.off1; return head(Career.own(s).f, '구단주 ' + Career.own(s).n, '단장실') + `<p>“${Career.own(s).fire}”</p><p>짐을 싸는데 전화가 왔어요. ${Year.jo(s.G.names[o.t], '이', '가')} 단장을 찾는대요.</p><p class="q">어떻게 할까요?</p>` + btn('fired:team', `${s.G.names[o.t]}로 간다`.replace(/(.)로 간다$/, (_, c) => { const k = (c.charCodeAt(0) - 0xAC00) % 28; return c + (k && k !== 8 ? '으로' : '로') + ' 간다'; })) + btn('fired:tv', '해설위원으로 1년 지낸다') + btn('fired:quit', '야구를 그만둔다'); },
   off: () => { const o = s.off; return `<h2 tabindex="-1">해설위원으로 보낸 한 해</h2><p>마이크 앞에 앉으니 단장실에서는 안 보이던 게 보였어요. ${year()}년 우승은 ${s.G.names[o.champ]}, ${Year.jo(o.old, '은', '는')} ${o.rk}위였어요.</p>` + papers(o.seen.map(x => [`${x[0]} ${x[1]}`, x[2]])) + (s.y + 1 >= Career.LIMIT ? btn('final', '돌아보기', '', 'main') : `<p>겨울이 되자 ${s.G.names[s.off1.t]}에서 연락이 왔어요.</p><p class="q">다시 단장을 해 볼까요?</p>` + btn('fired:team', '다시 해 본다') + btn('fired:quit', '해설이 더 재밌다')); },
@@ -173,6 +175,7 @@ function act(a) {
   else if (k === 'sure' || k === 'stay') top = false;
   else if (k === 'goal') { s.f.goal = v; s.step = 'office'; if (!opening(s)) sel = s.mk[0].id; }
   else if (k === 'desk') { Club.settle(s); s.step = opening(s) ? 'first' : 'market'; }
+  else if (k === 'squad') { Squad.finish(s); Abroad.imports(s); }
   else if (k === 'pg') pg = a.slice(3);
   else if (Office.ACTS.includes(k)) { const q = Office.act(k, a); if (q !== undefined) pg = q; else top = false; }
   else if (k === 'take') { Career.take(s, +v); sel = s.sel || 'jh'; }
@@ -189,7 +192,7 @@ function act(a) {
   else if (k === 'ring') { s.step = s.ring; s.ring = null; }
   else if (k === 'own') { s.f.own = v; s.step = 'market'; }
   else if (k === 'kid') { s.f.kid = v; s.step = 'market'; }
-  else if (k === 'end') { close(s); s.news = []; if (!opening(s)) { Career.settle(s); Abroad.imports(s); } else s.step = 'camp'; }
+  else if (k === 'end') { close(s); s.news = []; if (!opening(s)) { Career.settle(s); s.step = 'squad'; } else s.step = 'camp'; }
   else if (k === 'camp') { s.f.camp = v; Year.start(s); Year.month(s); s.step = 'month'; s.tab = 'now'; }
   else if (k === 'tab') { s.tab = v; top = false; }
   else if (k === 'visit') { s.f.visit = v; top = false; const id = v === 'g' ? s.G.ids.ga : v; if (v !== 's') remember(s, id, 'hang', '비 오는 날 같이 시간을 보냄', .7); s.hb.warm++; }

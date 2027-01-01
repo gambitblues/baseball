@@ -70,7 +70,7 @@ function build(seed, lg, y, x) {
       const get = (i, ok) => { const p = a.filter(p => !use.has(p) && ok(p)).sort(lv)[0]; if (p) { use.add(p); ps[p.id] = p; return p.id; } const m = man(seed, lg, t, i, y, x); ps[m.id] = m; return m.id; };
       for (const pos of ['포수', '유격수', '중견수', '3루수', '2루수', '1루수', '우익수', '좌익수', '지명타자']) T.bat[pos] = get(POS.indexOf(pos), p => !P(p) && fit(p, pos));
       for (let i = 9; i < 13; i++) T.bench.push(get(i, p => !P(p) && (i === 9 ? p.pos === '포수' : p.pos !== '포수'))); T.bench.forEach(id => { const p = ps[id]; p.slot = p.pos; if (p.pos !== '포수') p.pos = /익수|견수|외야/.test(p.pos) ? '외야수' : '내야수'; });
-      for (let i = 13; i < 18; i++) { const id = get(i, p => P(p) && p.pos === '선발투수'); ps[id].r.st = Math.max(ps[id].r.st, 13); T.sp.push(id); } for (let i = 18; i < 25; i++) { const id = get(i, P); ps[id].r.st = Math.min(ps[id].r.st, 4); T.rp.push(id); } a.forEach(p => { if (!ps[p.id]) ps[p.id] = p; });
+      for (let i = 13; i < 18; i++) { const id = get(i, p => P(p) && p.pos === '선발투수'); ps[id].r.st = Math.max(ps[id].r.st, 13); T.sp.push(id); } for (let i = 18; i < 25; i++) { const id = get(i, P); ps[id].r.st = Math.min(ps[id].r.st, 4); T.rp.push(id); } a.forEach(p => { if (ps[p.id]) return; ps[p.id] = p; if (P(p)) { p.r.st = Math.min(p.r.st, 6); T.rp.push(p.id); } else { p.slot = p.pos; if (p.pos !== '포수') p.pos = /익수|견수|외야/.test(p.pos) ? '외야수' : '내야수'; T.bench.push(p.id); } });
     } else SLOT.forEach(([pos], i) => { let p = x && x.in && x.in.find(q => q.ab.lg === lg && q.ab.t === t && q.ab.i === i); if (p) { const d = L.pro, r = {...p.r}; for (const k of ['k', 'b', 'p', 'h']) r[k] -= d; p = {...p, r, t, lg, nat: '한국', x: Sim.zero('st' in p.r)}; } else p = man(seed, lg, t, i, y, x); ps[p.id] = p; i < 9 ? T.bat[pos] = p.id : i < 13 ? T.bench.push(p.id) : i < 18 ? T.sp.push(p.id) : T.rp.push(p.id); });
     teams.push(T);
   }
@@ -81,7 +81,7 @@ function pairs(n, k) { const o = [0, ...Array.from({length: n - 1}, (_, i) => (i
 const CUP = ['무궁화기', '소나무기', '한가람기', '가을볕기'];
 function play(G, to) {
   const n = G.teams.length;
-  if (G.lg !== 'HS') { const N = Math.min(to ?? 999, LG[G.lg].games); for (; G.day < N; G.day++) { const k = G.day / 3 | 0, fl = (k / (n - 1) | 0) % 2; const r = rng(H(G.seed, G.day)); for (const [a, b] of pairs(n, k % (n - 1))) Sim.game(G, fl ? b : a, fl ? a : b, r, {last: G.lg === 'NPB' ? 12 : G.lg === 'FUT' ? 10 : 40}); } return G; }
+  if (G.lg !== 'HS') { const N = Math.min(to ?? 999, LG[G.lg].games); for (; G.day < N; G.day++) { const k = G.day / 3 | 0, fl = (k / (n - 1) | 0) % 2; const r = rng(H(G.seed, G.day)); if (G.lg === 'FUT') G.teams.forEach(T => { T.bench.push(T.bench.shift()); T.rp.push(T.rp.shift()); }); for (const [a, b] of pairs(n, k % (n - 1))) Sim.game(G, fl ? b : a, fl ? a : b, r, {last: G.lg === 'NPB' ? 12 : G.lg === 'FUT' ? 10 : 40}); } return G; }
   const r = rng(G.seed);
   // 고교: 권역 열 팀씩 주말리그 18경기, 그다음 64팀이 나가는 전국대회 네 번. 많이 이긴 팀은 40경기쯤 한다
   for (let d = 0; d < 18; d++, G.day += 3) for (let z = 0; z < 20; z++) for (const [a, b] of pairs(10, d % 9)) Sim.game(G, z * 10 + (d > 8 ? b : a), z * 10 + (d > 8 ? a : b), r, {sp: [d, d]});

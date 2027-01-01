@@ -42,7 +42,7 @@ function start(s) {
   const fo = G.ps[G.ids.fo].r; for (const k of ['k', 'b', 'p', 'h']) fo[k] -= 1.15;
   G.ps.bo = {id: 'bo', n: '봉하준', pos: '선발투수', age: 21, t: 0, farm: 1, pt: .2 + rng(s.seed ^ 0x55)() * 1.3, c: 9, r: P0(-.7, -.9, -.6, -.6, 15), x: Sim.zero(1)};
   G.ps.mu = {id: 'mu', n: '문이건', pos: '외야수', age: 20, t: 0, farm: 1, pt: .2 + rng(s.seed ^ 0x56)() * 1.3, c: 9, r: R0(-.8, -.8, -.5, -.7, .8, .1), x: Sim.zero()};
-  s.cast.push({id: 'bo', n: '봉하준'}, {id: 'mu', n: '문이건'}, {id: G.ids.ga, n: '윤가온'}); s.G = G; s.se = newSe(s); if (s.org) { CL().stock(s, 18); CL().apply(s); CL().farmList(s); }
+  s.cast.push({id: 'bo', n: '봉하준'}, {id: 'mu', n: '문이건'}, {id: G.ids.ga, n: '윤가온'}); s.G = G; s.se = newSe(s); if (s.org) { CL().stock(s, 40); require2().init(s); CL().sweep(s); CL().apply(s); CL().farmList(s); }
   PEOPLE.forEach(p => { const d = s.deal[p.id]; if (ours(d)) remember(s, p.id, 'sign', `${d === 'L' ? p.tL : p.tM} 계약`, 1); else if (p.mine) remember(s, p.id, 'left', `계약을 안 해서 ${to(p.club)} 감`, d === 'gone' ? -1 : 0); else if (d === 'no') remember(s, p.id, 'no', `제안을 거절하고 ${to(p.club)} 감`); if (G.ps[p.id]) G.ps[p.id].c = ours(d) ? s.ct[p.id].y : 3; if (G.ps[p.id] && !G.ps[p.id].farm) G.ps[p.id].pt = Math.max(Sim.lvl(G.ps[p.id]), p.id === 'mj' ? .8 : -9); });
   if (f.broke) remember(s, G.ids.ga, 'broke', '“네 자리야”라고 하고 구도현을 데려옴', -2); else if (f.kid === 'yours') remember(s, G.ids.ga, 'talk', '“네 자리야”라고 말함', 1);
 }
@@ -106,7 +106,7 @@ function paper(s, from) {
 function month(s) {
   const se = s.se, G = s.G, from = G.day; se.m++; const ev = []; se.snap0 = snap(s);
   while (G.day < ENDS[se.m]) { if (se.back && G.day === se.back.d) { back(s); } if (opening(s) && G.day === 0) Object.values(G.ps).forEach(p => { if (p.t === 0) p.rs = {...p.r}; }); const g = Sim.day(G); ev.push(...g.ev); }
-  se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; se.card = card(s) || card(s, 4);
+  se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; se.card = card(s) || card(s, 4); if (s.org && se.m === 2) { const b = require2().discharge(s); if (b.length) se.paper.push([`${b.map(p => p.n).slice(0, 3).join(', ')} 전역`, '열여덟 달 만에 유니폼을 다시 입었다. 2군에서 몸을 만든다.']); }
   // 다른 팀에 있는 사람들의 소식
   if (!opening(s)) { Career.midyear(s); return; }
   const gone = (id, m, t) => { if (se.m === m && G.ps[id] && G.ps[id].t !== 0 && s.w[id] === 1) { out(G, id); se.paper.push(t); } };
@@ -114,6 +114,7 @@ function month(s) {
 }
 function back(s) { const G = s.G, b = s.se.back; s.se.back = null; delete G.ps[b.id].dl; const T = G.teams[0], i = T.bench.indexOf(b.id); if (i >= 0) { T.bench[i] = T.bat[b.pos]; T.bat[b.pos] = b.id; } if (b.r) Object.assign(G.ps[b.id].r, b.r); }
 // ── 단장이 정할 일 ── t 상황, q 질문, o 선택지 [열쇠, 말, 덧붙임]
+const require2 = () => typeof module !== 'undefined' ? require('./squad.js') : globalThis.__squad;
 const CL = () => typeof module !== 'undefined' ? require('./club.js') : globalThis.__club;
 const MGR = ['최창도', '문경식', '서동환', '백인호', '나상철', '구본혁'], mgr = s => s.org ? CL().nm(s, 'mgr') : MGR[(s.mg || 0) % MGR.length];
 const track = (s, p) => { if (!s.cast.some(c => c.id === p.id)) s.cast.push({id: p.id, n: p.n}); };

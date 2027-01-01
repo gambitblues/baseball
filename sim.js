@@ -38,9 +38,9 @@ function league(seed) {
   for (let t = 0; t < 10; t++) {
     const q = QUAL[t] + gauss(r) * .05, T = {bat: {}, bench: [], sp: [], rp: [], w: 0, l: 0, d: 0, log: []};
     POS.forEach((pos, i) => T.bat[pos] = i === 7 && t ? bat(t, pos, q + .55, 29, FOR[f++]) : bat(t, pos, q + (i === 8 ? .1 : 0)));
-    for (const pos of ['포수', '내야수', '외야수', '내야수']) T.bench.push(bat(t, pos, q - .55));
+    for (const pos of ['포수', '내야수', '외야수', '내야수', '외야수', '내야수']) T.bench.push(bat(t, pos, q - .55));
     for (let i = 0; i < 5; i++) T.sp.push(i < 2 ? pit(t, '선발투수', q + .6 - i * .2, 16.8 - i * .6, FOR[f++]) : pit(t, '선발투수', q + .12 - (i - 2) * .28, 15.2 - (i - 2) * .7));
-    for (let i = 0; i < 7; i++) T.rp.push(pit(t, i ? '불펜투수' : '마무리투수', q + [.62, .38, .25, 0, -.15, -.3, -.4][i], 3));
+    for (let i = 0; i < 8; i++) T.rp.push(pit(t, i ? '불펜투수' : '마무리투수', q + [.62, .38, .25, 0, -.15, -.3, -.4, -.5][i], 3));
     teams.push(T);
   }
   // 우리 팀에서 이름이 있는 사람들. 단장이 누구를 데려오느냐에 따라 자리를 지키거나 밀린다
@@ -88,7 +88,7 @@ function game(G, h, a, r, opt = {}) {
       while (out < 3 && !walkoff) {
         const bt = L[t].seq[idx[t]++ % 9], o = bt.o, p = now[f], R = o.r, Q = p.r, x = o.x, full = base.every(Boolean), men = base.filter(Boolean).length, late = inn >= 7, before = [...sc];
         // 도루
-        if (base[0] && !base[1] && r() < .05 + Math.max(0, base[0].o.r.s) * .13) {
+        if (base[0] && !base[1] && r() < .05 + Math.max(0, base[0].o.r.s) * .15) {
           const run = base[0], C = g.at.포수.o; if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
           else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
           if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;

@@ -31,7 +31,9 @@ for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
     }
   }
 }
-assert.equal(shots.size,12);
+// 배트 불꽃이 그려진 그림은 쓰지 않는다. 홈런은 베이스를 도는 그림으로
+assert.equal(shots.size,11);
+assert.ok(!shots.has('homer'));
 for (const camera of ['plate','indoor','field']) shots.add(camera);
 for (const name of names) for (const shot of shots) {
   const file = __dirname + '/../photos/game/' + Face.letter(name) + '-' + shot + '.webp';
@@ -46,7 +48,7 @@ s.G.teams[0].log.push([7,1,1,4,3]);
 s.se.scene={d:7,clip:'k-a'};
 assert.equal(match(s).result,'마운드 승부');
 assert.equal(match(s).score.join(),'3,4');
-console.log('Broadcast roles, scores and 240 broadcast assets passed');
+console.log('Broadcast roles, scores and 224 broadcast assets passed');
 
 // Each venue keeps its own playing surface through a change of sides.
 s.step = 'day';
@@ -116,3 +118,10 @@ for(const type of ['hr','k','dp','go','sb']){
   assert.equal(m.batterNo,type==='sb'?undefined:54);
   assert.equal(m.pitcherName,['go','sb'].includes(type)?undefined:'강유진');
 }
+
+// 유니폼에 찍힌 번호는 옷감 색과 견준다(design.cjs는 옷 뒤의 판만 볼 수 있다). 큰 글자라 어두운 테두리까지 쳐서 2.8
+{
+  const L = h => { const v = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(x => x<=.03928 ? x/12.92 : ((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+  for (const t in ART.clubs) for (const k of ['home','road','alt']) { const {body,ink} = ART.kit(t,k), a = L(body), b = L(ink); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 2.8, t+' '+k); }
+}
+console.log('유니폼 번호 48벌 읽힘');

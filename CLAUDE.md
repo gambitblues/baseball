@@ -51,3 +51,4 @@
 - **검수에 API 키를 쓰지 않는다(기획자).** Codex는 ChatGPT 계정으로 로그인해서만 돌린다(`codex login --device-auth`). `api.openai.com`으로 직접 보내지 않는다.
 - 2027-01-01 전체 검수에서 고친 것은 `node tests/fixed.cjs`가 지킨다. 팀 기록은 `Sim.club`으로 센다(옮긴 선수는 그 팀에서 뛴 만큼만).
 - 2027-01-01 `design-broadcast`를 `main`에 합쳤다(기획자 확인). 실행과 사용자 테스트는 `main`과 `design-broadcast`가 같다. 색과 글꼴은 이제 디자인 쪽 `skin.css`를 따른다. 한 줄이 아주 길어서 코드가 겹치면 낱말 단위로 합친다.
+- 링크(아티팩트)에 올릴 때는 `node tests/pack.cjs 나갈폴더`로 묶은 것을 올린다. 사진 800여 장이 묶음 여덟 개가 된다.

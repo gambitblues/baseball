@@ -42,16 +42,18 @@ function tell(G, e) {
 }
 const known = s => new Set(s.cast.map(p => p.id));
 // Keep only the selected play's broadcast details when the monthly event list is cleared.
-const frame = ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc}) =>
-  ({t, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc});
-// 한 경기의 결정적 장면 넷에서 여섯. 무게가 큰 것을 고른 뒤 일어난 순서로 늘어놓는다. 같은 종류가 줄줄이 나오지 않게 한다
+const frame = ({t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w}) =>
+  ({t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w});
+// 한 경기의 결정적 장면 넷에서 여섯(가을야구는 아홉까지). 무게가 큰 것을 고른 뒤 일어난 순서로 늘어놓는다. 같은 종류가 줄줄이 나오지 않게 한다
 const SHOWN = new Set(['hr', 'k', 'bk', 'sv', 'sp', 'cs', 'sb', 'e', 'dp', 'go']), CAP = {k: 2, bk: 1, sp: 1, sv: 1, sb: 1, cs: 1, go: 2, dp: 2, e: 2};
-function scenes(ev) {
+function scenes(ev, max = 6) {
   const a = ev.map((e, i) => ({e, i, at: e.inn || Math.ceil((e.ip || 27) / 3)})).filter(x => SHOWN.has(x.e.t)), n = {};
-  const top = [...a].sort((x, y) => (y.e.w || 0) - (x.e.w || 0) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6)).slice(0, 6).sort((x, y) => x.at - y.at || x.i - y.i);
+  const top = [...a].sort((x, y) => (y.e.w || 0) - (x.e.w || 0) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6) + (max > 6 ? 1 : 0)).slice(0, max).sort((x, y) => x.at - y.at || x.i - y.i);
   // 선발 호투는 경기가 끝나고 적히므로 그때 점수 대신 바로 앞 장면의 점수를 쓴다
   let sc = [0, 0]; return top.map(x => { const f = frame(x.e); if (f.t === 'sp') { f.sc = sc; f.inn = x.at; } else sc = f.sc; return f; });
 }
+// 여러 날을 한꺼번에 넘겼을 때: 그동안의 장면 가운데 여섯을 골라 날짜 순으로
+function reel(a, max = 6) { const n = {}; return a.map((e, i) => ({e, i})).sort((x, y) => (y.e.w || 0) - (x.e.w || 0) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6)).slice(0, max).sort((x, y) => x.i - y.i).map(x => x.e); }
 function pickScene(s, ev, n = 1) {
   const G = s.G, se = s.se, WHO = known(s), near = e => [e.id, e.v, e.c, e.sec].some(i => WHO.has(i)) ? WHO.has(e.id) ? 4.5 : 2 : Object.values(G.ids).some(i => [e.id, e.c, e.sec].includes(i)) ? 1.6 : 0;
   return ev.map(e => ({e, c: CLIP(e)})).filter(x => x.c && (x.e.tx || G.ps[x.e.id])).map(x => ({...x, v: x.e.w + near(x.e) - se.clips.filter(c => c === x.c).length * 3.4 - (se.clips.at(-1) === x.c ? 3 : 0)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => { se.clips.push(x.c); return {clip: x.c, play: frame(x.e), t: x.e.tx || tell(G, x.e), d: x.e.d}; });
@@ -196,10 +198,10 @@ function roll(s) { const p = s.ps; while (p.st < 5) { const q = match(s); if (q.
 // 우리 경기는 하루에 하나씩
 function playoff(s, how) {
   const p = s.ps, q = p.now, c = p.live = p.live || {w: [q.adv, 0], k7: 0, g: [], use: {}}, d0 = s.G.day, z = duel(s, q, c, how, rng(s.seed ^ 0x700 + p.st * 13 + c.g.length * 7919)); s.G.day = d0 + 2; const G = s.G, us = z.hm === 0 ? 1 : 0, nm = i => i && G.ps[i] ? G.ps[i].n : ''; s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, z.g.ev)[0];
-  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length}; if (z.over < 0) return p.today; G.day = 144;
-  done(s, q, {win: z.over, w: c.w}); p.last = {name: q.name, op: q.op, win: z.over === 0, g: c.g, scene: sc, n: q.n, hi: q.hi === 0, adv: q.adv}; p.live = null; roll(s); return p.last;
+  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length, plays: scenes(z.g.ev || [], 9)}; if (z.over < 0) return p.today; G.day = 144;
+  done(s, q, {win: z.over, w: c.w}); p.last = {name: q.name, op: q.op, win: z.over === 0, g: c.g, scene: sc, plays: p.today.plays, n: q.n, hi: q.hi === 0, adv: q.adv}; p.live = null; roll(s); return p.last;
 }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };
-return {month(s) { begin(s); while (s.se.on) step(s); }, begin, step, HURT, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, gap, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
+return {month(s) { begin(s); while (s.se.on) step(s); }, reel, begin, step, HURT, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, gap, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D, person, ours, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
 if (typeof module !== 'undefined') { module.exports = Year; global.Career = require('./career.js'); }

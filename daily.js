@@ -43,7 +43,9 @@ function act(k, a) { const s = S(), [, b, c] = a.split(':'), C = s.cw;
   if (k === 'cm') { if (b === 't') Camp.toggle(s, c); if (b === 's') Camp.star(s, c); if (b === 'f') C.fo = c; if (b === 'go') { C.set = 1; return C.k === 'f' ? 'top' : 'style'; } if (b === 'w') { if (Camp.week(s)) Camp.done(s); return 'top'; } if (b === 'end') return C.k === 'f' ? 'winter' : 'after'; return ''; }
   if (k === 'exu') { const p = s.G.ps[b], o = Camp.up(s, b); if (o) (s.ex.up = s.ex.up || []).push(`${Year.jo(p.n, '이', '가')} 올라오고 ${Year.jo(o.n, '이', '가')} 2군으로 갔어요.`); return ''; }
   if (k === 'ex') { if (b === 'go') return 'open'; do { if (s.ex.i >= s.ex.n) break; Camp.exDay(s); } while (b === 'a'); return 'top'; }
-  if (k === 'dy') { const n = {1: 1, w: 6, m: 99}[b]; for (let i = 0; i < n; i++) { const t = Year.step(s); if (!s.se.on) return 'month'; if (n > 1 && t.hurt.length) break; } return 'top'; } }
+  if (k === 'dy') { const n = {1: 1, w: 6, m: 99}[b], all = []; let g = 0; for (let i = 0; i < n; i++) { const t = Year.step(s); g++; all.push(...(t.plays || [])); if (!s.se.on) return 'month'; if (n > 1 && t.hurt.length) break; }
+    // 여러 날을 넘겼으면 그동안의 장면을 모아서 보여 준다
+    if (g > 1) { s.se.today.plays = Year.reel(all); s.se.today.reel = 1; } return 'top'; } }
 const V = {fcamp: () => { const c = S().cw; return c.end ? campEnd() : c.set ? camp() : roster(); }, roster: () => roster(), camp: () => S().cw.end ? campEnd() : camp(), exh, day};
 return {boxes, V, act, fallDay, ACTS: ['cm', 'ex', 'exu', 'dy']};
 };

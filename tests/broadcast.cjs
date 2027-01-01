@@ -265,3 +265,7 @@ for(const handedness of ['R','L']){
   j.dispose();f.dispose();assert.equal(scene.children.length,0);
 }
 console.log('Five fielding actions, misses, skipped frames and chained throws passed');
+
+// 타격 순간의 고리와 파편은 넣지 않는다
+for (const f of ['../parks/BaseballPlayerSuite.js','../parks/players.min.js']) assert.ok(!/triggerContact\([^}]*spawnContactBurst/.test(fs.readFileSync(require.resolve(f),'utf8')), f);
+console.log('타격 순간 효과 없음');

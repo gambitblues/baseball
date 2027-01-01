@@ -3,7 +3,7 @@ const Fin = (({rng}, Sim, Lg, Rec, Style, Club, Squad) => {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = v => Math.round(v * 10) / 10, now = s => Y0 + s.y, city = n => Lg.city(n), mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 // [이름, 말, 선수단 예산, 운영비, 성적이 좋을 때 더 주는 정도, 적자를 참는 정도]
 const TYPE = {rich: ['부자 구단주', '이기는 데 쓰는 돈은 아끼지 않아요.', 13, 7, 1.2, 1], corp: ['기업 구단주', '한 해 계획대로 쓰고, 성적이 나오면 더 내줘요.', 5, 3, 1.35, .6], plain: ['평범한 구단주', '버는 만큼 써요.', 0, 0, 1, .4], miser: ['구두쇠 구단주', '영수증을 하나하나 봐요.', -7, -5, .6, .2]};
-const WHO = {강남: 'rich', 광주: 'rich', 목포: 'rich', 용산: 'corp', 수원: 'corp', 대전: 'corp', 대구: 'corp', 부산: 'corp', 울산: 'corp', 창원: 'corp', 잠실: 'plain', 인천: 'plain', 원주: 'plain', 전주: 'plain', 동대문: 'miser', 나주: 'miser'};
+const WHO = {강남: 'rich', 광주: 'rich', 제주: 'rich', 용산: 'corp', 수원: 'corp', 대전: 'corp', 대구: 'corp', 부산: 'corp', 울산: 'corp', 창원: 'corp', 잠실: 'plain', 인천: 'plain', 원주: 'plain', 전주: 'plain', 동대문: 'miser', 나주: 'miser'};
 const type = n => WHO[city(n)] || 'plain', MK = {big: [6, 5], mid: [0, 0], small: [-5, -4]};
 // ── 들어오는 돈 ── 중계권료는 전액을 열여섯 팀이 똑같이 나눈다. 표값도 조금씩 오른다
 // 처음 스무 해 동안 리그가 자리를 잡고 그 뒤로는 비슷하다. 선수 몸값이 오르지 않으니 들어오는 돈도 끝없이 오르면 안 된다

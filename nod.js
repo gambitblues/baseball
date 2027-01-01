@@ -1,7 +1,7 @@
 // 구단주 재가: 총액 60억 이상 계약은 구단주가 도장을 찍어야 한다(docs/MONEY.md). 허락, 조건부 허락, 거절
 const Nod = (({rng, person, offer, used}, Sim, Soul, World, Fin, Career, Rec) => {
 const LINE = 60, H = World.H, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), city = s => String(s.G.names[0]).split(/[ \u00a0]/)[0];
-const SOFT = ['인천', '광주', '동대문', '목포', '수원'];                     // 말을 놓는 구단주. 물려받은 사람은 말을 높인다
+const SOFT = ['인천', '광주', '동대문', '제주', '수원'];                     // 말을 놓는 구단주. 물려받은 사람은 말을 높인다
 const box = s => s.ap && s.ap.y === s.y ? s.ap.a : (s.ap = {y: s.y, a: {}}).a, cost = (p, how) => p[how === 'L' ? 'cL' : 'cM'], years = (p, how) => p[how === 'L' ? 'yL' : 'yM'], total = (p, how) => cost(p, how) * years(p, how), need = (p, how) => total(p, how) >= LINE, got = (s, id, how) => box(s)[id + how];
 // 설득하는 말 셋. 구단주마다 잘 듣는 말이 다르다
 const WHY = {win: '우승하려면 이 선수가 필요합니다', gate: '관중이 늘고 유니폼이 팔립니다', me: '잘못되면 제가 책임지겠습니다'};

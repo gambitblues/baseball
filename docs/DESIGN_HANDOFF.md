@@ -9,7 +9,7 @@
 | `art-pack.js` | 인물 그림이 몇 장 있는지 적는 곳 |
 | `photos/face/`, `photos/wear/` | 얼굴, 옷과 모자 |
 | `parks/` | 구장 16곳 |
-| `play/` | 경기 장면 15가지 |
+| `play/` | 경기 장면 14가지 |
 | `ball.webp`, `bolt.webp` | 공, 번개 |
 
 그 밖의 `.js`는 규칙과 글이다. 화면 구조(HTML)를 바꿔야 하면 `ui.js`, `office.js`, `rooms.js`, `daily.js`에 있으니 먼저 알려 준다. `data-a`와 `id`는 단추가 일하는 이름이라 바꾸면 게임이 멈춘다. 지금 쓰는 class 이름을 지우지 않고 `skin.css`에서 모양만 바꾸는 것이 제일 안전하다.

@@ -47,8 +47,8 @@ function lineup(G, T, r) {
 }
 // 한 경기. h 홈, a 원정. 우리 경기면 기억할 만한 순간을 적는다
 function game(G, h, a, r, opt = {}) {
-  const T = [G.teams[a], G.teams[h]], L = [lineup(G, T[0], r), lineup(G, T[1], r)], day = G.day, us = h === 0 ? 1 : a === 0 ? 0 : -1, ev = [], sc = [0, 0], line = [[], []], idx = [0, 0];
-  const pick = t => { const s = G.ps[T[t].sp[(opt.sp ? opt.sp[t] : day) % 5]]; if (!opt.sp && r() < .03 + (s.z || Z0)[2] * .42) { const q = [5, 6, 4].map(i => G.ps[T[t].rp[i]]).find(q => q && !q.dl && !(q.u >= day - 2)); if (q) { q.u2 = q.u; q.u = day; return q; } } return s; };
+  const T = [G.teams[a], G.teams[h]], L = [lineup(G, T[0], r), lineup(G, T[1], r)], day = G.day, us = G.world ? -1 : h === 0 ? 1 : a === 0 ? 0 : -1, ev = [], sc = [0, 0], line = [[], []], idx = [0, 0];
+  const pick = t => { const s = G.ps[T[t].sp[(opt.sp ? opt.sp[t] : day) % T[t].sp.length]]; if (!opt.sp && r() < .03 + (s.z || Z0)[2] * .42) { const q = [5, 6, 4].map(i => G.ps[T[t].rp[i]]).find(q => q && !q.dl && !(q.u >= day - 2)); if (q) { q.u2 = q.u; q.u = day; return q; } } return s; };
   const now = [pick(0), pick(1)], usedP = [[now[0]], [now[1]]], pl = [0, 1].map(t => ({o: 0, r: 0, bf: 0, h: 0, k: 0, goal: (now[t].r.st < 8 ? 12 : now[t].r.st + 1.1) + gauss(r) * 3.2})), lead = {w: null, l: null}; let svOf = null;
   const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; });
   L.forEach(l => l.all.forEach(x => x.o.x.G++));
@@ -80,7 +80,7 @@ function game(G, h, a, r, opt = {}) {
           else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
           if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;
         }
-        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, y = p.z || Z0, W = G.env || Z0, u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .17 * z[1] + .26 * y[1] - .045), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) + .33 * z[0] + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .1 + ceil(.5 * R.p + .78 * z[0]) - .34 * (Q.p + tire) + (W.hr || 0)) * (G.park || PARK)[h];
+        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, y = p.z || Z0, W = G.env || Z0, u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) + .33 * z[0] + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .1 + ceil(.5 * R.p + .78 * z[0]) - .34 * (Q.p + tire) + (W.hr || 0)) * (G.park || PARK)[h];
         const adv = (i, j) => { base[j] = base[i]; base[i] = null; };
         if (u < bb + BASE.hbp) { if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
         x.AB++;

@@ -1,0 +1,16 @@
+// 세계 리그가 진짜 리그처럼 움직이는지, 기록 칸이 KBO와 똑같은지, 지명받는 아이들이 고교에서 얼마나 튀는지
+const W=require('../world.js'),S=require('../sim.js');const N=+process.argv[2]||4;let bad=0;const no=(...a)=>{bad++;console.log('✗',...a)};
+const WANT={HS:{타율:[.24,.285],홈런:[.003,.010],삼진:[.16,.23],볼넷:[.09,.14],평균자책:[3,5.5]},NPB:{타율:[.240,.253],홈런:[.015,.026],삼진:[.187,.212],볼넷:[.070,.092],평균자책:[2.95,3.95]},AAA:{타율:[.245,.272],홈런:[.023,.034],삼진:[.205,.24],볼넷:[.09,.115],평균자책:[4.3,5.5]},MLB:{타율:[.236,.256],홈런:[.025,.035],삼진:[.205,.235],볼넷:[.078,.092],평균자책:[3.7,4.6]}};
+const keys=JSON.stringify([S.B,S.P]);
+for(const lg in W.LG){const A={};let ms=0,top=[],gm=[1e9,0];for(let i=0;i<N;i++){const t0=performance.now(),G=W.play(W.build(i*77+5,lg,2027+i));ms+=performance.now()-t0;const ps=Object.values(G.ps);for(const p of ps){for(const k in p.x)A[('O' in p.x?'p':'b')+k]=(A[('O' in p.x?'p':'b')+k]||0)+p.x[k];const ks=Object.keys(p.x).filter(k=>!['cs','sba'].includes(k));if(ks.join()!==S[('O' in p.x)?'P':'B'].join())no('기록 칸이 다름',lg,ks.join());if(/undefined|NaN/.test(p.n+p.age))no('선수',p)}
+ const g=G.teams.map(t=>t.w+t.l+t.d);gm=[Math.min(gm[0],...g),Math.max(gm[1],...g)];const b=ps.filter(p=>p.x.PA>=(lg==='HS'?70:440)),q=ps.filter(p=>p.x.O>=(lg==='HS'?90:400)),mx=(a,f)=>Math.max(...a.map(f)),mn=(a,f)=>Math.min(...a.map(f));top.push([mx(b,p=>S.avg(p.x)),mx(b,p=>p.x.HR),mn(q,p=>S.era(p.x)),mx(q,p=>p.x.K),mx(b,p=>p.x.SB)]);if(new Set(G.names).size!==G.names.length)no('팀 이름이 겹침',lg)}
+ const q={타율:A.bH/A.bAB,홈런:A.bHR/A.bPA,삼진:A.bK/A.bPA,볼넷:A.bBB/A.bPA,평균자책:A.pER*27/A.pO};for(const k in q)if(q[k]<WANT[lg][k][0]||q[k]>WANT[lg][k][1])no(lg,k,q[k].toFixed(4),WANT[lg][k]);const m=i=>(top.reduce((a,t)=>a+t[i],0)/N).toFixed(i%2?1:3);
+ console.log(lg,Object.entries(q).map(([k,v])=>k+' '+v.toFixed(3)).join(' '),'| 1위: 타율',m(0),'홈런',m(1),'평균자책',m(2),'탈삼진',m(3),'| 경기',gm.join('~'),'|',(ms/N).toFixed(0)+'ms');if(gm[1]>=(lg==='HS'?100:163))no('경기 수',lg,gm)}
+// 지명 후보
+const show=p=>'O' in p.x?`${p.n} ${W.name('HS',p.t)} ${p.pos} ${p.x.W}-${p.x.L} 평균자책 ${S.era(p.x).toFixed(2)} ${S.ip(p.x.O)}이닝 ${p.x.K}K WHIP ${S.whip(p.x).toFixed(2)}`:`${p.n} ${W.name('HS',p.t)} ${p.pos} ${p.x.G}경기 타율 ${S.f3(S.avg(p.x))} ${p.x.HR}홈런 ${p.x.RBI}타점 OPS ${S.ops(p.x).toFixed(3)} ${p.x.SB}도루`;
+const B=W.board(5,2027);B.slice(0,8).forEach((p,i)=>console.log(i+1,show(p),'| 재능',p.pt.toFixed(2)));
+let a=[],pt=[[],[],[]];for(let i=0;i<N*2;i++){const b=W.board(i*31+9,2027);b.slice(0,10).forEach(p=>a.push(p));b.slice(0,30).forEach((p,j)=>pt[j/10|0].push(p.pt))}
+const mean=x=>x.reduce((p,q)=>p+q,0)/x.length,h=a.filter(p=>'PA' in p.x),q=a.filter(p=>'O' in p.x);const o=mean(h.map(p=>S.ops(p.x))),e=mean(q.map(p=>S.era(p.x)));console.log('1라운드 열 명: 타자',h.length,'평균 OPS',o.toFixed(3),'타율',mean(h.map(p=>S.avg(p.x))).toFixed(3),'| 투수',q.length,'평균자책',e.toFixed(2),'9이닝 삼진',mean(q.map(p=>p.x.K*27/p.x.O)).toFixed(1));
+console.log('라운드별 재능',pt.map(x=>mean(x).toFixed(2)).join(' '),'1라운드에서 안 크는 아이',pt[0].filter(v=>v<0).length/pt[0].length);if(o<.95||e>2.2)no('1라운드 아이들이 고교에서 압도적이지 않음');if(!(mean(pt[0])>mean(pt[1])+.1&&mean(pt[1])>mean(pt[2])))no('라운드마다 재능이 다르지 않음');
+const one=W.play(W.build(3,'NPB',2030)),two=W.play(W.build(3,'NPB',2030));if(JSON.stringify(one.ps)!==JSON.stringify(two.ps))no('같은 씨앗인데 다름');
+console.log('세계 문제',bad);if(bad)process.exit(1);

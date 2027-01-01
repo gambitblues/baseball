@@ -46,7 +46,7 @@ function start(s) {
   PEOPLE.forEach(p => { const d = s.deal[p.id]; if (ours(d)) remember(s, p.id, 'sign', `${d === 'L' ? p.tL : p.tM} 계약`, 1); else if (p.mine) remember(s, p.id, 'left', `계약을 안 해서 ${to(p.club)} 감`, d === 'gone' ? -1 : 0); else if (d === 'no') remember(s, p.id, 'no', `제안을 거절하고 ${to(p.club)} 감`); if (G.ps[p.id]) G.ps[p.id].c = ours(d) ? s.ct[p.id].y : 3; if (G.ps[p.id] && !G.ps[p.id].farm) G.ps[p.id].pt = Math.max(Sim.lvl(G.ps[p.id]), p.id === 'mj' ? .8 : -9); });
   if (f.broke) remember(s, G.ids.ga, 'broke', '“네 자리야”라고 하고 구도현을 데려옴', -2); else if (f.kid === 'yours') remember(s, G.ids.ga, 'talk', '“네 자리야”라고 말함', 1);
 }
-const newSe = s => ({m: -1, fw: !opening(s) && rng(s.seed + s.y * 77)() < .5 ? -1 : rng(s.seed + s.y * 31 ^ 0x77)() * 3 | 0, dr: Career.rookies(s), asked: [], news: [], did: {}, clips: [], ranks: []});
+const newSe = s => ({m: -1, fw: !opening(s) && rng(s.seed + s.y * 77)() < .5 ? -1 : rng(s.seed + s.y * 31 ^ 0x77)() * 3 | 0, dr: [], asked: [], news: [], did: {}, clips: [], ranks: []});
 // 선수를 빼고 그 자리를 채운다
 function out(G, id) {
   const q = G.ps[id]; if (!q) return; q.dl = 1;                          // 1군에서 빠진 선수는 경기에 나오지 않는다
@@ -86,7 +86,7 @@ const snap = s => Object.fromEntries(s.cast.filter(p => s.G.ps[p.id]).map(p => [
 const diff = (a, b) => Object.fromEntries(Object.keys(a).map(k => [k, a[k] - (b && b[k] || 0)]));
 const line = (o, x = o.x) => 'O' in x ? (x.SV + x.BS + x.HD > x.GS ? [x.SV && `${x.SV}세이브`, x.HD && `${x.HD}홀드`, x.BS && `${x.BS}블론`].filter(Boolean).join(' ') : `${x.W}승 ${x.L}패`) + (x.O ? ` 평균자책 ${Sim.era(x).toFixed(2)}` : '') : x.AB ? `타율 ${Sim.f3(Sim.avg(x))} ${x.HR}홈런 ${x.R + x.RBI ? x.RBI + '타점' : ''}` : '기록 없음';
 function lead(G, key, n = 3) {
-  const all = Object.values(G.ps), g = G.day, hit = all.filter(p => 'PA' in p.x), pit = all.filter(p => 'O' in p.x), q = hit.filter(p => p.x.PA >= g * 3.1), qi = pit.filter(p => p.x.O >= g * 3);
+  const all = Object.values(G.ps), g = G.world ? {HS: 20, NPB: 143, AAA: 150, MLB: 162}[G.lg] : G.day, hit = all.filter(p => 'PA' in p.x), pit = all.filter(p => 'O' in p.x), q = hit.filter(p => p.x.PA >= g * 3.1), qi = pit.filter(p => p.x.O >= g * 3);
   const K = {타율: [q, p => Sim.avg(p.x), v => Sim.f3(v)], 홈런: [hit, p => p.x.HR], 타점: [hit, p => p.x.RBI], OPS: [q, p => Sim.ops(p.x), v => v.toFixed(3).replace(/^0/, '')], 안타: [hit, p => p.x.H], 도루: [hit, p => p.x.SB], 다승: [pit, p => p.x.W], 평균자책: [qi, p => -Sim.era(p.x), v => (-v).toFixed(2)], 탈삼진: [pit, p => p.x.K], 세이브: [pit, p => p.x.SV], 홀드: [pit, p => p.x.HD], WHIP: [qi, p => -Sim.whip(p.x), v => (-v).toFixed(2)]}[key];
   return K[0].map(p => ({p, v: K[1](p)})).sort((a, b) => b.v - a.v).slice(0, n).map(x => ({p: x.p, v: K[2] ? K[2](x.v) : x.v}));
 }
@@ -145,7 +145,7 @@ function card(s, m_) {
     return {k: 'trade', kid: kid && kid.id, id: want.id, mine: mine.id, pos, sell: sell && sell.id, who: `${G.names[want.t].split(' ')[0]} 단장의 전화`, t: `“${want.n} 어때요? ${kid ? `대신 2군에 있는 ${kid.pos} ${jo(kid.n, '을', '를')} 주세요.”` : '현금만 조금 주시면 돼요.”'}`, t2: `오늘이 트레이드 마감일이에요. 우리 ${pos} ${mine.n}의 OPS는 ${Sim.ops(mine.x).toFixed(3).replace(/^0/, '')}.`, grid: batGrid(want), gt: `${G.names[want.t].split(' ')[0]} ${pos} ${want.n}, ${want.age}세`, q: `지금 ${r}위. 어떻게 할까요?`, o: [['buy', kid ? `${jo(kid.n, '을', '를')} 보내고 데려올게요` : '돈을 주고 데려올게요'], ...(sell ? [['sell', `${jo(sell.n, '을', '를')} 팔고 유망주를 받을게요`]] : []), ['no', '우리 선수들로 갈게요']]};
   }
   if (m === 4) { const a = area(G, 0); return {k: 'area', who: '감독 ' + mgr(s), t: '“9월 전에 한 군데만 손보죠. 어디부터 할까요?”', grid: grid(['팀 OPS', a.ops.toFixed(3).replace(/^0/, '')], ['선발 평균자책', a.sp.toFixed(2)], ['불펜 평균자책', a.rp.toFixed(2)], ['리그 OPS', a.L.ops.toFixed(3).replace(/^0/, '')], ['리그 선발', a.L.sp.toFixed(2)], ['리그 불펜', a.L.rp.toFixed(2)]), gt: '우리 팀과 리그 평균', q: '어디를 손볼까요?', o: [['ops', '타격코치를 바꿀게요'], ['sp', '선발을 여섯 명으로 돌릴게요'], ['rp', '2군 불펜 둘을 올릴게요']]}; }
-  return {k: 'draft', who: '스카우트 조상구', t: `“우리가 전체 ${s.last9 || 2}순위예요. 셋 중에 누굴 뽑을까요? 시간이 없어서 두 명까지만 더 알아볼게요.”`, asks: 2, q: '누구를 뽑을까요?', o: se.dr.map(x => [x.id, `${x.pos} ${x.n}`, x.d])};
+  return Career.round(s);
 }
 function area(G, t) { const sum = (ids, k) => ids.reduce((a, i) => a + (G.ps[i].x[k] || 0), 0), one = i => { const all = Object.values(G.ps).filter(p => p.t === i), b = all.filter(p => 'PA' in p.x).map(p => p.id), sp = all.filter(p => 'O' in p.x && p.x.GS > p.x.G / 2).map(p => p.id), rp = all.filter(p => 'O' in p.x && p.x.GS <= p.x.G / 2).map(p => p.id), X = {H: sum(b, 'H'), BB: sum(b, 'BB'), AB: sum(b, 'AB'), D: sum(b, 'D'), T: sum(b, 'T'), HR: sum(b, 'HR')}; return {ops: Sim.ops(X), sp: sum(sp, 'ER') * 27 / (sum(sp, 'O') || 1), rp: sum(rp, 'ER') * 27 / (sum(rp, 'O') || 1)}; }; const A = G.teams.map((_, i) => one(i)), av = k => A.reduce((a, x) => a + x[k], 0) / 10; return {...A[t], L: {ops: av('ops'), sp: av('sp'), rp: av('rp')}, all: A}; }
 // 물어본다. 외국인 투수는 세 사람, 지명은 세 후보

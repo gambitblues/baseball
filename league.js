@@ -21,6 +21,12 @@ const T = {
   나주: {lg: 'S', at: [35.02, 126.71], m: 'small', pop: 40, seat: 15000, park: '나주 배꽃파크', look: 'pear', d: [100, 118, 124, 118, 100], w: 3, hr: .88, hit: -.002},
   목포: {lg: 'S', at: [34.81, 126.39], m: 'small', pop: 45, seat: 15500, park: '목포 선셋파크', look: 'islands', d: [98, 114, 119, 115, 99], w: 3, hr: 1.08, hit: .001}
 };
+// ── 화면에 보이는 이름 ── 서울 네 팀은 모두 '서울 ○○'다. 안에서는 연고(강남, 잠실, 용산, 동대문)를 열쇠로 쓰고, 화면에 쓰기 직전에 show를 한 번 거친다
+// 도시만 부를 때는 '서울'로는 누구인지 모르니 별명을 쓴다. 네 연고는 모두 받침으로 끝나고 네 별명은 모두 받침이 없어서 조사도 여기서 맞춘다
+const SEOUL = {강남: ['타이거즈', '강남구'], 잠실: ['스왈로즈', '송파구'], 용산: ['팔콘스', '용산구'], 동대문: ['팬서스', '동대문구']}, KS_ = Object.keys(SEOUL).join('|'), JO = {은: '는', 이: '가', 을: '를', 과: '와', 으로: '로', 이랑: '랑', 이에요: '예요', 이었다: '였다', 이었어요: '였어요', 이다: '다', 이라: '라', 이고: '고'};
+const FULL = new RegExp(`(?:${KS_})([ \\u00a0]|&nbsp;)(타이거즈|스왈로즈|팔콘스|팬서스)`, 'g'), ONLY = new RegExp(`(^|[^가-힣])(${KS_})(?![ \\u00a0](?:스카이돔|리버파크|레일돔|게이트파크))(?:([전행])([가-힣]{0,2})|(이었어요|이었다|이에요|으로|이랑|이다|이라|이고|은|이|을|과|의|에서|에게|에는|에도|에|한테는|한테도|한테|도|만|로|까지|부터|보다|처럼|하고)?)(?![가-힣])`, 'g');
+const words = t => t.replace(FULL, '서울$1$2').replace(ONLY, (m, a, k, j, r, p, at, all) => /^ 시내/.test(all.slice(at + m.length)) ? `${a}서울` : a + SEOUL[k][0] + (j ? j + r : p ? JO[p] || p : ''));
+const show = h => String(h).replace(/<[^>]*>|[^<]+/g, x => x[0] === '<' ? x.replace(/(aria-label|alt|title)="([^"]*)"/g, (_, k, v) => `${k}="${words(v)}"`) : words(x)), home = n => SEOUL[city(n)] ? '서울 ' + SEOUL[city(n)][1] : city(n);
 const of = n => T[city(n)] || T[city(C[0])], lg = n => of(n).lg, idx = (names, k) => names.map((n, i) => [n, i]).filter(x => lg(x[0]) === k).map(x => x[1]);
 const KIND = p => p.hr > 1.25 ? '홈런이 아주 많이 나와요' : p.hr > 1.06 ? '타자가 조금 편해요' : p.hr < .76 ? '투수가 아주 편해요' : p.hr < .93 ? '투수가 조금 편해요' : '한쪽으로 기울지 않아요';
 // ── 라이벌 ── 3은 온 나라가 보는 경기, 2는 지역 맞수, 1은 이웃
@@ -55,7 +61,7 @@ function travel(cal, names) { const cs = names.map(city), p = [...cs], out = nam
 function mine(cal, t = 0) { const out = []; let d = 0; for (const [n, s, x] of cal) { for (let i = 0; i < s.length; i += 2) { const h = parseInt(s[i], 36), a = parseInt(s[i + 1], 36); if (h === t || a === t) out.push({d, n, home: h === t, op: h === t ? a : h, x}); } d += n; } return out; }
 // ── 관중 ── 인기, 성적, 상대. 한 경기 평균
 const crowd = (n, pct, riv = 0) => { const q = of(n); return Math.round(q.seat * Math.max(.2, Math.min(.99, .5 + (q.pop - 50) * .0085 + (pct - .5) * .9 + riv - .06)) * .84 / 100) * 100; };
-return {T, NAME, of, lg, idx, city, KIND, RIV, rival, rivals, plan, today, mine, travel, km, crowd, FALL: 3, SIZE: 8};
+return {show, home, T, NAME, of, lg, idx, city, KIND, RIV, rival, rivals, plan, today, mine, travel, km, crowd, FALL: 3, SIZE: 8};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 globalThis.__lg = Lg;
 if (typeof module !== 'undefined') module.exports = Lg;

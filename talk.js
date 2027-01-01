@@ -73,7 +73,7 @@ function call(s, k, j) {
   run(s, {pid: p && p.id}, e); c.a.push({k: k.replace('p:', 'p-'), n: p ? p.n : k === 'mgr' ? '감독' : '구단주', t}); s.hb.warm++; return t;
 }
 const guests = s => [...on(s)].filter(p => p.x && ((p.x.PA || 0) + (p.x.O || 0) > 0 || !mid(s))).sort((a, b) => (s.cast.some(c => c.id === b.id) ? 1 : 0) - (s.cast.some(c => c.id === a.id) ? 1 : 0) || Sim.lvl(b) - Sim.lvl(a)).slice(0, 8);
-return {S, CALL, wait, say, call, calls, guests, open: s => wait(s).filter(c => !c.r).length};
+return {S, CALL, run, on, farm, top, mid, wait, say, call, calls, guests, open: s => wait(s).filter(c => !c.r).length};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./soul.js'), require('./league.js'), require('./world.js'), () => require('./club.js'), () => require('./season.js'), () => require('./career.js'), () => require('./fin.js'), () => require('./media.js'), () => require('./found.js')] : [{rng, remember}, Sim, Soul, Lg, World, () => globalThis.__club, () => Year, () => Career, () => globalThis.__fin, () => globalThis.__media, () => globalThis.__found]));
 globalThis.__talk = Talk;
 if (typeof module !== 'undefined') module.exports = Talk;

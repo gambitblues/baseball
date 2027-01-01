@@ -30,11 +30,11 @@ const OWN = {ow: 62, o1: 41, o2: 58, o3: 60, o4: 63, o5: 36, o6: 64, o7: 52, o8:
 const person = (w, field, l) => svg(w.pid ? w.n + w.pid : w.n + w.id, field ? 'train' : 'office', {age: w.age, letter: field ? l : '', fem: w.fem});
 // 누구인지 보고 옷을 고른다. 사진은 열여섯 구단의 선수와 코치, 프런트, 기자에게만 있다(docs/PEOPLE.md)
 function of(s, k) {
-  const id = String(k), us = s && s.G ? letter(s.G.names[0]) : '', o = id.match(/^(o[0-9a-fw])(j([fm]))?$/); if (o) return o[2] ? svg(id, 'suit', {age: 38, fem: o[3] === 'f'}) : svg(id, 'suit', {age: OWN[id] + (s && s.y || 0), fem: LADY.includes(id)});
+  const id = String(k), us = s && s.G ? letter(s.G.names[0]) : '', o = id.match(/^(o[0-9a-fw])(j\d?([fm]))?$/); if (o) return o[2] ? svg(id, 'suit', {age: 38, fem: o[3] === 'f'}) : svg(id, 'suit', {age: OWN[id] + (s && s.y || 0), fem: LADY.includes(id)});
   const p = s && s.G && s.G.ps[id]; if (p) return p.t >= 0 || p.t === -3 ? svg(p.n + id, 'uni', {age: p.age, foreign: p.fx, asia: p.aq || p.fx && /일본|대만/.test(p.nat || ''), letter: letter(p.t >= 0 ? s.G.names[p.t] : p.home), no: p.no}) : blank();
   if (s && /^n\d+$/.test(id)) { const r = Folk.reporter(s, +id.slice(1)); return svg(r.n + id + r.b, 'plain', {age: r.age, fem: r.fem}); }
   if (s && /^[hr]\d+$/.test(id)) { const w = Club.who(s, id), role = Object.keys(s.org || {}).find(r => s.org[r] && s.org[r].id === id); if (!w) return blank(); if (role) return person(w, role === 'sct' || role === 'ana' || Club.ROLE[role][3] !== 'front', us); const x = Folk.where(s, id) || Folk.staff(s, 0).filter(q => q[1] && q[1].id === id).map(q => ({t: 0, f: q[2]}))[0]; return x ? person(w, x.f, letter(s.G.names[x.t])) : blank(); }
-  if (id.startsWith('role:')) { const q = s.org && s.org[id.slice(5)]; return q ? of(s, q.id) : blank(); } if (/^(AAA|MLB|NPB|HS|FUT|u)\d*/.test(id)) return blank(); return svg(id, {st: 'train', cd: 'train', pc: 'train', gm: 'office', ga: 'plain'}[id] || 'plain', {age: {cd: 57, pc: 51, st: 55}[id], letter: us});
+  if (id.startsWith('role:')) { const q = s.org && s.org[id.slice(5)]; return q ? of(s, q.id) : blank(); } if (/^(AAA|MLB|NPB|HS|FUT|u)\d*/.test(id)) return blank(); if (/^e\d$/.test(id)) return svg('elder' + id + (s ? s.seed : ''), 'plain', {age: 67}); return svg(id, {st: 'train', cd: 'train', pc: 'train', gm: 'office', ga: 'plain'}[id] || 'plain', {age: {cd: 57, pc: 51, st: 55}[id], letter: us});
 }
 return {svg, of, letter, blank};
 })();

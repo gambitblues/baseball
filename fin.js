@@ -5,26 +5,29 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = v => Math.round(v *
 const TYPE = {rich: ['부자 구단주', '이기는 데 쓰는 돈은 아끼지 않아요.', 13, 7, 1.2, 1], corp: ['기업 구단주', '한 해 계획대로 쓰고, 성적이 나오면 더 내줘요.', 5, 3, 1.35, .6], plain: ['평범한 구단주', '버는 만큼 써요.', 0, 0, 1, .4], miser: ['구두쇠 구단주', '영수증을 하나하나 봐요.', -7, -5, .6, .2]};
 const WHO = {강남: 'rich', 광주: 'rich', 목포: 'rich', 용산: 'corp', 수원: 'corp', 대전: 'corp', 대구: 'corp', 부산: 'corp', 울산: 'corp', 창원: 'corp', 잠실: 'plain', 인천: 'plain', 원주: 'plain', 전주: 'plain', 동대문: 'miser', 나주: 'miser'};
 const type = n => WHO[city(n)] || 'plain', MK = {big: [6, 5], mid: [0, 0], small: [-5, -4]};
-// ── 들어오는 돈 ── 중계권료는 해마다 커지고 모든 팀이 똑같이 나눈다. 표값도 조금씩 오른다
-const tv = y => Math.round(250 * Math.pow(1.085, Math.min(20, y))), price = y => .95 * Math.pow(1.035, y);       // 표 한 장(만 원)
+// ── 들어오는 돈 ── 중계권료는 전액을 열여섯 팀이 똑같이 나눈다. 표값도 조금씩 오른다
+// 처음 스무 해 동안 리그가 자리를 잡고 그 뒤로는 비슷하다. 선수 몸값이 오르지 않으니 들어오는 돈도 끝없이 오르면 안 된다
+const lift = y => Math.min(20, y) / 20, tv = y => Math.round(250 * (1 + 1.8 * lift(y))), price = y => .95 * (1 + .3 * lift(y));       // 표 한 장(만 원)
 const fan = s => s.fan ?? (s.fan = 50);
 const seats = (s, t, pct) => Lg.crowd(s.G.names[t], pct, (t === 0 ? (fan(s) - 50) * .0035 : 0) + Rec.pull(s, s.G.names[t]) * .03), gate = (s, t, pct) => r1(seats(s, t, pct) * 72 * price(s.y) / 1e4);
-// ── 샐러리캡 ── 첫해 평균 연봉의 1.25배에서 시작해 해마다 3%씩
+// ── 샐러리캡 ── 첫해 평균 연봉의 1.25배에서 시작해 스무 해에 걸쳐 2할 오른다
 const pay = (s, t) => { const a = Object.values(s.G.ps).filter(p => p.t === t && Squad().kr(p)); return r1(t === 0 ? Squad().total(s) : a.map(p => Squad().worth(s, p)).sort((x, y) => y - x).slice(0, 45).reduce((x, y) => x + y, 0)); };
-function cap(s) { if (!s.sc) s.sc = Math.round(mean(s.G.teams.map((_, t) => pay(s, t))) * 1.25 / 5) * 5; return Math.round(s.sc * Math.pow(1.03, s.y)); }
-// ── 가을야구 상금 ── 중계권료의 12%와 가을야구 관중 수입의 40%를 모아 순위대로 나눈다. 샐러리캡을 넘긴 팀은 절반만 받고 나머지는 다른 팀에 나눈다
+function cap(s) { if (!s.sc) s.sc = Math.round(mean(s.G.teams.map((_, t) => pay(s, t))) * 1.25 / 5) * 5; return Math.round(s.sc * (1 + .2 * lift(s.y))); }
+// ── 가을야구 상금 ── 가을야구 관중 수입의 55%를 순위대로 나눈다. 샐러리캡을 넘긴 팀은 절반만 받고 나머지는 다른 팀에 나눈다
+// 가을야구는 늘 매진이다. [자리, 전체 좌석에서 차지하는 몫, 표값(만 원)]. 경기를 여는 데 45%를 쓰고 나머지를 상금으로 나눈다(기획자 확정: 2만 원부터 VIP석 20만 원까지)
+const SEATS = [['외야석', .48, 2], ['내야석', .34, 5], ['테이블석', .14, 10], ['VIP석', .04, 20]], FALLT = SEATS.reduce((a, x) => a + x[1] * x[2], 0);
 const SHARE = {champ: 40, ru: 20, cs: 8, top: 8, po: 4};
 function prizes(s) {
-  const P = s.ps, G = s.G, games = P.hist.reduce((a, h) => a + h[4][0] + h[4][1], 0) - 1, fall = r1(games * mean([...P.L.C, ...P.L.S].map(t => Lg.of(G.names[t]).seat)) * .97 * price(s.y) * 2.6 / 1e4), pool = r1(tv(s.y) * .12 + fall * .4), C = cap(s), won = {}, add = (t, n, k) => (won[t] = won[t] || []).push([k, n]);
+  const P = s.ps, G = s.G, games = P.hist.reduce((a, h) => a + h[4][0] + h[4][1], 0) - 1, fall = r1(games * mean([...P.L.C, ...P.L.S].map(t => Lg.of(G.names[t]).seat)) * FALLT / 1e4), pool = r1(fall * .55), C = cap(s), won = {}, add = (t, n, k) => (won[t] = won[t] || []).push([k, n]);
   add(P.champ, SHARE.champ, '우승'); const last = P.hist.at(-1); add(last[2], SHARE.ru, '준우승'); P.hist.slice(2, 4).forEach(h => add(h[2], SHARE.cs, '챔피언십시리즈')); P.hist.slice(0, 2).forEach(h => add(h[2], SHARE.po, '플레이오프')); ['C', 'S'].forEach(k => add(P.L[k][0], SHARE.top, '정규시즌 1위'));
   let back = 0; const a = Object.entries(won).map(([t, v]) => { t = +t; const over = pay(s, t) > C, v0 = v.reduce((x, y) => x + y[1], 0) / 100 * pool; if (over) back += v0 / 2; return {t, v: r1(over ? v0 / 2 : v0), why: v.map(x => x[0]), over: over ? 1 : 0}; }); const ok = a.filter(x => !x.over); ok.forEach(x => x.v = r1(x.v + back / ok.length)); return {pool, fall, cap: C, a: a.sort((x, y) => y.v - x.v)};
 }
 // ── 한 해의 장부 ── 시즌이 끝난 날 적는다
 function close(s) {
-  const G = s.G, T = G.teams[0], n = G.names[0], q = prizes(s), me = q.a.find(x => x.t === 0), pr = me ? me.v : 0, g = gate(s, 0, Sim.pct(T)), ad = r1((6 + Lg.of(n).pop * .28 + Rec.pull(s, n) * 6) * Math.pow(1.05, s.y)), t = r1(tv(s.y) * .88 / NT), fx = r1(Object.values(G.ps).filter(p => p.t === 0 && (p.fx || p.aq)).reduce((a, p) => a + (p.pay || 20), 0) * .125), pl = Squad().total(s), ob = s.org ? r1(s.ob - Math.max(0, Club().left(s))) : 0, rk = Sim.rank(G), y = TYPE[type(n)];
+  const G = s.G, T = G.teams[0], n = G.names[0], q = prizes(s), me = q.a.find(x => x.t === 0), pr = me ? me.v : 0, g = gate(s, 0, Sim.pct(T)), ad = r1((6 + Lg.of(n).pop * .28 + Rec.pull(s, n) * 6) * (1 + .4 * lift(s.y))), t = r1(tv(s.y) / NT), fx = r1(Object.values(G.ps).filter(p => p.t === 0 && (p.fx || p.aq)).reduce((a, p) => a + (p.pay || 20), 0) * .125), pl = Squad().total(s), ob = s.org ? r1(s.ob - Math.max(0, Club().left(s))) : 0, rk = Sim.rank(G), y = TYPE[type(n)];
   const inn = [['관중 수입', g], ['중계권료', t], ['광고와 상품', ad], ['가을야구 상금', pr]], out = [['국내 선수 연봉', pl], ['외국인 선수', fx], ['구단 운영비', ob]], net = r1(inn.reduce((a, x) => a + x[1], 0) - out.reduce((a, x) => a + x[1], 0));
   const fin = s.ps.champ === 0 ? 12 : s.ps.last && s.ps.last.name === '한국시리즈' ? 8 : s.ps.last && s.ps.last.name === '챔피언십시리즈' ? 5 : rk <= 3 ? 3 : rk <= 5 ? 0 : -2;
-  (s.bk = s.bk || []).push({y: now(s), t: city(n), inn, out, net, crowd: seats(s, 0, Sim.pct(T)), rk}); s.bonus = {base: r1(fin > 0 ? fin * y[4] : fin), prize: r1(pr * .35), gate: r1(clamp((g - gate({...s, fan: 50, G}, 0, .5)) * .12, -3, 5))}; s.prz = q; (s.att = s.att || []).push([now(s), G.names.reduce((a, _, t) => a + seats(s, t, Sim.pct(G.teams[t])) * 72, 0)]); return q;
+  (s.bk = s.bk || []).push({y: now(s), t: city(n), inn, out, net, crowd: seats(s, 0, Sim.pct(T)), rk}); s.bonus = {base: r1(fin > 0 ? fin * y[4] : fin), prize: r1(pr * .2), gate: r1(clamp((g - gate({...s, fan: 50, G}, 0, .5)) * .12, -3, 5))}; s.prz = q; (s.att = s.att || []).push([now(s), G.names.reduce((a, _, t) => a + seats(s, t, Sim.pct(G.teams[t])) * 72, 0)]); return q;
 }
 // 새해 예산. 구단주의 씀씀이와 시장이 바탕이고 지난해 성적과 상금이 더해진다
 function assign(s) {
@@ -40,7 +43,7 @@ const purse = (s, t) => { const n = s.G.names[t], k = {rich: .8, corp: .35, plai
 function flow(s, years = 5) {
   const y0 = now(s), a = Object.values(s.G.ps).filter(p => p.t === 0 && Squad().kr(p)).map(p => { const c = s.ct[p.id]; return {id: p.id, n: p.n, pos: p.pos, age: p.age, a: Squad().wage(s, p), y: c ? c.y : 0, fa: c ? y0 + c.y : null, sv: Squad().sv(p)}; }).sort((x, z) => z.a - x.a), rows = Array.from({length: years}, (_, i) => { const ct = r1(a.filter(x => x.y > i).reduce((v, x) => v + x.a, 0)), base = r1(a.filter(x => !x.y).reduce((v, x) => v + x.a, 0)); return {y: y0 + i, ct, base: i ? 0 : base, cap: Math.round(cap(s) * Math.pow(1.03, i))}; }); return {a, rows, soon: a.filter(x => x.y === 1)};
 }
-return {TYPE, type, tv, price, fan, seats, gate, pay, cap, prizes, close, assign, shift, purse, flow, SHARE, r1};
+return {SEATS, FALLT, TYPE, type, tv, price, fan, seats, gate, pay, cap, prizes, close, assign, shift, purse, flow, SHARE, r1};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./league.js'), require('./rec.js'), () => require('./style.js'), () => require('./club.js'), () => require('./squad.js')] : [{rng}, Sim, Lg, Rec, () => globalThis.__style, () => globalThis.__club, () => globalThis.__squad]));
 globalThis.__fin = Fin;
 if (typeof module !== 'undefined') module.exports = Fin;

@@ -44,3 +44,5 @@
 - **사람**(docs/PEOPLE.md): 사진은 열여섯 구단의 선수·코치·프런트와 기자에게만. 얼굴은 id에서, 옷은 소속에서 나온다. 나이·은퇴·영구결번·전당은 `folk.js`, 고치면 `node tests/people.cjs`.
 - `tests/play.cjs`는 길어서 `0`~`4` 다섯 부분으로 나눠 돌린다.
 - **디자인은 다른 쪽에서 맡는다**(2027-01-01 기획자). 넘기는 문서는 `docs/DESIGN_HANDOFF.md`. `skin.css`, `art-pack.js`, `photos/`, `parks/`, `play/`는 그쪽 것이라 부탁받지 않으면 모양을 바꾸지 않는다. 새 화면은 이미 있는 class로 만들고, 꼭 필요한 새 class만 더한다. 받은 파일은 `node tests/art.cjs`와 `tests/design.cjs`로 본다.
+- **다섯 세대**(docs/GENERATION.md): 한 단장이 20년, 다섯 단장이 100년. 해마다 커지는 값을 만들지 않는다(`fin.js` `lift`). 단장 개인의 일은 `s.g0` 뒤의 것만 센다(`Gen.log`). 고치면 `node tests/gen.cjs 3 10`. `tests/design.cjs`는 `0`, `1` 두 부분으로 나눠 돌린다.
+- 서울 네 팀은 화면에서 '서울 타이거즈'처럼 부르고 연고는 구로 보인다. 안의 열쇠는 연고 이름 그대로이며 `Lg.show`가 화면 직전에 바꾼다(docs/LEAGUE.md). 중계권료는 전액 균등 배분이다.

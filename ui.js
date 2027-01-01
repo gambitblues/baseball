@@ -41,16 +41,16 @@ function tv(c) {
 }
 const roll = () => { const p = $('clip').play(); if (p) p.then(() => { $('again').hidden = true; }, () => { $('again').hidden = false; }); };
 function bar() {
-  const when = !s || ['final', 'fired', 'off'].includes(s.step) ? '' : s.step === 'offers' ? `${Y0 - 1}년 11월` : `${Days.year(s)}년 ${Days.label(s)}`;
-  $('bar').innerHTML = s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">${Days.label(s)}</span><span class="rt"><b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '스무 번째 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`;
+  const when = !s || ['final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '' : s.step === 'offers' ? `${Y0 - 1}년 11월` : `${Days.year(s)}년 ${Days.label(s)}`;
+  $('bar').innerHTML = Lg.show(s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">${Days.label(s)}</span><span class="rt"><b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '스무 번째 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`);
   // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비. 지붕이 있으면 비가 와도 그대로다. 가을야구는 그 경기가 열리는 곳
-  const night = !!s && ['month', 'day', 'fall'].includes(s.step), q = s && s.step === 'fall' && s.ps.now, home = q ? s.G.names[q.hi] : team() || '잠실', P = Lg.of(home), wet = night && (s.step === 'month' && s.se.m === 3) && !P.dome, day = !s || night || ['offers', 'end', 'fired', 'off', 'final'].includes(s.step) || s.se ? 'game' : 'clear', src = `parks/${P.look}-${wet ? 'rain' : day}.webp`;
+  const night = !!s && ['month', 'day', 'fall'].includes(s.step), q = s && s.step === 'fall' && s.ps.now, home = q ? s.G.names[q.hi] : team() || '잠실', P = Lg.of(home), wet = night && (s.step === 'month' && s.se.m === 3) && !P.dome, day = !s || night || ['offers', 'end', 'fired', 'off', 'final', 'heir', 'cent'].includes(s.step) || s.se ? 'game' : 'clear', src = `parks/${P.look}-${wet ? 'rain' : day}.webp`;
   if ($('view').getAttribute('src') !== src) $('view').src = src; $('park').setAttribute('aria-label', P.park);
   const sc = !s || (s.tab || 'now') !== 'now' ? null : s.step === 'month' ? s.se.scene : s.step === 'day' ? (s.se.today && s.se.today.clip ? {clip: s.se.today.clip} : null) : s.step === 'fall' && s.ps.live && s.ps.today ? s.ps.today.scene : s.step === 'fall' && s.ps.last ? s.ps.last.scene : null; tv(sc ? sc.clip : null);
   $('rain').hidden = $('storm').hidden = !wet; $('park').className = !s ? 'tall' : ($('tv').hidden ? '' : 'tv') + (wet ? ' wet' : ''); $('spots').hidden = !$('tv').hidden || !!(s && s.se);
   spent = s ? s.act : null;
   const live = s && s.step === 'market' && !s.ring;
-  $('spots').innerHTML = !s || ['offers', 'winter', 'office', 'found', 'squad', 'imports', 'farm', 'style', 'fcamp', 'roster', 'camp', 'exh', 'fired', 'off', 'final'].includes(s.step) ? '' : mk().map(p => {
+  $('spots').innerHTML = !s || ['offers', 'winter', 'office', 'found', 'squad', 'imports', 'farm', 'style', 'fcamp', 'roster', 'camp', 'exh', 'fired', 'off', 'final', 'heir', 'cent'].includes(s.step) ? '' : mk().map(p => {
     const d = s && s.deal[p.id], us = ours(d), off = d === 'no' || d === 'gone';
     const n = s ? (s.seen[p.id] || []).length : 0, left = live && !d && p.last ? p.last - used(s) : 0;
     const label = `${p.pos} ${p.n}` + (us ? ', 계약함' : off ? ', 다른 팀으로 감' : (n ? `, ${n}명에게 물어봄` : '') + (left ? `, 곧 다른 팀으로 떠남` : ''));
@@ -82,10 +82,10 @@ const V = {
     return h + (s.act && n ? btn('sure', '겨울 끝내기', '', 'quiet') : btn('end', '봄으로 넘어가기', '', 'main'));
   },
   winter: () => {
-    const L = s.log.at(-1), O = Career.own(s), C = Object.entries(s.ct).filter(([i]) => s.G.ps[i] && s.G.ps[i].t === 0).sort((a, b) => b[1].a - a[1].a), fresh = !L || s.mem.some(m => m.k === 'newteam' && m.y === s.y - 1), t = fresh ? O.hi : s.tr < 36 ? pickOf(O.low) : pickOf(L.rk && L.rk <= 3 ? O.good : O.bad);
+    const L = s.log.at(-1), O = Career.own(s), C = Object.entries(s.ct).filter(([i]) => s.G.ps[i] && s.G.ps[i].t === 0).sort((a, b) => b[1].a - a[1].a), fresh = !L || s.mem.some(m => m.k === 'newteam' && m.y === s.y - 1) || s.g0 === s.y && s.y > 0, t = fresh ? O.hi : s.tr < 36 ? pickOf(O.low) : pickOf(L.rk && L.rk <= 3 ? O.good : O.bad);
     const one = !s.log.length && s.y === 0;
     return `<h2 tabindex="-1">${year() - 1}년 겨울</h2>` + (one ? `<p>${team()}의 첫 단장이 됐어요. 아직 선수도 기록도 없어요. 오늘부터 생기는 거예요.</p>` :
-      (fresh ? `<p>${team()} 단장이 됐어요. 작년 성적은 ${9 - clampRank(s.last9)}위예요.</p>` : '') + papers(s.nw.slice(0, 4).map(x => [x[0], x[1]])) + cells([['쓸 수 있는 돈', s.cash + '억'], ['이미 약속한 연봉', s.owed + '억'], ['계약한 선수', C.length + '명']]) +
+      (fresh ? `<p>${team()} 단장이 됐어요. 작년 성적은 ${9 - clampRank(s.last9)}위예요.</p>` : '') + (s.hand && s.hand.y === s.y ? papers([['책상 서랍에 있던 메모', s.hand.t.join('<br>')]]) : '') + papers(s.nw.slice(0, 4).map(x => [x[0], x[1]])) + cells([['쓸 수 있는 돈', s.cash + '억'], ['이미 약속한 연봉', s.owed + '억'], ['계약한 선수', C.length + '명']]) +
       (C.length ? `<details><summary>계약한 선수 보기</summary>${tableOf(['이름', '1년', '남은 계약'], C.map(([i, c]) => rows([`${s.G.ps[i].n}<small>${s.G.ps[i].age}세</small>`, c.a + '억', c.y + '년'])))}</details>` : '')) +
       ((s.rq || []).length ? btn('pg:num', `${s.rq[0].n}의 ${s.rq[0].no}번, 영구결번을 정해 주세요`, s.rq.length + '명') : '') + head(O.f, '구단주 ' + O.n, O.d) + `<p>“${t}”</p><p class="q">${O.q}</p>` + btn('goal:five', '3위 안에 들게요') + btn('goal:win', '우승하겠습니다') + btn('goal:kid', '젊은 선수들을 키울게요') + btn('goal:none', '일단 해 보고 말씀드릴게요');
   },
@@ -97,14 +97,16 @@ const V = {
   style: () => Office.style(),
   farm: () => { const c = s.cp, p = s.G.ps[c.id], m = s.mem.filter(x => x.id === c.id).at(-1); return head(c.id, c.n, `2군 ${c.pos}, ${c.age}세`) + `<p>2군 감독이 보고서를 가져왔어요. ${c.t} ${c.t2}</p>` + (m ? `<p>${Y0 + m.y}년, ${m.t}.</p>` : '') + `<p class="q">올해는 어디서 뛰게 할까요?</p>` + btn('farm:start', '1군 주전으로 쓴다') + btn('farm:bench', '1군에서 백업으로 쓴다') + btn('farm:stay', '2군에서 매일 뛰게 한다'); },
   fired: () => { const o = s.off1; return head(Career.own(s).f, '구단주 ' + Career.own(s).n, '단장실') + `<p>“${Career.own(s).fire}”</p><p>짐을 싸는데 전화가 왔어요. ${Year.jo(s.G.names[o.t], '이', '가')} 단장을 찾는대요.</p><p class="q">어떻게 할까요?</p>` + btn('fired:team', `${s.G.names[o.t]}로 간다`.replace(/(.)로 간다$/, (_, c) => { const k = (c.charCodeAt(0) - 0xAC00) % 28; return c + (k && k !== 8 ? '으로' : '로') + ' 간다'; })) + btn('fired:tv', '해설위원으로 1년 지낸다') + btn('fired:quit', '야구를 그만둔다'); },
-  off: () => { const o = s.off; return `<h2 tabindex="-1">해설위원으로 보낸 한 해</h2><p>마이크 앞에 앉으니 단장실에서는 안 보이던 게 보였어요. ${year()}년 우승은 ${s.G.names[o.champ]}, ${Year.jo(o.old, '은', '는')} ${o.rk}위였어요.</p>` + papers(o.seen.map(x => [`${x[0]} ${x[1]}`, x[2]])) + (s.y + 1 >= Career.LIMIT ? btn('final', '돌아보기', '', 'main') : `<p>겨울이 되자 ${s.G.names[s.off1.t]}에서 연락이 왔어요.</p><p class="q">다시 단장을 해 볼까요?</p>` + btn('fired:team', '다시 해 본다') + btn('fired:quit', '해설이 더 재밌다')); },
+  off: () => { const o = s.off; return `<h2 tabindex="-1">해설위원으로 보낸 한 해</h2><p>마이크 앞에 앉으니 단장실에서는 안 보이던 게 보였어요. ${year()}년 우승은 ${s.G.names[o.champ]}, ${Year.jo(o.old, '은', '는')} ${o.rk}위였어요.</p>` + papers(o.seen.map(x => [`${x[0]} ${x[1]}`, x[2]])) + (Gen.over(s) ? btn('final', '돌아보기', '', 'main') : `<p>겨울이 되자 ${s.G.names[s.off1.t]}에서 연락이 왔어요.</p><p class="q">다시 단장을 해 볼까요?</p>` + btn('fired:team', '다시 해 본다') + btn('fired:quit', '해설이 더 재밌다')); },
   final: () => {
-    const q = s.st || (s.st = Career.story(s)), L = s.log, n = L.length, t = q.top;
-    return `<h1 class="big" tabindex="-1">${n}번의 겨울이 지나갔어요</h1><p>${q.champs ? `우승 ${q.champs}번, ` : ''}가을야구 ${q.fall}번.${q.teams.filter(x => x !== '해설위원').length > 1 ? ` ${q.teams.filter(x => x !== '해설위원').length}개 팀에서 일했어요.` : ''}</p>` +
+    Gen.close(s); const q = s.st || (s.st = Career.story(s)), L = Gen.log(s), n = L.length, t = q.top, me = Gen.gens(s).at(-1);
+    return `<h1 class="big" tabindex="-1">${n}번의 겨울이 지나갔어요</h1><p class="dim">${me.n}대 단장, ${me.a === me.b ? me.a + '년' : `${me.a}년부터 ${me.b}년까지`}</p><p>${q.champs ? `우승 ${q.champs}번, ` : ''}가을야구 ${q.fall}번.${q.teams.filter(x => x !== '해설위원').length > 1 ? ` ${q.teams.filter(x => x !== '해설위원').length}개 팀에서 일했어요.` : ''}</p>` +
       tableOf(['해', '팀', '순위', '승-패', '가을'], L.map(l => rows([Y0 + l.y, l.rk ? l.team.split(' ')[0] : '해설', l.rk ? l.rk + '위' : '-', l.rk ? `${l.w}-${l.l}` : '-', {플레이오프: 'PO', 챔피언십시리즈: 'CS', 한국시리즈: 'KS'}[l.fall] || l.fall || '-'], l.fall === '우승'))) +
       `<h2 class="sub">어떤 단장이었나요</h2>${q.traits.map(x => `<p>${x}</p>`).join('')}${t ? `<p>제일 좋았던 해는 ${Y0 + t.y}년이에요. ${t.best ? `그해 최고 선수는 ${t.best}.` : ''}</p>` : ''}` +
-      `<h2 class="sub">함께한 사람들</h2>` + q.people.map(p => `<div class="truth">${head(p.id, p.n, p.now, 'h3')}<ul class="past">${p.a.map(a => `<li><b>${a[0]}</b> ${a[1]}</li>`).join('')}</ul><p>${p.last}</p></div>`).join('') + btn('new', '처음부터 다시 하기', '', 'main');
+      `<h2 class="sub">함께한 사람들</h2>` + q.people.map(p => `<div class="truth">${head(p.id, p.n, p.now, 'h3')}<ul class="past">${p.a.map(a => `<li><b>${a[0]}</b> ${a[1]}</li>`).join('')}</ul><p>${p.last}</p></div>`).join('') + (Gen.left(s) ? btn('heir', `${me.n + 1}대 단장으로 이어 가기`, '', 'main') : btn('cent', `${s.y + 1}년을 돌아보기`, '', 'main')) + btn('new', '처음부터 다시 하기');
   },
+  heir: () => `<h2 tabindex="-1">${Gen.no(s) + 1}대 단장</h2><p>리그도, 기록도, 선수들도 그대로예요. 책상 주인만 바뀌어요.</p><p class="q">어디에서 시작할까요?</p>` + Gen.choices(s).map((c, i) => btn('take2:' + c.t, c.n, `${i ? '' : '앞 단장의 팀, '}올해 ${c.rk}위${c.c ? `, 우승 ${c.c}번` : ''}`)).join('') + btn('final', '돌아가기'),
+  cent: () => { const c = Gen.century(s), ks = Object.keys(c.one).filter(k => c.one[k].length); return `<h1 class="big" tabindex="-1">${c.years}년이 지났어요</h1><p>다섯 단장이 일했고, 모두 ${(v => (v >= 1e4 ? Math.floor(v / 1e4) + '억 ' : '') + (v % 1e4).toLocaleString())(Math.round(c.att / 1e4))}만 명이 야구장에 왔어요.</p><h2 class="sub">다섯 단장</h2>${Gen.bosses(c.gens)}<h2 class="sub">우승</h2>${tableOf(['팀', '우승'], c.ch.map(([t, n]) => rows([t, n + '번'], c.gens.some(g => g.t.includes(t)))))}<h2 class="sub">아무도 못 깬 기록</h2><div class="hall">${ks.slice(0, 8).map(k => { const e = c.one[k][0]; return `<div><dt>${k}</dt><dd>${globalThis.__rec.say(k, e[0])}</dd><p><b>${e[1]}</b> ${e[2]}, ${e[3]}년</p></div>`; }).join('')}</div><p>명예의 전당에는 ${c.hof}명${c.hofm ? `, 그 가운데 감독이 ${c.hofm}명` : ''}이 있어요. 영구결번은 ${c.nums}개예요.</p>` + btn('pg:rbl:top', '기록실 둘러보기') + btn('new', '새 리그를 시작하기', '', 'main'); },
   camp: () => `<h2 tabindex="-1">봄 훈련이 시작됐어요</h2><p>남은 예산으로 딱 하나만 할 수 있대요.</p><p class="q">뭘 할까요?</p>` + btn('camp:care', '트레이너 한 명 더 뽑기') + btn('camp:farm', '2군 구장에 조명 달기') + btn('camp:fan', '어린이는 공짜로 들여보내기'),
   month: () => {
     const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${Lg.NAME[Lg.lg(team())]} ${se.ranks.at(-1)}위</p>` + tabs();
@@ -131,13 +133,13 @@ const V = {
     const O = Career.own(s), met = f.goal === 'win' ? s.ps.champ === 0 : f.goal === 'kid' ? kidOK : f.goal === 'five' ? o.rank <= 3 : o.rank <= 3, boss = `“${s.ps.champ === 0 ? O.win : f.goal === 'none' ? (o.rank <= 3 ? O.good[s.y % 2] : O.bad[s.y % 2]) : met ? O.ok : O.no}”`;
     const more = [f.own === 'y' && person(s, f.ownId) ? (ours(s.deal[f.ownId]) ? `${Year.jo(person(s, f.ownId).n, '을', '를')} 데려온 걸 구단주가 여기저기 자랑하고 다녀요.` : `구단주가 ${person(s, f.ownId).n} 얘기를 또 꺼냈어요.`) : ''].filter(Boolean);
     const card = p => { const d = s.deal[p.id]; return `<div class="truth">${head(p.id, p.n, ours(d) ? '우리 팀, ' + (d === 'L' ? p.tL : p.tM) : d === 'no' ? '거절하고 ' + p.club : p.club, 'h3')}<p><b>올해 ${Year.yearOf(s, p.id)}</b></p><p>${p.truth[s.w[p.id]]}</p>${heard(p)}</div>`; };
-    return `<h1 class="big" tabindex="-1">${o.rank}위${o.rank <= 3 ? '로 가을야구!' : '로 끝났어요'}</h1><p>${T0.w}승 ${T0.l}패${T0.d ? ` ${T0.d}무` : ''}, 승률 ${Sim.f3(Sim.pct(T0))}. ${s.ps.champ === 0 ? '한국시리즈까지 우승했어요.' : s.ps.last ? s.ps.last.name + '까지 갔어요.' : s.log.length > 1 ? (s.log.at(-2).rk ? `작년에는 ${s.log.at(-2).rk}위였어요.` : '') : '첫 시즌이 이렇게 끝났어요.'}</p>${s.h2 && s.h2.a.length ? `<details><summary>라이벌과 붙은 성적</summary>${tableOf(['상대', '승', '패', '무'], s.h2.a.map(x => rows([`${x[0].split(' ')[0]}<small>${x[1]}</small>`, x[2], x[3], x[4]])))}</details>` : ''}<svg id="run" tabindex="0" role="slider" aria-label="경기마다 순위" aria-valuemin="1" aria-valuemax="144"></svg><p class="dim" id="read"></p>` + head(O.f, '구단주 ' + O.n, '시즌 마지막 날') + `<p>${boss}</p>${more.map(x => `<p>${x}</p>`).join('')}` +
+    return `<h1 class="big" tabindex="-1">${o.rank}위${o.rank <= 3 ? '로 가을야구!' : '로 끝났어요'}</h1><p>${T0.w}승 ${T0.l}패${T0.d ? ` ${T0.d}무` : ''}, 승률 ${Sim.f3(Sim.pct(T0))}. ${s.ps.champ === 0 ? '한국시리즈까지 우승했어요.' : s.ps.last ? s.ps.last.name + '까지 갔어요.' : Gen.log(s).length > 1 ? (s.log.at(-2).rk ? `작년에는 ${s.log.at(-2).rk}위였어요.` : '') : '단장으로 보낸 첫 시즌이 끝났어요.'}</p>${s.h2 && s.h2.a.length ? `<details><summary>라이벌과 붙은 성적</summary>${tableOf(['상대', '승', '패', '무'], s.h2.a.map(x => rows([`${x[0].split(' ')[0]}<small>${x[1]}</small>`, x[2], x[3], x[4]])))}</details>` : ''}<svg id="run" tabindex="0" role="slider" aria-label="경기마다 순위" aria-valuemin="1" aria-valuemax="144"></svg><p class="dim" id="read"></p>` + head(O.f, '구단주 ' + O.n, '시즌 마지막 날') + `<p>${boss}</p>${more.map(x => `<p>${x}</p>`).join('')}` +
       `<h2 class="sub">올해 우리 팀 최고 선수</h2><p><b>${hero.n}</b> ${Year.line(hero)}</p>` +
       (tried.length ? `<h2 class="sub">사실은 이랬어요</h2><p>${tried.length}명 중 ${n ? n + '명을 잘 봤어요.' : '잘 본 선수가 없어요. 사람 보는 거 어렵죠?'}</p>` + tried.map(card).join('') : '') +
       (rest.length ? `<details><summary>못 물어본 선수 ${rest.length}명</summary>${rest.map(card).join('')}</details>` : '') +
       (s.aws ? Office.awards(s.aws) : '') + `<h2 class="sub">올해 뽑은 신인</h2>${(se.picks || []).map((i, n) => G.ps[i] ? `<p>${n + 1}라운드 <b>${G.ps[i].n}</b> ${G.ps[i].sch}, ${G.ps[i].pos}</p>` : '').join('')}` +
       (se.after ? `<p>5월에 보낸 ${Year.jo(se.after.split(': ')[0], '은', '는')} ${se.after.split(': ')[1]}</p>` : '') +
-      `<details><summary>전체 순위</summary>${standing()}</details><details><summary>우리 팀 기록</summary>${roster()}</details><details><summary>리그 기록</summary>${leaders()}</details><details id="wv"${s.wv ? ' open' : ''}><summary>고교, NPB, AAA, MLB 기록</summary>${world()}</details>` + (s.y + 1 >= Career.LIMIT ? btn('final', '지난 해들을 돌아보기', '', 'main') : btn('next', s.fired ? '구단주가 부른다' : '다음 겨울로', '', 'main'));
+      `<details><summary>전체 순위</summary>${standing()}</details><details><summary>우리 팀 기록</summary>${roster()}</details><details><summary>리그 기록</summary>${leaders()}</details><details id="wv"${s.wv ? ' open' : ''}><summary>고교, NPB, AAA, MLB 기록</summary>${world()}</details>` + (Gen.over(s) ? btn('final', '지난 해들을 돌아보기', '', 'main') : btn('next', s.fired ? '구단주가 부른다' : '다음 겨울로', '', 'main'));
   }
 };
 const Daily = makeDaily({s: () => s, btn, head, face, cells, tableOf, rows, off: (t, r) => `<button class="go" disabled><span>${t}</span><small>${r}</small></button>`}); Object.assign(V, Daily.V);
@@ -154,7 +156,7 @@ const move = i => { touched = true; at = Math.max(0, Math.min(143, Math.round(i)
 const point = e => { const g = e.target.closest('#run'); if (!g) return; const r = g.getBoundingClientRect(); move((e.clientX - r.left - 40) / (r.width - 48) * 143); };
 // 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다. 말을 들었을 때는 그 말만 읽어 준다
 function draw(top, focus) {
-  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar(); $('card').innerHTML = s && pg ? Office.page(pg) : V[s ? s.step : 'title'](); chart();
+  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar(); $('card').innerHTML = Lg.show(s && pg ? Office.page(pg) : V[s ? s.step : 'title']()); chart();
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
 }
@@ -180,8 +182,10 @@ function act(a) {
   else if (Daily.ACTS.includes(k)) { const q = Daily.act(k, a); if (!q) top = false; else if (q === 'style' || q === 'winter' || q === 'month') { s.step = q; s.tab = 'now'; } else if (q === 'after') { s.cp = Career.camp(s); if (s.cp) s.step = 'farm'; else toEx(); } else if (q === 'open') { Year.begin(s); s.step = 'day'; } }
   else if (k === 'wk') { const n = used(s) % 2 ? 1 : 2; for (let i = 0; i < n && s.act; i++) spend(s); after(); }
   else if (k === 'next') { if (s.fired) { s.off1 = Career.offers(s); s.step = 'fired'; } else { const r = s.log.at(-1).rk; Career.rollover(s); if (r > 3) { Camp.open(s, 'f'); s.step = 'fcamp'; } } sel = s.sel || sel; }
-  else if (k === 'final') { s.step = 'final'; }
-  else if (k === 'fired') { s.fired = 0; if (v === 'quit') s.step = 'final'; else if (v === 'team') { Career.move(s, s.off1.t); Career.rollover(s); sel = s.sel; } else { Career.rollover(s); Career.away(s); s.off1 = Career.offers(s); s.step = 'off'; } }
+  else if (k === 'final') { Gen.close(s); s.step = 'final'; }
+  else if (k === 'heir' || k === 'cent') s.step = k;
+  else if (k === 'take2') { Gen.next(s, +v); sel = s.sel || null; at = 143; touched = false; }
+  else if (k === 'fired') { s.fired = 0; if (v === 'quit') { Gen.close(s); s.step = 'final'; } else if (v === 'team') { Career.move(s, s.off1.t); Career.rollover(s); sel = s.sel; } else { Career.rollover(s); Career.away(s); s.off1 = Career.offers(s); s.step = 'off'; } }
   else if (k === 'look') { look(s, sel, v); fresh1 = sel + v; top = false; tell = $q(); after(); if (s.news.length) top = true; }
   else if (k === 'offer') { const ok = offer(s, sel, v); tell = ok ? '계약했어요' : '거절했어요'; after(); }
   else if (k === 'ring') { s.step = s.ring; s.ring = null; }
@@ -194,7 +198,7 @@ function act(a) {
   else if (k === 'go') { s.tab = 'now'; if (s.se.card) { s.step = 'card'; s.se.asked = []; } else if (s.se.m < 5) { Year.begin(s); s.step = 'day'; } else { Year.autumn(s); s.step = 'fall'; } }
   else if (k === 'ps') Year.playoff(s, v);
   else if (k === 'end2') { const h = best(); s.f.best = `${h.n} ${Year.line(h)}`; s.fired = Career.finish(s); s.step = 'end'; }
-  s.sel = sel; save(); draw(top, true); $('live').textContent = tell;
+  s.sel = sel; save(); draw(top, true); $('live').textContent = Lg.show(tell);
   if (sure) $('card').lastElementChild.scrollIntoView({block: 'end'});
   if (k === 'look' || k === 'say' || k === 'im') { const n = document.querySelector('.said .new'); if (n) n.scrollIntoView({block: 'nearest'}); }
 }

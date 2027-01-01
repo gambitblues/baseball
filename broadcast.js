@@ -2,7 +2,7 @@
 const Broadcast = (() => {
   const get = id => document.getElementById(id);
   const plays = {
-    hr:['homer','홈런'], k:['miss','헛스윙 삼진'], bk:['block','만루 블로킹'],
+    hr:['run','홈런'], k:['miss','헛스윙 삼진'], bk:['block','만루 블로킹'],
     sv:['pitch','세이브'], sp:['pitch','선발 호투'], cs:['throw','도루 저지'],
     sb:['slide','도루 성공'], e:['error','송구 실책'], dp:['double','병살타'],
     go:['dive','다이빙 캐치'], pitch:['pitch','마운드 승부']
@@ -527,12 +527,6 @@ const Broadcast = (() => {
       }else{
         const fly=type==='hr';
         ball(482-241*after,386-(fly?645:80)*after+230*after*after,15-11*after,-20,fly?-44:9);
-        if(after<.2){
-          c.globalAlpha=1-after*5;
-          haze(482,386,75,'#fff1adf5');
-          oval(482,386,58,3,'#fffac9c4',-.18);
-          c.globalAlpha=1;
-        }
       }
       if(after>0){
         for(let i=0;i<13;i++){
@@ -616,13 +610,6 @@ const Broadcast = (() => {
       origin=c.getTransform().transformPoint({x:x+7-42*pitch,y:y-10-76*pitch});
       if(!pitch)ball(x+7,y-10,9);
     });
-    if(swing && type!=='k' && Math.abs(time-1.36)<.105){
-      const fade=unit(1-Math.abs(time-1.36)/.105);
-      c.globalAlpha=fade;
-      haze(485,189,72,'#fff0a9ef');
-      oval(485,189,45,2,'#fffbd3b8',-.2);
-      c.globalAlpha=1;
-    }
     if(pitch>0 && !hit) {
       const tx=type==='bk'?503:485, ty=type==='bk'?231:189;
       ball(origin.x+(tx-origin.x)*pitch,origin.y+(ty-origin.y)*pitch-22*arc(pitch),15-8*pitch,12,-12);

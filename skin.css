@@ -302,7 +302,7 @@ h1 img{width:100%;display:block}
 #camera{position:absolute;inset:40px 0 0;display:grid;place-items:center;background:#10274e;overflow:hidden}
 #camera img{position:absolute;width:100%;height:100%;object-fit:cover;display:none}
 #camera b{display:none;position:absolute;bottom:8px;left:8px;padding:8px 16px;font-size:var(--t2);max-width:calc(100% - 128px);background:#063578;color:white;border:2px solid #a8ebff;border-radius:10px;box-shadow:0 3px #051738}
-#tv[data-shot=park] #camera :is(img:first-child,b:first-of-type),#tv[data-shot=plate] #camera :is(img:nth-child(2),img:nth-child(3),b:last-child){display:block}
+#tv[data-shot=park] #camera :is(img:first-child,b:first-of-type),#tv[data-shot=plate] #camera :is(img:nth-child(2),img:nth-child(3),img:nth-child(4),b:last-child){display:block}
 #tv[data-shot=park] #camera img{object-position:50% 52%}
 #tv:is([data-shot=park],[data-shot=plate]) #clip{visibility:hidden}
 #tv[data-shot=duel] #clip .call,#tv[data-shot=duel] #clip img:nth-child(3){display:none}
@@ -409,4 +409,8 @@ h1 img{width:100%;display:block}
  #tv[data-shot=plate] #clip img:nth-child(2){grid-column:3}
  #tv[data-shot=plate] #clip .call,#tv[data-shot=plate] #clip img:nth-child(3){display:none}
  #tv[data-shot=plate] #camera b{z-index:1}
+}
+/* Keep the skyline, scoreboard and home plate together in the wide camera. */
+@container (min-aspect-ratio: 6/5) and (max-aspect-ratio: 7/4) {
+ #tv[data-shot=park] #camera img:first-child{height:129%;top:-2%;object-fit:fill}
 }

@@ -148,7 +148,7 @@ const V = {
   month: () => {
     const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${Lg.NAME[Lg.lg(team())]} ${se.ranks.at(-1)}위</p>` + tabs();
     if (k !== 'now') return top + sheet(k);
-    return top + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
+    return top + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + ((se.bx || []).length ? btn('pg:box:0', '박스스코어', `최근 ${se.bx.length}경기`) : '') + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
   },
   card: () => {
     if (s.se.card.k === 'draft') return Office.draft(s.se.card);
@@ -196,7 +196,7 @@ let draft = '';
 function draw(top, focus) {
   if (pg) draft = '';
   if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar();
-  Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
+  Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && /^box/.test(pg) ? Daily.boxes(+pg.split(':')[1] || 0) : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
   chart();
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }

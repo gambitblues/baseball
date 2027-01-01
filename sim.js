@@ -43,6 +43,8 @@ function game(G, h, a, r, opt = {}) {
   // 선발은 네 경기를 쉬어야 다시 던진다
   const pick = t => { let s = G.ps[T[t].sp[(opt.sp ? opt.sp[t] : day) % T[t].sp.length]]; if (!opt.sp && !G.world && s.sd !== undefined && day - s.sd < 4) s = T[t].sp.map(i => G.ps[i]).filter(q => q && !q.dl && (q.sd === undefined || day - q.sd >= 4)).sort((a, b) => (a.sd ?? -9) - (b.sd ?? -9))[0] || T[t].rp.map(i => G.ps[i]).filter(q => q && !q.dl && !(q.u >= day - 1)).at(-1) || s; if (!opt.sp && r() < .03 + (s.z || Z0)[2] * .42) { const q = [5, 6, 4].map(i => G.ps[T[t].rp[i]]).find(q => q && !q.dl && !(q.u >= day - 2)); if (q) { q.u2 = q.u; q.u = day; return q; } } return s; };
   const now = [pick(0), pick(1)], usedP = [[now[0]], [now[1]]], pl = [0, 1].map(t => ({o: 0, r: 0, bf: 0, h: 0, k: 0, goal: (now[t].r.st < 8 ? 12 : now[t].r.st + 1.1 + (T[t].tc || TC).leash) + gauss(r) * 3.2})), lead = {w: null, l: null}; let svOf = null;
+  // 박스스코어: 우리 경기만, 경기 전 기록과 뒤의 기록을 빼서 만든다
+  const bx = us < 0 ? null : {b: L.map(l => l.seq.map(q => [q.o, q.pos, {...q.o.x}])), p: now.map(p => [[p, {...p.x}]])};
   const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; if (!opt.sp && !G.world) p.sd = day; });
   L.forEach(l => l.all.forEach(x => x.o.x.G++));
   const note = o => { if (us >= 0) ev.push({d: day, op: us ? a : h, home: us, ...o, sc: [sc[us], sc[1 - us]]}); };
@@ -51,7 +53,7 @@ function game(G, h, a, r, opt = {}) {
     if (inn >= 9 && (d > 0 && d <= 3 || d === 0) && free(0)) i = 0; else if (inn === 8 && d >= 0 && d <= 4 && free(1)) i = 1; else if (inn === 7 && d >= 0 && d <= 4 && free(2)) i = 2;
     if (i < 0) { const c = [3, 4, 5, 6, 7, 2, 1, 0].filter(free); if (!c.length) return; i = d > -3 && d < 5 ? c[r() < .55 || c.length < 2 ? 0 : 1] : c[Math.min(c.length - 1, 1 + (r() * 2 | 0))]; }
     const p = G.ps[R[i]], old = now[t]; if (svOf && svOf.p === old && sc[t] > sc[1 - t] && svOf.t === t && old.x && pl[t].o > 0) old.x.HD++;
-    now[t] = p; usedP[t].push(p); p.u2 = p.u; p.u = day; p.x.G++; pl[t] = {o: 0, r: 0, bf: 0, h: 0, k: 0, goal: i < 3 ? 3 : 4 + r() * 2}; svOf = d > 0 && d <= 3 ? {p, t, inn} : svOf && svOf.t !== t ? svOf : null;
+    if (bx) bx.p[t].push([p, {...p.x}]); now[t] = p; usedP[t].push(p); p.u2 = p.u; p.u = day; p.x.G++; pl[t] = {o: 0, r: 0, bf: 0, h: 0, k: 0, goal: i < 3 ? 3 : 4 + r() * 2}; svOf = d > 0 && d <= 3 ? {p, t, inn} : svOf && svOf.t !== t ? svOf : null;
   };
   let inn = 1; const last = opt.last || 11;
   for (; inn <= last; inn++) {
@@ -111,7 +113,7 @@ function game(G, h, a, r, opt = {}) {
     T[wT].w++; T[1 - wT].l++; let W = lead.w || first[wT], Lo = lead.l || first[1 - wT]; if (W === first[wT] && start[wT].o < 15 && usedP[wT].length > 1) W = usedP[wT][1]; W.x.W++; Lo.x.L++; wId = W.id; lId = Lo.id;
     const c = now[wT]; if (c !== W && c !== first[wT] && (svOf && svOf.p === c)) { c.x.SV++; sId = c.id; note({t: 'sv', id: c.id, mine: wT === us, inn, k: pl[wT].k, n: Math.abs(sc[0] - sc[1]), w: 1 + (Math.abs(sc[0] - sc[1]) === 1 ? 1 : 0) + pl[wT].k * .5}); }
   } else { T[0].d++; T[1].d++; }
-  const res = {h, a, sc, line, inn: Math.min(inn, last), sp: [first[0].id, first[1].id], W: wId, L: lId, SV: sId}; if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; }
+  const res = {h, a, sc, line, inn: Math.min(inn, last), sp: [first[0].id, first[1].id], W: wId, L: lId, SV: sId}; if (bx) { const dif = (a, b, K) => K.map(k => (a[k] || 0) - (b[k] || 0)); res.box = {b: bx.b.map(a => a.map(([p, pos, o]) => [p.n, pos, ...dif(p.x, o, ['AB', 'R', 'H', 'RBI', 'BB', 'K', 'HR', 'SB']), opt.big ? '' : p.x.AB ? f3(avg(p.x)) : '-', p.x.HR, p.id])), p: bx.p.map(a => a.map(([p, o]) => [p.n, p.id === wId ? '승' : p.id === lId ? '패' : p.id === sId ? '세' : p.x.HD > o.HD ? '홀' : '', ...dif(p.x, o, ['O', 'H', 'R', 'ER', 'BB', 'K']), opt.big ? '' : p.x.O ? era(p.x).toFixed(2) : '-', p.id]))}; } if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; }
   return res;
 }
 // 하루에 여덟 경기. 일정은 봄에 한 번 짠다(league.js)

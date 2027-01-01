@@ -74,7 +74,7 @@ function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const s
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); if (se.fog) { const p = G.ps[se.fog.id]; if (!p || p.t !== 0) se.fog = null; else if (p.x.GS >= se.fog.gs) { out(G, p.id); p.dl = 1; (G.inj = G.inj || []).push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.hx.out.push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.fog = null; TD().mend(s); } } if ((!s.as || s.as.y !== s.y) && G.day >= DY().brk(s)) allstar(s); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
-  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); }
+  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); }
   if (G.day >= ENDS[se.m]) finish(s); return se.today;
 }
 function finish(s) {
@@ -188,7 +188,7 @@ function roll(s) { const p = s.ps; while (p.st < 5) { const q = match(s); if (q.
 // 우리 경기는 하루에 하나씩
 function playoff(s, how) {
   const p = s.ps, q = p.now, c = p.live = p.live || {w: [q.adv, 0], k7: 0, g: [], use: {}}, d0 = s.G.day, z = duel(s, q, c, how, rng(s.seed ^ 0x700 + p.st * 13 + c.g.length * 7919)); s.G.day = d0 + 2; const G = s.G, us = z.hm === 0 ? 1 : 0, nm = i => i && G.ps[i] ? G.ps[i].n : ''; s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, z.g.ev)[0];
-  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), scene: sc, i: c.g.length}; if (z.over < 0) return p.today; G.day = 144;
+  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length}; if (z.over < 0) return p.today; G.day = 144;
   done(s, q, {win: z.over, w: c.w}); p.last = {name: q.name, op: q.op, win: z.over === 0, g: c.g, scene: sc, n: q.n, hi: q.hi === 0, adv: q.adv}; p.live = null; roll(s); return p.last;
 }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };

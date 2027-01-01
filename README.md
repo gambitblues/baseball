@@ -36,6 +36,7 @@
 ```
 node tests/league.cjs    # 일정, 라이벌, 구장, 가을야구, 숨은 능력치
 node tests/gen.cjs 3 10  # 다섯 세대: 돈, 기억, 구단주, 글의 되풀이
+node tests/box.cjs       # 박스스코어를 더하면 점수판과 같은지
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지
 node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지

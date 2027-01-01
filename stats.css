@@ -1,0 +1,20 @@
+/* 기록 화면: 최근 열 경기, 가을야구 선, 순위 막대, 이달 요약. 색은 skin.css의 이름을 그대로 쓴다 */
+.fm{display:flex;align-items:center;gap:8px;min-height:16px;color:var(--text)}
+.fm svg{flex:none;overflow:visible}
+.fm small{margin:0;color:inherit}
+table.div tr.cut :is(th,td){border-bottom:3px solid var(--text)}
+table.div+.dim,.scroll:has(table.div)+.dim{margin-top:8px}
+.rk{display:inline-block;min-width:4.5em;padding:0 8px;border-radius:4px;background:linear-gradient(color-mix(in srgb,var(--color-primary) 22%,transparent),color-mix(in srgb,var(--color-primary) 22%,transparent)) left/calc(var(--v)*100%) 100% no-repeat}
+/* 능력 막대의 가운데 선이 리그 평균 50 */
+.bars i{position:relative}
+.bars i::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--text);border-radius:1px}
+.st .dv{display:block;font-size:var(--t1);font-weight:400;color:var(--muted);letter-spacing:0}
+/* 리그 기록: 순위, 이름과 팀, 값 */
+.lead li{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;column-gap:8px;align-items:baseline}
+.lead li>i{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.lead li>span{display:block}
+.lead li>span small{display:inline-block;margin-left:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* 좁은 화면: 순위표는 팀 이름을 두 줄로 접어 모든 열을 보이고, 리그 기록은 한 줄씩 */
+@media(max-width:360px){table.div th[scope=row]{white-space:normal}.fm small{display:none}}
+@media(max-width:479px){.lead{grid-template-columns:1fr}}

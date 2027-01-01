@@ -9,6 +9,9 @@
 ## 시즌
 `docs/SEASON.md`를 따른다. 신문과 장면은 계산된 경기에서만 가져온다. 능력치나 확률을 고치면 `tests/season.cjs`를 돌린다.
 
+## 여러 해
+`docs/CAREER.md`를 따른다. **결말을 글로 써 두지 않는다.** 새 일을 넣으면 `remember()`로 남기고, 마지막 화면은 그 기록만 읽는다. 고치면 `tests/lives.cjs`를 돌린다.
+
 ## 디자인: 기획자의 `docs/DESIGN.md`가 기본이다
 파일이 길다. 1~4장과 6장(화면의 말)을 읽고 패턴 사전은 필요한 절만 찾는다. 이 게임에서 쓰는 값:
 - 핵심 행동 하나: **들은 말을 견줘 계약을 정한다.** 이걸 돕지 않는 장식은 넣지 않는다.
@@ -23,4 +26,4 @@
 - 야구장은 `art/park.py`가 만든다(원본 `art/*.blend`). 카메라를 바꾸면 `art/spots.json`의 자리를 `data.js`의 x, y로 옮긴다. 눈 덮인 구장은 쓰지 않는다. 비는 7월 경기 날에만 온다.
 
 ## 고친 뒤
-`node tests/season.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.
+`node tests/season.cjs`, `node tests/lives.cjs`, `node tests/play.cjs`, `node tests/design.cjs`, `node tests/stats.cjs`를 모두 통과시키고 390px 화면을 눈으로 본다.

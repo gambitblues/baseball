@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>스무 번째 겨울</title>
-<meta name="claude:search" content="야구단 단장이 되어 한 번의 겨울을 보내는 짧고 쉬운 게임. 기록, 스카우트, 주변 사람의 말을 견줘 선수의 진짜 모습을 짐작하고 계약한 뒤 한 시즌의 결과를 본다. 밤 야구장 그림에서 자리를 눌러 진행한다. 야구 단장 시뮬레이션, 스토브리그 게임.">
+<meta name="claude:search" content="야구단 단장이 되어 다섯 해를 사는 게임. 기록, 스카우트, 주변 사람의 말을 견줘 선수의 진짜 모습을 짐작하고 계약한 뒤 한 시즌의 결과를 본다. 밤 야구장 그림에서 자리를 눌러 진행한다. 야구 단장 시뮬레이션, 스토브리그 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +66,7 @@ p{margin:0 0 var(--s1)}.dim{color:var(--muted);font-size:var(--t1)}
 .paper{border-top:4px double var(--text);border-bottom:1px solid var(--text);padding:var(--s1) 0;margin:0 0 var(--s2)}
 .night{background:var(--night);color:var(--on-night);border-radius:var(--r);padding:var(--s2);margin:0 0 var(--s2)}.night .dim{color:var(--night-muted)}.night p:last-child{margin:0;font-size:var(--t3)}
 .say{font-size:var(--t3);margin-bottom:var(--s2)}
+.past{margin:0 0 var(--s1);padding:0;list-style:none}.past b{font-variant-numeric:tabular-nums;margin-right:var(--s1)}
 .truth{padding:var(--s2) 0;border-top:1px solid var(--text)}.truth .who{margin:0 0 var(--s1)}.truth .who svg{width:48px;height:48px}.truth h3{font-size:var(--t3);line-height:1.4;margin:0}
 .big{font-family:"Black Han Sans",sans-serif;font-size:var(--t5);line-height:1.2;margin:0}
 #run{width:100%;height:144px;display:block;margin:var(--s1) 0 0;touch-action:pan-y;cursor:crosshair}#run text{font-size:var(--t1);fill:var(--muted)}#read{min-height:1.6em;font-variant-numeric:tabular-nums;margin-bottom:var(--s2)}
@@ -85,5 +86,5 @@ th small,.lead small{font-size:var(--t1);color:var(--muted);margin-left:var(--s1
 <section id="desk"><div id="card" tabindex="-1"></div></section>
 </main>
 <div id="live" role="status"></div>
-<script src="data.js"></script><script src="rules.js"></script><script src="sim.js"></script><script src="season.js"></script><script src="ui.js"></script>
+<script src="data.js"></script><script src="rules.js"></script><script src="sim.js"></script><script src="lines.js"></script><script src="season.js"></script><script src="career.js"></script><script src="ui.js"></script>
 </body></html>

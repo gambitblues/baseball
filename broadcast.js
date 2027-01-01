@@ -8,21 +8,26 @@ const Broadcast = (() => {
     go:['dive','다이빙 캐치'], pitch:['pitch','마운드 승부']
   };
   const legacy = {hr:'hr', k:'pitch', block:'bk', steal:'cs', safe:'sb', err:'e', dp:'dp', out:'go'};
-  function match(s, page) {
+  // Regular-season days carry four to six plays in order (season.js scenes). `at` picks one of them.
+  const sequence = s => s && s.step === 'day' && (s.tab || 'now') === 'now' && s.se.today?.plays?.length ? s.se.today.plays : null;
+  function match(s, page, at) {
     if (!s || page || (s.tab || 'now') !== 'now') return;
     const fall = s.step === 'fall', ps = s.ps;
     const q = fall ? (ps.live ? ps.today : ps.last)?.scene :
       s.step === 'month' ? s.se.scene : s.step === 'day' ? s.se.today : null;
-    if (!q?.clip) return;
+    const list = at == null || fall ? null : sequence(s);
+    if (!q?.clip && !list) return;
     const day = fall ? ps.today : s.step === 'day' ? q : null;
     const row = !fall && s.G.teams[0].log.find(r => r[0] === q.d);
-    const e = q.play || (!fall && s.se.evs?.find(x => x.d === q.d && Year.CLIP(x) === q.clip)) || {};
+    const e = list?.[at] || q.play || (!fall && s.se.evs?.find(x => x.d === q.d && Year.CLIP(x) === q.clip)) || {};
     const op = e.op ?? (day ? day.h || day.a : fall ? ps.last.op : row?.[1]);
     const home = e.home ?? (day ? day.h === 0 : row?.[2]);
-    const final = e.fin || (row && row.slice(3,5));
+    const live = !!list && at < list.length - 1;
+    const final = live && e.sc || e.fin || (row && row.slice(3,5));
     const score = final ? (home ? [final[1],final[0]] : final) : day?.sc;
     if (!op || !score) return;
-    const [code, side] = q.clip.split('-');
+    // In a sequence the side comes from the play itself: batting plays are ours when `mine`, fielding plays the reverse.
+    const [code, side] = list ? ['', (['hr','sb'].includes(e.t) ? !e.mine : e.mine) ? 'h' : 'a'] : q.clip.split('-');
     const defense = side === 'h' ? 0 : op, offense = defense ? 0 : op;
     const type = e.t || legacy[code];
     const [shot, label] = plays[type];
@@ -61,7 +66,7 @@ const Broadcast = (() => {
       visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, q.d)),
-      away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense,
+      away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense, live, order: list ? [at, list.length] : null,
       byline: [e.inn && e.inn + '회' + (offense === (home ? 0 : op) ? '말' : '초'), city(hero), player].filter(Boolean).join(' '),
       result
     };
@@ -898,7 +903,10 @@ const Broadcast = (() => {
     stopMotion();
     frame = index;
     tv.dataset.shot = ['park','plate','duel','result'][index];
-    button.textContent = index === 3 ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
+    button.textContent = index === 3 && !current.live ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
+    // More plays from the same game follow after a short hold on the result.
+    if (index === 3 && current.live && !manual()) timer = setTimeout(advance, 1500);
+    if (index === 3 && !current.live) seq.done = true;
     if (index < 3 && !manual()) {
       const times = current.tense ? [1250,1750,750] : [950,1400,520];
       if (index === 2) {
@@ -910,9 +918,25 @@ const Broadcast = (() => {
       } else timer = setTimeout(() => cut(index + 1), times[index]);
     }
   }
+  let seq = {key: '', i: 0}, held = null;
+  function restage(i, last) {
+    const list = held && sequence(held[0]);
+    if (!list) return cut(last ? 3 : 0);
+    seq.i = Math.min(i, list.length - 1);
+    seq.done = !!last;
+    current = null;
+    show(...held);
+    if (last) cut(3);
+  }
+  function advance() {
+    if (current?.live) restage(seq.i + 1);
+  }
   function replay() {
     if (!current) return;
-    cut(frame === 3 ? 0 : manual() ? frame + 1 : 3);
+    if (frame < 3 && manual()) return cut(frame + 1);
+    if (frame === 3 && current.live) return advance();
+    // The button restarts a finished game, or jumps from any earlier cut to the final result.
+    if (frame === 3) restage(0); else restage(Infinity, true);
   }
   const pic = src => {
     const img = new Image();
@@ -922,7 +946,12 @@ const Broadcast = (() => {
   };
   const game = (kit, view) => pic('photos/game/' + kit + '-' + view + '.webp');
   function show(s, page) {
-    const m = match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
+    const list = !page && sequence(s), key = list ? s.y + ':' + s.se.today.d : '';
+    // Opening another page and coming back keeps the place; a finished game stays on its last result.
+    if (key && key !== seq.key) seq = {key, i: 0};
+    held = [s, page];
+    const first = list && seq.i ? 2 : 0;
+    const m = list ? match(s, page, Math.min(seq.i, list.length - 1)) : match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
     tv.hidden = board.hidden = !m;
     if (!m) {
       clearTimeout(timer);
@@ -937,7 +966,7 @@ const Broadcast = (() => {
     clearTimeout(timer);
     current = m;
     board.classList.toggle('close', m.close);
-    board.replaceChildren(...[m.stamp + ' 종료', m.away, m.score.join(' : '), m.home].map((value,i) => {
+    board.replaceChildren(...[m.stamp + (m.live ? ' ' + m.inning + '회' : ' 종료'), m.away, m.score.join(' : '), m.home].map((value,i) => {
       const span = document.createElement('span');
       span.textContent = value;
       const letter = i === 1 ? m.visitor : i === 3 ? m.host : '';
@@ -984,7 +1013,7 @@ const Broadcast = (() => {
     if(jersey) camera.append(jersey);
     tv.prepend(camera);
     get('again').hidden = false;
-    cut(manual() ? 3 : 0);
+    cut(manual() || list && seq.done ? 3 : first);
     if (!manual()) {
       clearTimeout(timer);
       loadPlayers();
@@ -992,8 +1021,8 @@ const Broadcast = (() => {
       backdrop ||= pic('photos/rooms/live.webp');
       // Don't spend the first cut waiting for cold images. Skip failed cameras.
       Promise.all([park,plate,turf,field,...shots].map(img => img.decode())).then(() => {
-        if (current === m && frame === 0) cut(0);
-      }).catch(() => { if (current === m && frame === 0) cut(3); });
+        if (current === m && frame === first && !(list && seq.done)) cut(first);
+      }).catch(() => { if (current === m && frame === first) cut(3); });
     }
   }
   return {match, show, replay};

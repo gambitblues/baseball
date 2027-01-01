@@ -1,0 +1,9 @@
+// 한 경기의 장면들: 넷에서 여섯, 일어난 순서, 점수가 거꾸로 가지 않는지, 중계가 장면마다 그릴 수 있는지
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),Face=require('../face'),Lg=require('../league'),Year=require('../season'),ART=require('../art-pack'),T=require('../trade'),{boot}=require('./boot.cjs');
+const Days={short:String,game:(s,d)=>d},{match}=vm.runInNewContext(fs.readFileSync(require.resolve('../broadcast'),'utf8')+'\nBroadcast',{Face,Lg,Year,Days,ART});let bad=0,games=0,few=0;const no=(...a)=>{bad++;if(bad<12)console.log('✗',...a)},count={},types={};
+for(const k of [2,9,15]){const s=boot(k,k);for(let m=0;m<6;m++){Year.begin(s);while(s.se.on){Year.step(s);const q=s.se.today,a=q.plays;games++;if(!a||!a.length){no('장면 없음');continue}if(a.length>6)no('여섯을 넘음',a.length);if(a.length<4)few++;count[a.length]=(count[a.length]||0)+1;
+   let inn=0,sc=[0,0];s.step='day';a.forEach((e,i)=>{types[e.t]=(types[e.t]||0)+1;if(e.inn<inn)no('이닝이 거꾸로',a.map(x=>x.inn).join());inn=e.inn;if(e.sc[0]<sc[0]||e.sc[1]<sc[1])no('점수가 거꾸로',a.map(x=>x.sc.join('-')).join(' '));sc=e.sc;const fin=[q.sc[q.us],q.sc[1-q.us]];if(e.sc[0]>fin[0]||e.sc[1]>fin[1])no('마지막 점수를 넘음');
+    const v=match(s,'',i);if(!v)return no('중계가 못 그림',e.t);if(v.order.join()!==i+','+a.length)no('순서');if(v.live!==(i<a.length-1))no('이어짐 표시');const want=q.us?[...(v.live?e.sc:fin)].reverse():(v.live?e.sc:fin);if(v.score.join()!==want.join())no('점수판',v.score.join(),want.join());if(!v.result||!v.byline)no('글 없음');if((['hr','sb'].includes(e.t)?e.mine:!e.mine)!==(v.bat===Face.letter(s.G.names[0])))no('공격 팀',e.t,e.mine)});
+   for(const t of ['k','sp','sv'])if(a.filter(e=>e.t===t).length>(t==='k'?2:1))no('같은 장면이 너무 많음',t)}
+  s.step='month';if(s.se.card)Year.decide(s,s.se.card.k==='draft'?'all':s.se.card.o.at(-1)[0]);if(s.rf)T.fillin(s,null)}}
+if(few/games>.25)no('넷이 안 되는 경기가 너무 많음',few,games);console.log('경기',games,'장면 수',JSON.stringify(count),'종류',JSON.stringify(types),'장면 문제',bad);if(bad)process.exit(1);

@@ -44,3 +44,23 @@ s.se.scene={d:7,clip:'k-a'};
 assert.equal(match(s).result,'마운드 승부');
 assert.equal(match(s).score.join(),'3,4');
 console.log('Broadcast roles, scores and 240 broadcast assets passed');
+
+// Each venue keeps its own playing surface through a change of sides.
+s.step = 'day';
+const surfaces = new Set();
+for (const [i, name] of names.entries()) {
+  const venue = Lg.of(name);
+  const op = i || 1, home = i ? 0 : 1;
+  for (const mine of [true, false]) {
+    const play = {t:'hr', mine, op, home, fin:[5,4], inn:9};
+    s.se.today = {clip:Year.CLIP(play), d:4, play};
+    const m = match(s);
+    assert.equal(m.turf, 'parks/' + venue.look + '-turf.webp');
+    assert.equal(m.stadium, 'parks/' + venue.look + '-game.webp');
+    const data = fs.readFileSync(__dirname + '/../' + m.turf);
+    assert.equal(data.toString('ascii',8,12),'WEBP');
+    surfaces.add(data.toString('base64'));
+  }
+}
+assert.equal(surfaces.size, 16);
+console.log('16 distinct home surfaces passed');

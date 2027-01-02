@@ -70,7 +70,7 @@ const air = (s, y) => { const w = Sim.weather(s.seed, y); return {...w, hit: w.h
 function create(s, t) {
   const D0 = [...D.CLUBS]; if (t) [D0[0], D0[t]] = [D0[t], D0[0]]; const r = R(s, 2); const ps = {}; pool(s).forEach(p => ps[p.id] = p);
   s.G = {ps, teams: D0.map(() => ({bat: {}, bench: [], sp: [], rp: [], w: 0, l: 0, d: 0, log: []})), day: 0, seed: s.seed, env: air(s, 0), park: D0.map(n => LGE().of(n).hr), ph: D0.map(n => LGE().of(n).hit), names: D0, ids: {}, path: []};
-  const ord = D0.map((_, i) => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]); s.fd = {ord, n: 0, pk: [], f: 'all', rk: null}; s.ord = [...ord].reverse().map(i => D0[i]); s.G.ord = s.ord;                                          // 지명 순서는 추첨, 라운드마다 거꾸로 돈다
+  const ord = D0.map((_, i) => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]); s.fd = {ord, n: 0, pk: [], f: 'all', rk: null}; s.G.ord = [...ord].reverse().map(i => D0[i]); s.ord = ord.map(i => D0[i]);                                          // 지명 순서는 추첨, 라운드마다 거꾸로 돈다. 첫해 6월 신인 지명은 추첨의 반대 순서
 }
 const turnOf = (s, n) => { const rd = n / NT | 0, i = n % NT; return s.fd.ord[rd % 2 ? NT - 1 - i : i]; }, left = s => Object.values(s.G.ps).filter(p => p.t === -9), mine = s => s.fd.pk.map(i => s.G.ps[i]), over = s => s.fd.n >= ROUNDS * NT;
 const err = s => s.org ? clamp(7 - Club().z(s, 'ana') * 2.2 - Club().z(s, 'sct') * 1.2 - Club().fac(s, 'vid') * .3, 2, 13) : 7;
@@ -83,8 +83,12 @@ function taste(s, t) { const o = Style().of(s.G.names[t]), r = rng(H(s.seed, 77,
 function wants(s, t, p, have, w) { const need = NEED[p.pos] || 1, n = have[p.pos] || 0; return worth(p) + (pit(p) ? w.pit : w.eye * p.r.b + w.glove * p.r.d) + w.age * (27 - p.age) * .5 + Math.max(0, 27 - p.age) * (p.pt - Sim.lvl(p)) * .09 - Math.max(0, p.age - 31) * .06 - Math.max(0, n - need + 1) * .42 + (n === 0 && s.fd.n > 9 * NT ? .3 : 0); }
 function ai(s, t) { const r = rng(H(s.seed, 78, s.fd.n)), have = {}, w = taste(s, t); Object.values(s.G.ps).forEach(p => { if (p.t === t) have[p.pos] = (have[p.pos] || 0) + 1; }); return left(s).map(p => [p, wants(s, t, p, have, w) + g(hx(s, p, 90 + t)) * .16]).sort((a, b) => b[1] - a[1])[r() < .8 ? 0 : 1][0]; }
 function grab(s, p, t) { p.t = t; p.fr = (s.fd.n / NT | 0) + 1; s.fd.n++; if (t === 0) s.fd.pk.push(p.id); }
+// 이번 라운드에 뽑는 차례. [팀, 이미 뽑았는지]
+const lane = s => Array.from({length: NT}, (_, i) => { const n = (s.fd.n / NT | 0) * NT + i; return [turnOf(s, n), n < s.fd.n]; });
+// 별표: 눈여겨본 선수를 적어 둔다
+function star(o, id) { const a = o.st = o.st || [], i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else if (a.length < 40) a.push(id); }
 // 우리 차례까지 다른 팀이 뽑는다
-function roll(s) { const out = []; while (!over(s) && turnOf(s, s.fd.n) !== 0) { const t = turnOf(s, s.fd.n), p = ai(s, t); grab(s, p, t); out.push([t, p.id]); } s.fd.last = out.slice(-9); return over(s); }
+function roll(s) { const out = []; while (!over(s) && turnOf(s, s.fd.n) !== 0) { const t = turnOf(s, s.fd.n), p = ai(s, t); grab(s, p, t); out.push([t, p.id]); } s.fd.last = out; return over(s); }
 function pick(s, id) { const p = s.G.ps[id]; if (!p || p.t !== -9 || over(s)) return; grab(s, p, 0); roll(s); }
 // 팀장에게 맡긴다: 순위표에서 모자란 자리부터
 function auto(s, n) { for (let i = 0; i < n && !over(s); i++) { const have = {}; mine(s).forEach(p => have[p.pos] = (have[p.pos] || 0) + 1); const p = left(s).map(p => [p, look(s, p) - Math.max(0, (have[p.pos] || 0) - NEED[p.pos] + 1) * .42]).sort((a, b) => b[1] - a[1])[0][0]; pick(s, p.id); } }
@@ -112,7 +116,7 @@ const word = v => v > .8 ? '어렵지 않아요' : v > .55 ? '해 볼 만해요'
 function convert(s, id, b) { const q = s.cv = s.cv && s.cv.y === s.y ? s.cv : {y: s.y, a: []}; if (q.a.length >= 3 || q.a.some(x => x.id === id)) return null; const p = s.G.ps[id], v = odds(s, p, b), u = rng(H(s.seed, s.y, 79, id.length, +id.replace(/\D/g, '') || 3))(), ok = u < v, half = !ok && u < v + .25, a = home(p); p.mp = p.mp || {}; if (ok) { p.mp[b] = r2(clamp(.6 + v * .35, .6, .97)); p.mp[a] = Math.max(p.mp[a] || 0, .95); } else if (half) p.mp[b] = Math.max(p.mp[b] || 0, .45); if (pit(p)) { if (ok) { p.np = p.pos = b; p.r.st = b === '선발투수' ? 14.6 : 3; if (b === '불펜투수') { p.r.k += .22; p.r.h += .1; } } else p.r.b -= .05; } else if (ok) p.pos = b; q.a.push({id, b, ok: ok ? 1 : half ? .5 : 0}); return ok ? 1 : half ? .5 : 0; }
 // 낯선 자리에 서면 수비가 나빠진다. 익힌 만큼 덜하다
 function cost(p, pos) { if (pos === '지명타자' || !p.np || pit(p)) return 0; const k = p.mp && p.mp[pos] || (p.np === pos ? 1 : KIN(p.np, pos) * .62 + clamp(sense(p), -1, 1.5) * .05); return k >= .97 ? 0 : (1 - k) * 1.9; }
-return {topVelo, PITCH, arsenal, pitches, thrown, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, style, split, total, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, advise, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, velo, sense, taste};
+return {lane, star, topVelo, PITCH, arsenal, pitches, thrown, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, style, split, total, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, advise, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, velo, sense, taste};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./world.js'), () => require('./club.js'), () => require('./style.js'), () => require('./career.js'), () => require('./squad.js'), () => require('./abroad.js'), () => require('./season.js')] : [{rng, D}, Sim, World, () => globalThis.__club, () => globalThis.__style, () => Career, () => globalThis.__squad, () => Abroad, () => Year]));
 globalThis.__found = Found;
 if (typeof module !== 'undefined') module.exports = Found;

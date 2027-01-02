@@ -66,6 +66,10 @@ button.cd{cursor:pointer}.cd.aw{background:#e6eef6}.cd.w b{color:#0b4ea2}.cd.l b
 @media(max-width:374px){body[data-page=home][data-art=desk] #park{height:min(36vw,16svh)}}
 @media(max-width:859px){body:is([data-page^=sched],[data-page=org],[data-page=home]) #desk{min-height:calc(100svh - 72px - env(safe-area-inset-top,0px))}}
 @media(max-width:859px) and (min-height:780px){body:is([data-page^=sched],[data-page=org],[data-page=home]) #desk{min-height:0}}
+/* 드래프트: 별표와 지명 순서 */
+.star{float:left;width:48px;height:48px;margin:0 0 0 -8px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:var(--t4);line-height:1;cursor:pointer}.star[aria-pressed=true]{color:#8a5a00}.row>summary span small{overflow:hidden}
+.lane{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;margin:8px 0 16px;padding:0;list-style:none;border:1px solid var(--line);border-radius:8px;background:var(--line);overflow:hidden}.lane li{display:flex;flex-direction:column;align-items:center;padding:8px 0;background:#fff}.lane small{line-height:16px}.lane .done img{opacity:.35}.lane .me{background:#ffe9a8;box-shadow:inset 0 0 0 2px #b8860b}.lane .me small{font-weight:700;color:var(--text)}
+@media(min-width:700px){.lane{grid-template-columns:repeat(16,1fr)}}
 @media(max-width:359px){.cal{margin:0 -16px}.dd{border-radius:0;border-left:0;border-right:0}}
 /* 선수단: 왼쪽 1군, 오른쪽 2군 */
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}.duo.one{grid-template-columns:1fr}.duo section{min-width:0}.duo h3{margin:0 0 8px}

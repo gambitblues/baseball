@@ -27,3 +27,5 @@
 @media(prefers-reduced-motion:no-preference){#lvf li:first-child{animation:lvin .2s ease-out}@keyframes lvin{from{opacity:0;transform:translateY(-8px)}}}
 #lvp,#lvr{text-align:center;font-size:var(--t1);color:#cfe3f7;min-height:1.6em}
 .st.two{grid-template-columns:1fr 1fr}
+
+#lvf .key{background:#fff3c9;border-left:4px solid #b8860b;padding:8px 8px 8px 16px}#lvf .key b,#lvf .key span{display:block}

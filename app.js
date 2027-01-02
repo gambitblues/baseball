@@ -4,23 +4,26 @@
   let top = false; try { top = self === self.top; } catch (e) {}
   const web = /^https?:$/.test(location.protocol), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   root.classList.toggle('app', app);
+  // 뒤로 가기: 화면 끝에서 밀거나 뒤로 단추를 누르면 전 단계로 간다. 갈 곳이 없으면 한 번 더 눌러야 나간다.
+  // 브라우저에서 열었을 때도 켠다. 꺼 두면 게임 밖 빈 화면으로 나가 버린다
+  if (top) {
+    const guard = () => { try { if (!history.state || history.state.g !== 1) history.pushState({g: 1}, ''); } catch (e) {} };
+    let bye = 0;
+    if (app) guard(); addEventListener('pointerup', () => { if (!bye) guard(); }); addEventListener('keydown', () => { if (!bye) guard(); });
+    addEventListener('popstate', e => {
+      if (e.state && e.state.g === 1) return;
+      const b = [...document.querySelectorAll('#card .go[data-a="back"],#card .go[data-a="cancel"]')].at(-1);
+      if (b) { b.click(); return guard(); }
+      if (globalThis.__back && globalThis.__back()) return guard();
+      const t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.textContent = '한 번 더 누르면 나가요'; document.body.append(t);
+      bye = setTimeout(() => { bye = 0; t.remove(); guard(); }, 2000);
+    });
+  }
   if (!top || !web) return;
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (app) r.active.postMessage('all'); }).catch(() => {});
   if (app) {
     // 오래 안 열어도 저장이 지워지지 않게 부탁한다
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    // 뒤로 가기: 열린 화면부터 닫고, 닫을 것이 없으면 한 번 더 눌러야 나간다
-    const guard = () => history.pushState({g: 1}, '');
-    let bye = 0;
-    guard();
-    addEventListener('popstate', () => {
-      const b = [...document.querySelectorAll('#card .go.main[data-a^="pg:"],#card .go[data-a="back"],#card .go[data-a="cancel"]')].at(-1);
-      const at = document.body.dataset.page, club = document.querySelector('#bar [data-club]');
-      if (at !== 'home' && b) { b.click(); return guard(); }
-      if (at !== 'home' && club && club.textContent === '단장실') { club.click(); return guard(); }
-      const t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.textContent = '한 번 더 누르면 나가요'; document.body.append(t);
-      clearTimeout(bye); bye = setTimeout(() => { t.remove(); guard(); }, 2000);
-    });
     return;
   }
   const phone = matchMedia('(pointer:coarse)').matches, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

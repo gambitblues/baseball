@@ -126,28 +126,40 @@ export function planPlay(m,cfg){
     reaction:clamp(.17-(ability.defense||0)*.025-(ability.experience||0)*.01+fatigue,.09,.33)};
   if(m.type==='hr'){
     const angle=((bat%101)-50)*.012,wall=fenceAt(cfg.dimensions,angle);
-    for(let power=43;power<=69;power+=2){
+    // Just over, well over, or gone off the bat.
+    let extra=[0,4,8][(seed*3+bat+(m.inning||1))%3];
+    for(let power=43;power<=77;power+=2){
       const theta=(29+seed%5)*PI/180;
       const v=new V(sin(angle)*cos(theta),sin(theta),-cos(angle)*cos(theta)).multiplyScalar(power);
       const path=flight(contact,v,7,{wind,spin:new V(-1750*cos(angle),0,-1750*sin(angle)),wall,height:cfg.dimensions.wallHeight});
       if(path.fence?.clear&&path.fence.point.y>cfg.dimensions.wallHeight+.55){
+        if(extra>0){extra-=2;plan.batted=path;plan.pos=angle<-.23?'좌익수':angle>.23?'우익수':'중견수';continue}
         plan.batted=path;plan.pos=angle<-.23?'좌익수':angle>.23?'우익수':'중견수';break;
       }
     }
     if(!plan.batted)throw Error('No valid home-run trajectory');
+    // Only a ball near the top of the fence is worth a leap. The rest are watched.
+    plan.near=plan.batted.fence.point.y<cfg.dimensions.wallHeight+3.2;
     plan.end=hit+plan.batted.fence.time+1.35;
   }else if(m.type==='hit'||m.type==='fly'){
     // A base hit to the outfield, or a fly ball that is caught. hitBases is 1 to 3.
-    const caught=m.type==='fly',far=(m.hitBases||1)>1,turn=bat%2?1:-1;
+    const caught=m.type==='fly',far=(m.hitBases||1)>1,turn=bat%2?1:-1,mix=(seed*5+bat*3+(m.inning||1)*7)%4;
+    // Singles: line drive, grounder through the infield, bloop, hard one-hopper. Flies: routine, near the track, on the run, diving.
+    const look=caught?['routine','track','running','dive'][mix]:far?['gap','gap','wall','liner'][mix]:['liner','ground','bloop','hop'][mix];plan.look=look;
     const pos=defense[m.fieldPos]?.z< -50?m.fieldPos:['3루수','유격수'].includes(m.fieldPos)?'좌익수':['1루수','2루수'].includes(m.fieldPos)?'우익수':'중견수';
     const from=defense[pos],spot=from.clone();
     const wall=fenceAt(cfg.dimensions,Math.atan2(from.x,-from.z));
-    if(caught)spot.x+=turn*(3+bat%4);
-    else if(far){spot.multiplyScalar(Math.min(1.1,(wall-5)/from.length()));spot.x+=(pos==='좌익수'?1:pos==='우익수'?-1:turn)*13}
-    else{spot.multiplyScalar(.69+(seed%5)*.015);spot.x+=turn*4.5}
-    const lob=aimed(contact,spot.setY(caught?1.5:.04),caught?23.5:far?29.5:31,{wind});
+    if(caught){
+      if(look==='track')spot.multiplyScalar(Math.min(1.16,(wall-3.2)/from.length()));
+      else if(look==='running')spot.x+=turn*12;
+      else if(look==='dive'){spot.multiplyScalar(.8);spot.x+=turn*7}
+      else spot.x+=turn*(3+bat%4);
+    }
+    else if(far){spot.multiplyScalar(look==='wall'?(wall-2.2)/from.length():Math.min(1.1,(wall-5)/from.length()));spot.x+=(pos==='좌익수'?1:pos==='우익수'?-1:turn)*13}
+    else{spot.multiplyScalar(look==='ground'?.34:look==='bloop'?.62:look==='hop'?.5:.69+(seed%5)*.015);spot.x+=turn*4.5}
+    const lob=aimed(contact,spot.setY(caught?look==='dive'?.55:1.5:.04),caught?look==='dive'?25.5:look==='track'?25:23.5:look==='ground'?27:look==='bloop'?19.5:look==='hop'?33:far?look==='liner'?33:29.5:31,{wind});
     const start=lob[1].clone().sub(lob[0]).multiplyScalar(HZ);
-    plan.batted=caught?lob:flight(contact,start,lob.duration+3,{wind,bounce:bounce*.8,friction,wall:fenceAt(cfg.dimensions,Math.atan2(spot.x,-spot.z)),height:cfg.dimensions.wallHeight});
+    plan.batted=caught?lob:flight(contact,start,lob.duration+4,{wind,bounce:bounce*(look==='ground'||look==='hop'?.55:.8),friction:look==='ground'?friction*.55:friction,wall:fenceAt(cfg.dimensions,Math.atan2(spot.x,-spot.z)),height:cfg.dimensions.wallHeight});
     let at=plan.batted.length-1;
     if(!caught)for(let i=Math.round((lob.duration+.3)*HZ);i<plan.batted.length;i++){
       const q=plan.batted[i],run=7*(i*dt-plan.reaction-.3)+.7;
@@ -159,7 +171,7 @@ export function planPlay(m,cfg){
     plan.throw=aimed(plan.pick.point.clone().setY(1.5),bases[2].clone().setY(1.2),plan.throwSpeed,{wind});
     plan.bag=plan.throwAt+plan.throw.duration;
     // The runner who scores crosses the plate just after the ball has been played.
-    plan.scoreAt=m.runCount>0?hit+Math.max(plan.pick.time+(caught?2.5:.75),caught?0:3.5):0;
+    plan.scoreAt=m.runCount>0?hit+Math.max(plan.pick.time+(caught?2.5:1.55),caught?0:3.5):0;
     plan.end=(plan.scoreAt||plan.throwAt+.55)+1.15;
   }else if(['dp','go','e','out'].includes(m.type)){
     const pos=defense[m.fieldPos]?m.fieldPos:'유격수',from=defense[pos];

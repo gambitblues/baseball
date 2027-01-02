@@ -56,6 +56,7 @@ sh tests/pages.sh        # 공개 주소에 올리기
 node tests/press16.cjs   # 어느 팀을 맡아도 기자 질문이 나오는지
 node tests/wind.cjs      # 바람이 센 구장
 node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯, 점수 난 장면이 빠지지 않는지
+node parks/checkWall.cjs    # 외야수가 펜스를 뚫지 않는지
 node parks/checkFacing.cjs  # 던지고 받는 선수가 공 쪽을 보는지
 node tests/pitch.cjs     # 투수마다 정해진 구종
 node tests/we.cjs        # 이길 확률과 WPA. --write면 표를 새로 만든다
@@ -65,6 +66,7 @@ node tests/draft.cjs     # 추천, 예상 성적이 실제와 맞는지
 node tests/aging.cjs     # 언제 꺾이는지, 늦게 꽃핀 선수
 node tests/hands.cjs     # 던지는 손, 좌우 상성, 드래프트의 한 줄 설명
 node tests/turn.cjs      # 단장실과 밀기
+node tests/watch.cjs     # 경기를 본다: 승부처 예고와 중계 화면
 node tests/live.cjs      # 문자중계
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지

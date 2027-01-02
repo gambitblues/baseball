@@ -7,7 +7,7 @@ import * as T from 'three';
 import {StadiumBuilder,STADIUM_CONFIGS,drawAmbient} from './StadiumBuilder.js';
 import {createChibiPlayer,BaseballJuiceSystem} from './BaseballPlayerSuite.js';
 import {attachFieldingActions} from './BaseballFieldingAddon.js';
-import {planPlay,bases,B,defense,dt,sample,ease,clamp} from './ReplayPhysics.js';
+import {planPlay,fenceAt,bases,B,defense,dt,sample,ease,clamp} from './ReplayPhysics.js';
 import {windup,swingPose,slideRoute,runThrough,reach,hand,mitt,world,look,gait,chase} from './DiamondMotion.js';
 import {leadAndReturn,takeBase,supportAssignments,supportMotion} from './TeamMovement.js';
 import {BroadcastCamera} from './BroadcastCamera.js';
@@ -144,14 +144,14 @@ export class ReplayDirector{
     const {m,plan:p,juice:j,pitcher,hitter,catcher,ball,primary:f,pivot,runner}=this;
     const h=t-p.hit,rel=p.form[4],cross=x=>last<x&&t>=x;
     windup(pitcher,t,p);
-    swingPose(hitter,t,p,m.type);
+    swingPose(hitter,t,p,m.type,m.looking);
     if(t<rel)ball.position.copy(world(hand(pitcher)));
     else ball.position.copy(sample(p.pitch,t-rel));
     if(cross(rel)){
       j.ballTrail.start(breaking.includes(p.kind)?'breaking':p.speed>=150?'power_pitch':'fastball');
       j.vfx.spawnDust(world(m.throwLeft?pitcher.parts.rightFoot:pitcher.parts.leftFoot),{count:4,scale:.48});
     }
-    if(cross(p.hit-.105)&&['hr','hit','fly','out','go','dp','e','k','bk'].includes(m.type))j.batTrail.start(m.type==='hr');
+    if(cross(p.hit-.105)&&['hr','hit','fly','out','go','dp','e','k','bk'].includes(m.type)&&!m.looking)j.batTrail.start(m.type==='hr');
     if(cross(p.hit+.13))j.batTrail.stop();
     if(cross(p.hit)){
       if(this.contactPlay){
@@ -212,7 +212,7 @@ export class ReplayDirector{
     if(p.outfield||m.type==='out')for(const r of this.runners)takeBase(r.p,r.base,t,m.type==='fly'?p.hit+p.pick.time-.2:p.hit,r.scores?p.scoreAt:0,p.runSpeed*.79);
     else for(const {base,p:extra} of this.runners)leadAndReturn(extra,base,t,p.hit,m.type==='hr',p.runSpeed*.79);
     supportMotion(this,t);
-    if(h>0)this.attend(t);
+    if(h>0){this.attend(t);this.fenceIn()}
     if(cross(p.end-.68)){
       const star=['hr','hit','walk'].includes(m.type)?hitter:(m.type==='fly'||m.type==='out')&&p.scoreAt?this.runners[0]?.p||hitter:m.type==='sb'?runner:m.type==='cs'?pivot:f||pitcher;
       star.setExpression(m.type==='e'?'shocked':m.type==='hr'?'wink':'happy');
@@ -221,6 +221,15 @@ export class ReplayDirector{
     if(t>=rel&&h<0&&p.spinAxis.lengthSq()){
       ball.setRotationFromAxisAngle(p.spinAxis,(t-rel)*p.rpm*Math.PI/30);
     }else ball.rotation.set(t*p.rpm*Math.PI/30,0,0);
+  }
+  // The fence is solid: no fielder's feet pass the edge of the warning track.
+  fenceIn(){
+    const dim=this.builder.cfg.dimensions;
+    for(const q of Object.values(this.field)){
+      const r=q.root.position;if(r.z>-45)continue;
+      const len=Math.hypot(r.x,r.z),max=fenceAt(dim,Math.atan2(r.x,-r.z))-1;
+      if(len>max){r.x*=max/len;r.z*=max/len}
+    }
   }
   // Everyone watches the play. Receivers square up to the throw, throwers to their target,
   // and a covered bag keeps its foot while the body turns. checkFacing.cjs measures this.
@@ -274,6 +283,7 @@ export class ReplayDirector{
       if(elapsed<go)gait(f,elapsed,7);
       look(f,ball.position,.55);
     }else if(h>=at&&!this.fielded){this.fielded=true;f.root.position.copy(goal);f.root.rotation.y=0;f.resetPose()}
+    if(p.look==='dive'&&cross(p.hit+at-.264))j.triggerDiveCatch(f,{duration:.87,side:target.x<defense[p.pos].x?'left':'right'});
     if(!caught&&h-at>=0&&h-at<.17)pickup(f,h-at,false);
     reach(f,mitt(f),target,ease((h-at+.24)/.24)*(1-ease((h-at-.05)/.2)));
     if(cross(p.hit+at)){ball.visible=false;j.ballTrail.stop()}
@@ -296,7 +306,7 @@ export class ReplayDirector{
     const arrive=p.hit+at;
     const goal=ground(target);
     const jump=hr||m.flyError;
-    if(hr)goal.multiplyScalar(1-.64/goal.length());else goal.z-=.34;
+    if(hr)goal.multiplyScalar(1-1.05/goal.length());else goal.z-=.34;
     const lead=hr?.557:m.flyError?.337:m.type==='go'?.264:.08;
     const elapsed=h-p.reaction,runTime=at-lead-p.reaction;
     const side=target.x<defense[p.pos].x?-1:1;
@@ -307,10 +317,17 @@ export class ReplayDirector{
       gait(f,elapsed,7);look(f,ball.position,.48);
     }else if(h>=at-lead){
       if(cross(arrive-lead)){
-        f.root.position.copy(start);f.root.rotation.y=0;f.resetPose();
-        if(hr)j.triggerWallJumpCatch(f,{jumpHeight:clamp(this.builder.cfg.dimensions.wallHeight-1.3,1.38,2.4),catchSuccess:false});
+        f.root.position.copy(start);f.root.rotation.y=hr?Math.atan2(-goal.x,-goal.z):0;f.resetPose();
+        if(hr&&!p.near){}
+        else if(hr)j.triggerWallJumpCatch(f,{jumpHeight:clamp(this.builder.cfg.dimensions.wallHeight-1.3,1.38,2.4),catchSuccess:false});
         else if(jump)j.triggerJumpCatch(f,{catchSuccess:false});
         else if(m.type==='go')j.triggerDiveCatch(f,{duration:.87,side:target.x<defense[p.pos].x?'left':'right'});
+      }
+      if(hr&&!p.near){
+        // No chance: turn and follow it out.
+        const r=f.root.position,want=Math.atan2(ball.position.x-r.x,ball.position.z-r.z),k=ease((h-at+lead)/.45),from=Math.atan2(-goal.x,-goal.z);
+        f.root.rotation.y=from+Math.atan2(Math.sin(want-from),Math.cos(want-from))*k;
+        f.parts.headGroup.rotation.x=-.5*k;
       }
       if(jump){
         if(cross(arrive))f.setExpression('shocked');

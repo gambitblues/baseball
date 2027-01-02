@@ -10,7 +10,7 @@ const Broadcast = (() => {
   const legacy = {hr:'hr', k:'pitch', block:'bk', steal:'cs', safe:'sb', err:'e', dp:'dp', out:'go'};
   // Regular-season days carry four to six plays in order (season.js scenes). `at` picks one of them.
   // The postseason carries up to nine; after skipping several days the plays come from all of them (a reel).
-  const sequence = s => { if (!s || (s.tab || 'now') !== 'now') return null; const a = s.step === 'day' ? s.se.today?.plays : s.step === 'fall' ? (s.ps.live ? s.ps.today : s.ps.last)?.plays : null; return a?.length ? a : null; };
+  const sequence = s => { if (!s || (s.tab || 'now') !== 'now') return null; const a = s.step === 'day' ? s.se.watch && s.se.today ? Year.watched(s.se.today) : s.se.today?.plays : s.step === 'fall' ? (s.ps.live ? s.ps.today : s.ps.last)?.plays : null; return a?.length ? a : null; };
   // While the text relay runs, nothing plays by itself: live.js asks for one scene at a time.
   let solo = null, seenAll = false;
   const watching = s => !!s && !!(s.step === 'day' ? s.se?.watch : s.step === 'fall' ? s.ps?.watch : 0);
@@ -44,6 +44,8 @@ const Broadcast = (() => {
     const [code, side] = list ? ['', (['hr','hit','fly','walk','out','sb'].includes(e.t) ? !e.mine : e.mine) ? 'h' : 'a'] : q.clip.split('-');
     const defense = side === 'h' ? 0 : op, offense = defense ? 0 : op;
     const type = e.t || legacy[code];
+    // What the board says until the play is over. The new score must not be read before the hit is seen.
+    const before = live && e.sc && e.run ? e.sc.map((v, k) => v - (k === (offense === 0 ? 0 : 1) ? e.run : 0)) : null, prior = before && (home ? [before[1], before[0]] : before);
     const [shot, label] = plays[type];
     const runner = type === 'cs' || type === 'sb';
     const atBat = ['hr','hit','fly','walk','out'].includes(type), attacking = atBat || ['sb','k'].includes(type);
@@ -53,7 +55,7 @@ const Broadcast = (() => {
     const player = s.G.ps[['cs','bk'].includes(type) ? e.c : e.id]?.n;
     const prefix = e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : '';
     const hitLabel = type==='hit' ? (e.n ? e.h>1 ? '적시 '+e.h+'루타' : '적시타' : e.h>1 ? e.h+'루타' : '안타') : type==='fly' ? (e.n ? '희생플라이' : '외야 뜬공') : type==='walk' ? (e.hb ? '밀어내기 사구' : '밀어내기 볼넷') : null;
-    const result = prefix + (hitLabel || (type === 'hr' && e.n === 4 ? '만루 홈런' : e.cg ? '완투' : label));
+    const result = prefix + (hitLabel || (type==='k' && Number.isInteger(e.i) && globalThis.__shape?.look((e.d ?? 0)*131 + (home ? 0 : op), e.i) ? '루킹 삼진' : type === 'hr' && e.n === 4 ? '만루 홈런' : e.cg ? '완투' : label));
     const close = Math.abs(score[0] - score[1]) <= 1;
     const tense = !!(prefix || e.full || e.n === 4 && type === 'hr' || close && (fall || e.inn >= 7 || type === 'sv'));
     const venue = Lg.of(s.G.names[home ? 0 : op]);
@@ -75,7 +77,7 @@ const Broadcast = (() => {
     return {
       topSpeed:thrower?.r && globalThis.__found ? globalThis.__found.topVelo(thrower) : undefined,
       pitchKind:thrower?.r && globalThis.__found ? globalThis.__found.thrown(thrower,Y0+s.y,[s.y,list?e.d??q.d:q?.d,at,type,batter??e.id].join(':'),type==='k') : undefined,
-      gust:day?.gust,runCount:e.n,hitBases:e.h,onBase:e.on,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
+      gust:day?.gust,runCount:e.n,hitBases:e.h,looking:type==='k' && Number.isInteger(e.i) && !!globalThis.__shape && globalThis.__shape.look((e.d ?? 0)*131 + (home ? 0 : op), e.i),onBase:e.on,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
       defender:e.pos&&defender?person(defender):undefined,
       skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,
         defense:defender?.r?.d,arm:defender?.r?.d,experience:((defender?.age||25)-25)/5},
@@ -94,7 +96,7 @@ const Broadcast = (() => {
       visitor, field: kit(defense), bat: kit(offense), host, dome: !!venue.dome,
       cuts: [[kit(defense), 'eyes'], [kit(offense), runner ? 'run' : 'batter'], [kit(attacking ? offense : defense), shot]],
       stamp: fall ? '가을야구' : Days.short(Days.game(s, list ? e.d ?? q.d : q.d)),
-      away: city(home ? op : 0), home: city(home ? 0 : op), score, close, tense, live, more, order: list ? [at, list.length] : null,
+      away: city(home ? op : 0), home: city(home ? 0 : op), score, prior, close, tense, live, more, order: list ? [at, list.length] : null,
       byline: [e.inn && e.inn + '회' + (offense === (home ? 0 : op) ? '말' : '초'), city(hero), player].filter(Boolean).join(' '),
       result
     };
@@ -958,6 +960,7 @@ const Broadcast = (() => {
     stopMotion();
     frame = index;
     tv.dataset.shot = ['park','plate','duel','result'][index];
+    if (current.prior && get('score').children[2]) get('score').children[2].lastChild.nodeValue = (index < 3 ? current.prior : current.score).join(' : ');
     button.textContent = index === 3 && !current.more ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
     // More plays from the same game follow after a short hold on the result.
     if (index === 3 && current.more && !manual()) timer = setTimeout(advance, 1500);
@@ -968,7 +971,7 @@ const Broadcast = (() => {
       if (index === 2) {
         timer = setTimeout(() => {
           animate();
-          const long = ['dp','go','e','cs','sb'].includes(current.type);
+          const long = ['dp','go','e','cs','sb','hit','fly','out'].includes(current.type);
           timer = setTimeout(() => cut(3), raf ? (actors?.duration ? 1000*actors.duration : actors?.homer ? 4680 : long ? 4450 : 3390) : 0);
         }, times[index]);
       } else timer = setTimeout(() => cut(index + 1), times[index]);
@@ -1040,7 +1043,7 @@ const Broadcast = (() => {
     if(!list)seq.repeat=false;
     current = m;
     board.classList.toggle('close', m.close);
-    board.replaceChildren(...[m.stamp + (m.live ? ' ' + m.inning + '회' : ' 종료'), m.away, m.score.join(' : '), m.home].map((value,i) => {
+    board.replaceChildren(...[m.stamp + (m.live ? ' ' + m.inning + '회' : ' 종료'), m.away, (frame < 3 && m.prior || m.score).join(' : '), m.home].map((value,i) => {
       const span = document.createElement('span');
       span.textContent = value;
       const letter = i === 1 ? m.visitor : i === 3 ? m.host : '';

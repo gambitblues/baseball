@@ -40,10 +40,10 @@ export function windup(p,t,plan){
   mitt(p).position.lerp(new V(-.34*d,.6,.12),recover);
 }
 
-export function swingPose(p,t,plan,type){
+export function swingPose(p,t,plan,type,looking){
   const {stance:[yaw,lift,load,angle,spread],side,hit,contact}=plan;
   const d=-side;
-  const swings=['hr','hit','fly','out','go','dp','e','k','bk'].includes(type);
+  const swings=['hr','hit','fly','out','go','dp','e','k','bk'].includes(type)&&!looking;
   const miss=type==='k'||type==='bk',time=t-hit-(miss?.068:0);
   const {torsoGroup:body,headGroup:head,leftFoot,rightFoot}=p.parts;
   const ready=ease((time+.49)/.25),plant=ease((time+.25)/.14);

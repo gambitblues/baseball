@@ -10,7 +10,7 @@ export function studioLight(renderer){
   // Two soft boxes give helmets and eyes their highlight.
   const box=(x,y,z,w,h,v)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(v,v*.96,v*.88),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);scene.add(m)};
   box(-4,6,5,4,3,9);box(6,3,-3,2,5,5);box(3,5,6,2,2,4);
-  const gen=new T.PMREMGenerator(renderer),env=gen.fromScene(scene,.035).texture;gen.dispose();
+  const gen=new T.PMREMGenerator(renderer),env=gen.fromScene(scene,.035);gen.dispose();
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   return env;
 }

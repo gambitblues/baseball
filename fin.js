@@ -38,7 +38,7 @@ function assign(s) {
   s.ag = {y: s.y, type: type(n), rows: [[ty[0], r1(42 + ty[2])], ['시장 크기', m[0]], ['물가', r1(up)], ['지난해 성적', s.pf], ['상금', b.prize], ['관중', b.gate]].filter(x => x[1]), cap: cap_, mv: 0}; s.bonus = null; return {cap: cap_, ob};
 }
 // 선수단 예산과 운영비를 서로 옮긴다. 5억씩, 한 해에 네 번까지
-function shift(s, d) { const a = s.ag; if (!a || a.y !== s.y || Math.abs(a.mv + d) > 4) return false; if (d > 0 && Club().left(s) < 5 || d < 0 && s.cash < 5) return false; a.mv += d; s.cash = r1(s.cash + d * 5); s.cap = r1(s.cap + d * 5); s.ob = r1(s.ob - d * 5); return true; }
+function shift(s, d) { const a = s.ag; if (!a || a.y !== s.y || (a.mn ?? Math.abs(a.mv)) >= 4) return false; if (d > 0 && Club().left(s) < 5 || d < 0 && s.cash < 5) return false; a.mn = (a.mn ?? Math.abs(a.mv)) + 1; a.mv += d; s.cash = r1(s.cash + d * 5); s.cap = r1(s.cap + d * 5); s.ob = r1(s.ob - d * 5); return true; }
 // 다른 팀의 살림. 돈이 많으면 조금 유리하지만 전부는 아니다
 const purse = (s, t) => { const n = s.G.names[t], k = {rich: .8, corp: .35, plain: 0, miser: -.6}[type(n)] + {big: .3, mid: 0, small: -.3}[Style().of(n).market]; return clamp(k, -1, 1.1); };
 // ── 연봉의 흐름 ── 지금 계약이 몇 년 남았고 해마다 얼마가 나가는지

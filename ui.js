@@ -19,7 +19,7 @@ const renamed = t => t && t.replaceAll('목포', '제주');
 const ON = 'winter20-on', onair = v => { try { v ? sessionStorage.setItem(ON, 1) : sessionStorage.removeItem(ON); } catch (e) {} }, wasOn = () => { try { return !!sessionStorage.getItem(ON); } catch (e) { return false; } };
 const tagOf = q => { const ended = ['final', 'heir', 'cent'].includes(q.step), g = (q.gens || []).length + (q.gd ? 0 : 1); return q.step === 'offers' ? '팀 고르는 중' : `${q.G.names[0]}, ${Y0 + q.y}년${ended ? ' 마침' : ''}${g > 1 ? `, ${g}대` : ''}`; };
 const metaOf = q => ({t: tagOf(q), at: new Date().toLocaleString('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'})});
-const slots = (a, f) => Saves.list.map((m, i) => btn(`${a}:${i + 1}`, `${i + 1}번 칸${f ? f(m) : ''}`, m ? `${m.t}<br>${m.at}` : '비어 있음', 'slot', a === 'get' && !m ? 'disabled' : '')).join('');
+const slots = (a, f) => Saves.list.map((m, i) => btn(`${a}:${i + 1}`, `${i + 1}번 칸${f ? f(m) : ''}`, m ? `${m.t}<br>${m.at}` : '비어 있음', 'slot', a === 'get' && !m || !Saves.read() ? 'disabled' : '')).join('');
 function shelf() {
   const [k, n] = scr.split(':'), m = n && Saves.list[n - 1], cur = s || kept, H = t => `<h2 tabindex="-1">${t}</h2>`, no = Saves.ok() ? '' : '<p class="note">이 브라우저에서는 저장 칸을 쓸 수 없어요. 하던 판은 저절로 저장돼요.</p>';
   if (k === 'new') return H('새로 하기') + `<p>하던 판: <b>${tagOf(cur)}</b></p><p>새로 시작하면 이 판은 사라져요. 칸에 남겨 둘까요?</p>` + (no || slots('keepnew', m => m ? '에 덮어쓰고 시작' : '에 남기고 시작')) + btn('new!', '남기지 않고 새로 하기') + btn('back', '돌아가기', '', 'main');
@@ -313,6 +313,6 @@ $('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') |
 $('spots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && s && s.step === 'market' && !s.ring) { draft = ''; if (b.dataset.p !== sel) s.f.tour = 1; sel = b.dataset.p; s.sel = sel; s.news = []; fresh1 = null; sure = false; save(); draw(); $('desk').scrollTop = 0; const again = document.querySelector(`[data-p="${sel}"]`); if (again) again.focus({preventScroll: true}); $('live').textContent = `${person(s, sel).pos} ${person(s, sel).n}`; } });
 addEventListener('keydown', e => { if (draft && e.key === 'Escape') act('cancel'); });
 addEventListener('resize', chart);
-const start = d => { try { s = d && d.s || JSON.parse(renamed(localStorage.getItem(KEY))); } catch (e) { s = null; } if (s && (!V[s.step] || !s.mk)) s = null; if (s && !(d && d.s) && !wasOn()) { kept = s; s = null; } if (s) { sel = s.sel || null; onair(1); } draw(); Saves.load().then(() => { Saves.list.forEach(m => { if (m) m.t = renamed(m.t); }); if (!s || pg === 'sv') draw(); }); };
+const start = d => { try { s = d && d.s || JSON.parse(renamed(localStorage.getItem(KEY))); } catch (e) { s = null; } if (s && (!V[s.step] || !s.mk)) s = null; if (s && !(d && d.s) && !wasOn()) { kept = s; s = null; } if (s) { sel = s.sel || null; onair(1); } draw(); Saves.load().then(() => { Saves.list.forEach(m => { if (m) m.t = renamed(m.t); }); if (!s || scr || pg === 'sv') draw(); }); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({s})); if (hot && hot.ready) hot.ready(start); else start();
 }

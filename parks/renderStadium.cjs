@@ -3,8 +3,8 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
 const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 try{
 const p=await b.newPage();p.on('pageerror',console.log);p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,450))})
-await p.addScriptTag({path:'parks/stadium.min.js'})
-const ids=await p.evaluate(()=>{window.rig=new Stadium3D.BroadcastRig();return Object.keys(Stadium3D.STADIUM_CONFIGS)})
+await p.addScriptTag({path:'parks/players.min.js'})
+const ids=await p.evaluate(()=>{window.rig=new Player3D.BroadcastRig();return Object.keys(Player3D.STADIUM_CONFIGS)})
 for(const id of (process.argv.length>2?process.argv.slice(2):ids))for(const view of ['bat','pitch']){
 const src=view==='bat'?'data:image/webp;base64,'+fs.readFileSync('parks/skies/'+id+'.webp','base64'):null
 const [data,eye,color,mem]=await p.evaluate(async ({id,view,src})=>{

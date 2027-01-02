@@ -56,6 +56,7 @@ sh tests/pages.sh        # 공개 주소에 올리기
 node tests/press16.cjs   # 어느 팀을 맡아도 기자 질문이 나오는지
 node tests/wind.cjs      # 바람이 센 구장
 node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯, 점수 난 장면이 빠지지 않는지
+node tests/quiet.cjs  # 오류 없이 결과만 틀리던 것들(드래프트, 지명권, 팀 기록 합)
 node tests/title.cjs  # 우승 장면이 한국시리즈 마지막 경기에만 붙는지
 node tests/stage.cjs  # 지명과 영구결번 은퇴식
 node parks/checkSmooth.cjs  # 동작이 바뀔 때 몸이 튀지 않는지

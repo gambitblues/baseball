@@ -169,7 +169,7 @@ console.log('16 distinct helmet monograms passed');
 console.log('유니폼 번호 48벌 읽힘');
 
 // The standalone replay bundle must follow the simulation's host park, including asymmetric gaps.
-const stadium = vm.runInNewContext(fs.readFileSync(__dirname+'/../parks/stadium.min.js','utf8')+'\nStadium3D',{});
+const stadium = vm.runInNewContext(fs.readFileSync(__dirname+'/../parks/players.min.js','utf8')+'\nPlayer3D',{});
 const configs=stadium.STADIUM_CONFIGS;
 assert.equal(Object.keys(configs).length,16);
 const cameraFiles=new Set(),panoramas=new Set();

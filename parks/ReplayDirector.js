@@ -1,6 +1,7 @@
 import {ready,pickup,stretchAtFirst,brakeAndTag,strideThroughBag,runOut} from './Footwork.js';
 import {closeBowl,surround} from './Perimeter.js';
-export * from './FieldingReplay.js';
+export * from './BaseballPlayerSuite.js';
+export {attachFieldingActions} from './BaseballFieldingAddon.js';
 export {windup,swingPose,world,hand} from './DiamondMotion.js';
 export * from './ReplayPhysics.js';
 import * as T from 'three';
@@ -43,7 +44,7 @@ let cached,expiry,quality=2;
 function teardown(){
   if(!cached)return;
   const {builder,renderer,sun}=cached;
-  builder.disposeCurrent();sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();cached=null;
+  builder.disposeCurrent();cached.target.dispose();sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();cached=null;
 }
 function venue(m,hardwareOnly){
   clearTimeout(expiry);
@@ -56,7 +57,7 @@ function venue(m,hardwareOnly){
     const scene=new T.Scene(),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight();
     scene.add(sun,hemi,sun.target);
     const builder=new StadiumBuilder(scene,{sun,hemi},renderer);
-    cached={renderer,scene,sun,builder,env:studioLight(renderer)};
+    cached={renderer,scene,sun,builder,...(target=>({target,env:target.texture}))(studioLight(renderer))};
   }
   const {builder,renderer}=cached;
   const weather=m.stadium?.includes('-rain')?'rain':m.night&&!m.dome?'night':'game';
@@ -109,7 +110,8 @@ function detail(player){
 export class ReplayDirector{
   constructor(m,art,hardwareOnly=true,repeat=false){
     this.m=m;this.repeat=repeat;this.plan=planPlay(m,STADIUM_CONFIGS[m.look]);
-    const {scene,builder,renderer}=venue(m,hardwareOnly);
+    let place;try{place=venue(m,hardwareOnly)}catch(e){teardown();throw e}
+    const {scene,builder,renderer}=place;
     this.scene=scene;this.builder=builder;this.renderer=renderer;
     this.camera=new T.PerspectiveCamera(32,16/9,.12,490);
     this.rig=new BroadcastCamera(this.camera);
@@ -562,10 +564,9 @@ export class ReplayDirector{
     }
     FANS.time.value=this.time;const loud=p=>p.partyAt&&this.time>p.partyAt?1:this.m.type==='hr'&&this.time>p.hit+.6?.85:['hit','sv'].includes(this.m.type)&&this.time>p.hit+.5?.5:.1;
     FANS.cheer.value+=(loud(this.plan)-FANS.cheer.value)*.08;
-    renderer.render(this.scene,camera);
+    // A close shot is drawn in two layers of its own, so the whole picture is not needed first.
+    if(!(quality>1&&SOFT.includes(rig.name)&&this.closeUp(c))){renderer.render(this.scene,camera);c.drawImage(renderer.domElement,0,0,960,540)}
     if(renderer.getContext().isContextLost())throw Error('Field context lost');
-    c.drawImage(renderer.domElement,0,0,960,540);
-    if(quality>1&&SOFT.includes(rig.name))this.closeUp(c);
     grade(c);this.graphics(c);
     if(['center','plate','replay'].includes(rig.name))drawAmbient(c,this.m.look,this.time+2,pitch);
     if(old===rig.name&&this.delta>.034&&this.delta<.4){
@@ -600,26 +601,32 @@ export class ReplayDirector{
   closeUp(c){
     const {camera,renderer,scene}=this,root=this.builder.root,sky=scene.background,seen=this.players.map(p=>p.root.visible),on=renderer.shadowMap.enabled;
     const near=this.players.filter(p=>p.root.visible&&p.root.position.distanceTo(camera.position)<9);
-    if(!near.length)return;
-    const shown=this.ball.visible;this.ball.visible=false;
+    if(!near.length)return false;
+    const shown=this.ball.visible,blobs=this.players.map(p=>p.shadow?.visible);this.ball.visible=false;
+    try{
     for(const p of near)p.root.visible=false;
     renderer.render(scene,camera);this.ball.visible=shown;
     const d=camera.getWorldDirection(new V()),v=new V(camera.position.x+d.x*400,0,camera.position.z+d.z*400).project(camera);
     softBackground(c,renderer.domElement,(1-v.y)/2);
     this.players.forEach((p,i)=>{p.root.visible=seen[i]&&near.includes(p)});
-    const blobs=this.players.map(p=>p.shadow?.visible);this.players.forEach(p=>{if(p.shadow)p.shadow.visible=false});
+    this.players.forEach(p=>{if(p.shadow)p.shadow.visible=false});
     root.visible=false;scene.background=null;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);
     renderer.render(scene,camera);c.drawImage(renderer.domElement,0,0,960,540);
-    root.visible=true;scene.background=sky;renderer.shadowMap.autoUpdate=true;renderer.shadowMap.enabled=on;
+    }finally{
+    this.ball.visible=shown;root.visible=true;scene.background=sky;renderer.shadowMap.autoUpdate=true;renderer.shadowMap.enabled=on;
     this.players.forEach((p,i)=>{p.root.visible=seen[i];if(p.shadow)p.shadow.visible=blobs[i]});
+    }
+    return true;
   }
   dispose(){
     this.juice.dispose();
     for(const p of this.players){p.dispose();if(p.shadow)disposeMesh(p.shadow)}
-    disposeMesh(this.ball);if(this.dropped)disposeMesh(this.dropped);
+    disposeMesh(this.ball);if(this.dropped){this.dropped.material?.map?.dispose();disposeMesh(this.dropped)}
     expiry=setTimeout(teardown,18000);
   }
 }
 function mixHeight(start,k){return .05+(start-.05)*(1-k*k)+.12*Math.sin(Math.PI*k)}
 
 export {Ceremony} from './Ceremony.js';
+// Fixed views of a park for the flat pictures and for the weather.
+export {BroadcastRig,STADIUM_CONFIGS,BACKDROP_MODULES,drawAmbient} from './StadiumBuilder.js';

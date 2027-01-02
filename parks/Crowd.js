@@ -27,7 +27,8 @@ function atlas(){
 // cheer: 0 still, .12 watching, 1 on their feet. Shared by every stand in the park.
 export const FANS={time:{value:0},cheer:{value:.1}};
 export function seatFans(places,seed=1){
-  sheet=atlas();
+  // Every stand shares one sheet. Disposing it only frees the copy on the graphics card.
+  sheet??=atlas();
   const geo=new T.PlaneGeometry(1,2),n=places.length,cell=new Float32Array(n*2);
   const mat=new T.MeshStandardMaterial({map:sheet,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:'#ffffff',emissiveMap:sheet,emissiveIntensity:.16});
   mat.onBeforeCompile=s=>{

@@ -22,7 +22,8 @@ function awards(s) {
   out.mvp = top(a, () => 1, x => x.w)[0]; out.cy = top(a, x => pit(x.p), x => x.w)[0]; out.hit = top(a, x => full(x), x => x.r)[0]; out.glove = top(a, x => !pit(x.p) && x.p.x.PA > 350, oa)[0]; out.roy = top(a, x => y0 && x.p.age <= 23 && !x.p.fx && !x.p.aq || !x.p.fx && !x.p.aq && x.p.age <= 25 && (x.p.tot ? (x.p.tot.PA || 0) + (x.p.tot.O || 0) : 999) < 90 || x.p.dy !== undefined && !x.p.ry && (x.p.tot ? (x.p.tot.PA || 0) + (x.p.tot.O || 0) : 0) < 150 && (x.p.x.PA > 150 || x.p.x.O > 120), x => x.w)[0];
   for (const k of ['mvp', 'cy', 'hit', 'glove', 'roy']) { const p = out[k]; give(p, k); if (k === 'roy' && p) p.ry = 1; out[k] = me(p); if (k === 'glove' && p) out[k][2] = `OAA +${Math.round(p.x.OA)}`; }
   out.gg = FPOS.map(q => { const p = top(a, x => x.p.pos === q && x.p.x.PA > 280, oa)[0]; give(p, 'gg'); return p && [q, p.n, clean(s.G.names[p.t]), `OAA ${p.x.OA > 0 ? '+' : ''}${Math.round(p.x.OA)}`]; }).filter(Boolean); out.ss = FPOS.concat('지명타자').map(q => { const p = top(a, x => x.p.pos === q && x.p.x.PA > 280, x => x.r)[0]; give(p, 'ss'); return p && [q, p.n, clean(s.G.names[p.t]), 'OPS ' + Sim.f3(Sim.ops(p.x))]; }).filter(Boolean);
-  a.forEach(({p, w}) => { p.cw = Math.round(((p.cw ?? seed0(p)) + w) * 10) / 10; p.wl = Math.round(w * 10) / 10; }); return out;
+  // 시즌 끝에 2군에 있어도 올해 1군에서 뛴 몫은 남는다. 작년 숫자가 남아 있으면 안 된다
+  const L9 = base(s.G); Object.values(s.G.ps).forEach(p => { delete p.wl; }); Object.values(s.G.ps).filter(p => p.t >= 0 && (p.x.PA || p.x.O)).map(p => ({p, w: war(p, L9)})).forEach(({p, w}) => { p.cw = Math.round(((p.cw ?? seed0(p)) + w) * 10) / 10; p.wl = Math.round(w * 10) / 10; }); return out;
 }
 const seed0 = p => { const l = Sim.lvl(p), y = Math.max(0, p.age - 22); return p.fx || p.aq ? 0 : Math.max(0, y * (.5 + l * 2.1)) * .9; };     // 게임이 시작되기 전에 쌓은 몫
 // ── 기록 ──

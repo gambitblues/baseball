@@ -53,7 +53,6 @@ const S = {
   ow4: OW(s => mid(s) && rk(s) >= 6, () => '“솔직히 말해 봐. 올해 안 되는 거지?”', '뭐라고 할까요?', () => [
     ['올해는 어렵습니다. 대신 내년을 보여 드릴게요', '오래 창밖을 보셨어요. “내년이라…”', {tr: -1, next: 2}], ['아직 모릅니다. 한 달만 주세요', '달력에 동그라미를 치셨어요.', {tr: 2, all: .01}], ['제가 부족했습니다', '“그 말을 들으러 온 건 아닌데.” 그래도 의자에서 일어나실 때 어깨를 두드리셨어요.', {tr: 1}]])
 };
-const mgrName = s => s.org && s.org.mgr;
 const at = s => s.y * 10 + (mid(s) && s.step !== 'winter' && s.step !== 'office' ? s.se.m : 8);
 function cast(s, k) { const d = S[k]; let x; try { x = d.f(s); } catch (e) { return null; } if (!x) return null; if (d.p) { const p = x; return {k, pid: p.id, face: p.id, who: p.n, sub: `${p.pos}, ${d.sub}`, t: d.t(p), q: d.q, o: d.a(p).map(a => [a[0], a[1]])}; } if (d.role) { if (!s.org || !s.org[d.role]) return null; const a = d.pair ? x : null; return {k, face: face(s, d.role), who: `${role(d.role)} ${who(s, d.role)}`, sub: '단장실', t: d.t(s, a), q: d.q, o: d.a(s, a).map(v => [v[0], v[1]]), ids: a ? [a[0].id, a[1].id] : undefined}; } return {k, face: Career().own(s).f, who: '구단주 ' + Career().own(s).n, sub: '단장실', t: d.t(s), q: d.q, o: d.a(s).map(v => [v[0], v[1]])}; }
 // 이번 달에 문 앞에서 기다리는 사람들. 한 번 본 얘기는 두 해쯤 뒤에 다시 온다

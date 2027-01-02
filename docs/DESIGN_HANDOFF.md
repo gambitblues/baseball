@@ -96,7 +96,6 @@ node tests/design.cjs    # 글자 크기, 대비, 간격, 키보드, 200% 글자
 - 게임 실행에는 설치 과정이 없다. 구장 수정 시에만 별도 경로에 three@0.170.0, esbuild@0.25.12, playwright 및 Chromium을 준비하고 NODE_PATH에 해당 node_modules를 지정한다. 저장소 루트에서 아래 순서로 실행한다. 시스템 Chromium은 CHROMIUM 환경 변수로 지정할 수 있다.
 
 ```sh
-node parks/buildStadium.cjs
 node parks/renderStadium.cjs
 node tests/broadcast.cjs
 ```
@@ -107,7 +106,6 @@ node tests/broadcast.cjs
 
 `parks/BaseballPlayerSuite.js`는 구장과 별개의 투명 WebGL2 레이어다. 선수 모듈을 바꾼 뒤 구장 빌드와 같은 개발 환경에서 `node parks/buildPlayers.cjs`를 실행하고 `parks/players.min.js`도 함께 올린다. 구장 이미지를 다시 구울 필요는 없다.
 
-`broadcast.js`는 재생할 때만 `ReplayPlayers`를 만들고 컷이 끝나거나 건너뛸 때 해제한다. 구단 마크와 유니폼은 ART에서 읽는다. `step`은 초 단위의 프레임 간격을 받아 모션과 효과를 진행한다. 궤적은 중계에서 그린 공의 좌표를 사용한다. 타격과 베이스 터치 이벤트는 연출 전용이며 경기 결과에 관여하지 않는다. 가속 WebGL2나 선수 번들을 사용할 수 없으면 기존 캔버스 중계가 재생된다.
 
 `node tests/broadcast.cjs`로 양손 장비 배치, 모션 이벤트, 히트스톱과 자원 해제를 확인한다.
 
@@ -115,7 +113,6 @@ node tests/broadcast.cjs
 
 `parks/BaseballFieldingAddon.js`의 `attachFieldingActions(new BaseballJuiceSystem(scene))`은 같은 인스턴스에 다섯 트리거를 등록한다. `motion.play`의 시간축을 사용하므로 별도 갱신 루프는 필요 없다. 포구, 펜스 차기, 베이스 터치, 송구 콜백 좌표는 월드 좌표다. 실패한 포구도 `onCatch(position, false)`를 호출한다.
 
-`parks/FieldingReplay.js`가 기존 선수 모듈을 다시 내보내고 수비 컷을 연결한다. 빌드는 이전과 같이 `node parks/buildPlayers.cjs`로 한다. 선수 원본과 구장 번들은 재생성할 필요가 없다.
 
 | 하이라이트 | 3D 중계 동작 |
 |---|---|
@@ -154,7 +151,7 @@ node tests/broadcast.cjs
 ### 내야 흙과 구장 전경
 - `parks/infield.mjs`에서 홈 기준 좌우·깊이를 미터로 계산한다. 투구판 중심 반경 28.96m의 흙 경계가 1·3루에서 약 11.47m 더 나간 곳에서 파울선과 만난다. 전경은 돔·야외별 기존 베이스 좌표에 투영한다.
 - 전경 43장은 저장소 루트에서 Playwright와 sharp로 `CHROMIUM=/usr/bin/chromium node parks/renderOverview.cjs`를 실행해 만든다. 뒤에 `tower river`처럼 구장 키를 지정하면 일부만 그린다.
-- 공통 경계가 바뀌면 `buildStadium.cjs`와 `buildPlayers.cjs`를 모두 실행하고 위 구장 렌더링 절차로 타석·투수 배경도 갱신한다.
+- 공통 경계가 바뀌면 `buildPlayers.cjs`를 실행하고 위 구장 렌더링 절차로 타석·투수 배경도 갱신한다.
 
 ## 단장실과 종이 넘기기 (개발 쪽에서 넣음)
 - 메인 화면은 `data-page="home"`, 그림은 `desk`. 모양은 `home.css`. 휴대폰 한 화면에 들어와야 하므로 그림을 조금 낮췄다.

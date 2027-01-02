@@ -5,7 +5,7 @@ const Broadcast = (() => {
     hr:['run','홈런'], k:['miss','헛스윙 삼진'], bk:['block','만루 블로킹'],
     sv:['pitch','세이브'], sp:['pitch','선발 호투'], cs:['throw','도루 저지'],
     sb:['slide','도루 성공'], e:['error','송구 실책'], dp:['double','병살타'],
-    go:['dive','다이빙 캐치'], pitch:['pitch','마운드 승부']
+    go:['dive','다이빙 캐치'], hit:['run','안타'], fly:['run','뜬공'], walk:['run','밀어내기'], out:['run','땅볼 득점'], pitch:['pitch','마운드 승부']
   };
   const legacy = {hr:'hr', k:'pitch', block:'bk', steal:'cs', safe:'sb', err:'e', dp:'dp', out:'go'};
   // Regular-season days carry four to six plays in order (season.js scenes). `at` picks one of them.
@@ -41,25 +41,26 @@ const Broadcast = (() => {
     const score = final ? (home ? [final[1],final[0]] : final) : day?.sc;
     if (!op || !score) return;
     // In a sequence the side comes from the play itself: batting plays are ours when `mine`, fielding plays the reverse.
-    const [code, side] = list ? ['', (['hr','sb'].includes(e.t) ? !e.mine : e.mine) ? 'h' : 'a'] : q.clip.split('-');
+    const [code, side] = list ? ['', (['hr','hit','fly','walk','out','sb'].includes(e.t) ? !e.mine : e.mine) ? 'h' : 'a'] : q.clip.split('-');
     const defense = side === 'h' ? 0 : op, offense = defense ? 0 : op;
     const type = e.t || legacy[code];
     const [shot, label] = plays[type];
     const runner = type === 'cs' || type === 'sb';
-    const attacking = ['hr','sb','k'].includes(type);
+    const atBat = ['hr','hit','fly','walk','out'].includes(type), attacking = atBat || ['sb','k'].includes(type);
     const hero = type === 'k' ? defense : attacking ? offense : defense;
     const city = team => ART.location(Lg.show(Lg.city(s.G.names[team])));
     const kit = team => Face.letter(s.G.names[team]);
     const player = s.G.ps[['cs','bk'].includes(type) ? e.c : e.id]?.n;
     const prefix = e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : '';
-    const result = prefix + (type === 'hr' && e.n === 4 ? '만루 홈런' : e.cg ? '완투' : label);
+    const hitLabel = type==='hit' ? (e.n ? e.h>1 ? '적시 '+e.h+'루타' : '적시타' : e.h>1 ? e.h+'루타' : '안타') : type==='fly' ? (e.n ? '희생플라이' : '외야 뜬공') : type==='walk' ? (e.hb ? '밀어내기 사구' : '밀어내기 볼넷') : null;
+    const result = prefix + (hitLabel || (type === 'hr' && e.n === 4 ? '만루 홈런' : e.cg ? '완투' : label));
     const close = Math.abs(score[0] - score[1]) <= 1;
     const tense = !!(prefix || e.full || e.n === 4 && type === 'hr' || close && (fall || e.inn >= 7 || type === 'sv'));
     const venue = Lg.of(s.G.names[home ? 0 : op]);
-    const pitcher = ['dp','go','e','sb','cs'].includes(type) ? e.p : type==='hr' ? e.v : ['k','bk','sp','sv'].includes(type) ? e.id : null;
-    const batter = type==='hr' ? e.id : ['k','bk','go','dp'].includes(type) ? e.v : null;
+    const pitcher = ['dp','go','e','sb','cs'].includes(type) ? e.p : atBat ? e.v : ['k','bk','sp','sv'].includes(type) ? e.id : null;
+    const batter = atBat ? e.id : ['k','bk','go','dp'].includes(type) ? e.v : null;
     const hitter = s.G.ps[batter], thrower = s.G.ps[pitcher];
-    const defender=s.G.ps[runner?e.c:e.id],baseRunner=runner?s.G.ps[e.id]:null;
+    const defender=atBat?null:s.G.ps[runner?e.c:e.id],baseRunner=runner?s.G.ps[e.id]:null;
     const throwLeft=isLeft(e.throwLeft??handOf(thrower,0)??thrower?.throwLeft??thrower?.throws??thrower?.hand,
       equipmentSeed(kit(defense),pitcher)%5===0);
     const bats=e.batLeft??handOf(hitter,1)??hitter?.batLeft??hitter?.bats??hitter?.hand;
@@ -74,8 +75,8 @@ const Broadcast = (() => {
     return {
       topSpeed:thrower?.r && globalThis.__found ? globalThis.__found.topVelo(thrower) : undefined,
       pitchKind:thrower?.r && globalThis.__found ? globalThis.__found.thrown(thrower,Y0+s.y,[s.y,list?e.d??q.d:q?.d,at,type,batter??e.id].join(':'),type==='k') : undefined,
-      gust:day?.gust,runCount:e.n,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
-      defender:e.pos?person(defender):undefined,
+      gust:day?.gust,runCount:e.n,hitBases:e.h,onBase:e.on,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
+      defender:e.pos&&defender?person(defender):undefined,
       skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,
         defense:defender?.r?.d,arm:defender?.r?.d,experience:((defender?.age||25)-25)/5},
       throwLeft,batLeft,
@@ -322,7 +323,7 @@ const Broadcast = (() => {
     return tile;
   }
   function action(c, bg, m, time, reverse, moundView, actors) {
-    const {type,field,bat} = m;
+    const {field,bat} = m, type = m.type==='hit'?'hr':m.type==='fly'||m.type==='out'?'go':m.type==='walk'?'sp':m.type;
     const arm=m.throwLeft?-1:1,box=m.batLeft?-1:1;
     // Reverse angle looks out from home. Mirror only the pose, never the jersey.
     const fromPlate=x=>480-box*(x-480);
@@ -882,7 +883,7 @@ const Broadcast = (() => {
     const m = current;
     const park=get('camera')?.firstElementChild;
     const moundView=frames?.pitch;
-    const reverse=frames?.bat || (park?.naturalWidth && ['hr','k','go','dp','e'].includes(m.type) ? diamond(park,backdrop,m) : null);
+    const reverse=frames?.bat || (park?.naturalWidth && ['hr','hit','fly','out','k','go','dp','e'].includes(m.type) ? diamond(park,backdrop,m) : null);
     const bar=document.createElement('div');
     bar.id='matchup';
     const number=m.batterNo==null?'':('#'+m.batterNo+' ');
@@ -935,7 +936,7 @@ const Broadcast = (() => {
           let time=elapsed-1.45;
           const age=time-1.36;
           c.save();
-          if(age>=0&&['hr','go','dp','e'].includes(m.type)&&globalThis.Player3D?.contactFeedback){
+          if(age>=0&&['hr','hit','fly','out','go','dp','e'].includes(m.type)&&globalThis.Player3D?.contactFeedback){
             const {hold,zoom}=Player3D.contactFeedback(age,m.type==='hr'?1:.18);
             time=1.36+Math.max(0,age-hold);
             c.translate(480,270);c.scale(zoom,zoom);c.translate(-480,-270);

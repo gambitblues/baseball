@@ -12,7 +12,7 @@ export class BroadcastCamera{
     if(t<0){
       shot('dugout',new V(-2.9*p.side,1.08- .13*t,-1.55),new V(.45*p.side,.82,.23),31);
     }else if(t>p.end-.68){
-      const star=m.type==='hr'?d.hitter:m.type==='sb'?runner:m.type==='cs'?d.pivot:p.pick?primary:d.pitcher;
+      const star=['hr','hit','walk'].includes(m.type)?d.hitter:(m.type==='fly'||m.type==='out')&&p.scoreAt?d.runners[0]?.p||primary:m.type==='sb'?runner:m.type==='cs'?d.pivot:p.pick?primary:d.pitcher;
       this.subject=star;
       const root=star.root,aim=above(root.position,.85);
       const pos=new V(1.04,1.26,3.25).applyQuaternion(root.quaternion).add(root.position);
@@ -34,11 +34,26 @@ export class BroadcastCamera{
         eye.y=Math.max(4,point.y*.72);
         shot('tracking',eye,point.clone(),39);
       }
+    }else if(p.outfield){
+      const remaining=p.pick.time-h,lead=d.runners.find(r=>r.scores);
+      if(p.scoreAt&&lead&&t>p.scoreAt-.95){
+        shot('home',new V(4.6,1.75,3.9),above(lead.p.root.position,.75).lerp(new V(0,.7,0),.55),35);
+      }else if(remaining<.95){
+        const anchor=primary.root.position;
+        shot('outfield',above(anchor,2.7).add(new V(3.4,0,8.6)),above(anchor,1.2).lerp(point,ball.visible?.12:0),37);
+      }else{
+        const direction=p.pick.point.clone().setY(0).normalize();
+        const eye=point.clone().addScaledVector(direction,-16).add(new V(-4,1,0));
+        eye.y=Math.max(4.2,point.y*.8+2);
+        shot('tracking',eye,point.clone(),40);
+      }
+    }else if(m.type==='out'&&t>p.scoreAt-.85&&d.runners[0]){
+      shot('home',new V(4.6,1.75,3.9),above(d.runners[0].p.root.position,.75).lerp(new V(0,.7,0),.55),35);
     }else if(p.pick&&t<p.throwAt+.05){
       const a=p.pick.point;
       shot('infield',above(a,2.9).add(new V(3.6,0,7.7)),above(a,.68).lerp(point,.053),34);
     }else if(p.throw){
-      const steal=!!p.touch,dp=m.type==='dp',first=!steal&&(!dp||t>p.relayAt+.12);
+      const steal=!!p.touch,dp=m.type==='dp',first=!steal&&!p.toSecond&&(!dp||t>p.relayAt+.12);
       const dest=first?bases[1]:second;
       if(t<p.bag-.38&&steal){
         shot('runner',above(runner.root.position,1.84).add(new V(-4.8,0,4.2)),above(runner.root.position,.7),31);

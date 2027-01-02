@@ -45,6 +45,8 @@ const style = (s, p, err, rel) => {
   const two = pit(p) ? v.구속 >= 60 && v.컨트롤 >= 60 ? '빠른 공을 원하는 곳에 던지는 투수' : v.구속 <= 45 && v.커맨드 >= 55 ? '느린 공으로도 타자를 속이는 기교파' : '' : v.파워 >= 60 && v.주루 >= 60 ? '치고 달리는 호타준족' : v.파워 >= 60 && v.컨택 >= 60 ? '정확하게 치면서 담장도 넘기는 중심타자' : v.파워 >= 60 && v.컨택 <= 45 ? '맞으면 넘어가지만 삼진도 많은 거포' : v.컨택 >= 55 && v.주루 >= 60 ? '출루해서 뛰는 1번 타자감' : v.수비 >= 60 && v.파워 <= 45 && v.컨택 <= 50 ? '방망이보다 글러브로 뛰는 선수' : '';
   const main = two || (top[1] >= 55 ? say(top[0]) : low[1] >= 45 ? '두드러진 장점도 약점도 없이 고른 선수' : '아직 다듬을 게 많은 선수'), cons = low[1] <= 40 && !/삼진도 많은|방망이보다|느린 공/.test(main) ? ' ' + STYLE[low[0]][1] + '.' : '';
   const sp = pit(p) ? split(p)[0] : 0, lr = Sim.hands(p)[0] === 'L' ? '우타자' : '좌타자'; return `${main}${(main.charCodeAt(main.length - 1) - 44032) % 28 ? '이에요' : '예요'}.${cons}${sp > .22 ? ` ${lr}도 잘 잡아요.` : sp < -.28 ? ` ${lr}에게 약해요.` : ''}`; };
+// 종합: 코치진이 매긴 한 숫자. 50이 1군 평균쯤
+const total = (s, p) => Math.round(clamp(50 + Sim.lvl(p) * 15 + g(hx(s, p, 15)) * err(s) * .4, 20, 80));
 const glove = (s, p, err) => [['레인지', range(p)], ['송구', arm(p)], ['포구', hands(p)]].map(([k, v], i) => [k, g20(50 + v * 12 + g(hx(s, p, 30 + i)) * err)]);
 // ── 예상 기록 ── 맞을 때도 틀릴 때도 있다. 오차가 크면 정렬했을 때 맨 위가 모두 헛것이 된다(tests/draft.cjs)
 function project(s, p, err = 6) {
@@ -110,7 +112,7 @@ const word = v => v > .8 ? '어렵지 않아요' : v > .55 ? '해 볼 만해요'
 function convert(s, id, b) { const q = s.cv = s.cv && s.cv.y === s.y ? s.cv : {y: s.y, a: []}; if (q.a.length >= 3 || q.a.some(x => x.id === id)) return null; const p = s.G.ps[id], v = odds(s, p, b), u = rng(H(s.seed, s.y, 79, id.length, +id.replace(/\D/g, '') || 3))(), ok = u < v, half = !ok && u < v + .25, a = home(p); p.mp = p.mp || {}; if (ok) { p.mp[b] = r2(clamp(.6 + v * .35, .6, .97)); p.mp[a] = Math.max(p.mp[a] || 0, .95); } else if (half) p.mp[b] = Math.max(p.mp[b] || 0, .45); if (pit(p)) { if (ok) { p.np = p.pos = b; p.r.st = b === '선발투수' ? 14.6 : 3; if (b === '불펜투수') { p.r.k += .22; p.r.h += .1; } } else p.r.b -= .05; } else if (ok) p.pos = b; q.a.push({id, b, ok: ok ? 1 : half ? .5 : 0}); return ok ? 1 : half ? .5 : 0; }
 // 낯선 자리에 서면 수비가 나빠진다. 익힌 만큼 덜하다
 function cost(p, pos) { if (pos === '지명타자' || !p.np || pit(p)) return 0; const k = p.mp && p.mp[pos] || (p.np === pos ? 1 : KIN(p.np, pos) * .62 + clamp(sense(p), -1, 1.5) * .05); return k >= .97 ? 0 : (1 - k) * 1.9; }
-return {topVelo, PITCH, arsenal, pitches, thrown, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, style, split, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, advise, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, velo, sense, taste};
+return {topVelo, PITCH, arsenal, pitches, thrown, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, style, split, total, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, advise, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, velo, sense, taste};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./world.js'), () => require('./club.js'), () => require('./style.js'), () => require('./career.js'), () => require('./squad.js'), () => require('./abroad.js'), () => require('./season.js')] : [{rng, D}, Sim, World, () => globalThis.__club, () => globalThis.__style, () => Career, () => globalThis.__squad, () => Abroad, () => Year]));
 globalThis.__found = Found;
 if (typeof module !== 'undefined') module.exports = Found;

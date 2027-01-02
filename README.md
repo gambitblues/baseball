@@ -20,6 +20,7 @@
 | `broadcast.js`, `panels.js`, `reactions.js` | 경기 중계 컷, 방 배경, 표정 (디자인 쪽) |
 | `app.js` `app.css` `sw.js` `app.webmanifest` `icons/` | 휴대폰에서 앱처럼: 홈 화면 아이콘, 뒤로 가기, 인터넷 없이 열기 |
 | `move.js` | 저장을 파일이나 글자로 바꿔 다른 기기로 옮기기 |
+| `field.js` | 감독이 정하는 라인업과 등말소, 캠프, 감독과의 미팅 (`docs/FIELD.md`) |
 | `turn.js` `home.css` | 단장실에서 밀어서 옆방으로, 종이 넘기기 |
 | `live.js` `live.css` | 문자중계, 이길 확률의 흐름 |
 | `we.js` `shape.js` | 이길 확률 표, 볼카운트와 투구 수 |
@@ -49,10 +50,12 @@ node tests/move.cjs      # 저장 옮기기
 sh tests/pages.sh        # 공개 주소에 올리기
 node tests/press16.cjs   # 어느 팀을 맡아도 기자 질문이 나오는지
 node tests/wind.cjs      # 바람이 센 구장
-node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯
+node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯, 점수 난 장면이 빠지지 않는지
+node parks/checkFacing.cjs  # 던지고 받는 선수가 공 쪽을 보는지
 node tests/pitch.cjs     # 투수마다 정해진 구종
 node tests/we.cjs        # 이길 확률과 WPA. --write면 표를 새로 만든다
 node tests/resume.cjs    # 이력이 나이와 시대에 맞는지, 추천 후보의 지금 자리
+node tests/field.cjs     # 감독의 눈, 미팅, 등말소, 캠프
 node tests/draft.cjs     # 추천, 예상 성적이 실제와 맞는지
 node tests/aging.cjs     # 언제 꺾이는지, 늦게 꽃핀 선수
 node tests/hands.cjs     # 던지는 손, 좌우 상성, 드래프트의 한 줄 설명

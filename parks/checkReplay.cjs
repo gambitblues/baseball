@@ -13,11 +13,11 @@ const assert=require('node:assert/strict');
       const cv=document.createElement('canvas');cv.width=960;cv.height=540;
       const ctx=cv.getContext('2d');
       const stats={maxPlayers:0,clips:0,shots:new Set(),draws:0};
-      const plays=['hr','go','dp','sb','cs','sv','k','bk','sp','e','e','hr','go','dp','hr','e'];
+      const plays=['hr','go','dp','sb','cs','sv','k','bk','sp','e','e','hr','hit','hit','fly','out','walk'];
       const parks=['tower','river','rail','gate','harbor','castle','peak','science','ridge','hanok','sun','bridge','whale','crane','pear','islands'];
       for(const [i,type] of plays.entries()){
-        const record=Object.freeze({type,look:parks[i],bat:'T',field:'B',host:'B',homeKit:'home',inning:8,
-          fieldPos:i===10?'중견수':i===2?'2루수':'유격수',flyError:i===10,batSeed:39+i,fieldSeed:91+i,full:i===0||i===7,
+        const record=Object.freeze({type,look:parks[i%16],bat:'T',field:'B',host:'B',homeKit:'home',inning:8,
+          fieldPos:i===10?'중견수':i===2?'2루수':'유격수',flyError:i===10,batSeed:39+i,fieldSeed:91+i,full:i===0||i===7||i===16,hitBases:i===13?2:1,runCount:i>11&&i<16?1:undefined,onBase:i>11&&i<16?[3]:[],
           throwLeft:i%2===0,batLeft:i%3===0});
         const d=new Player3D.ReplayDirector(record,ART,false,i===12);
         stats.maxPlayers=Math.max(stats.maxPlayers,d.players.length);
@@ -51,7 +51,7 @@ const assert=require('node:assert/strict');
       return {...stats,shots:[...stats.shots]};
     });
     console.log(checks);
-    assert.equal(checks.clips,16);assert.equal(checks.maxPlayers,13);
+    assert.equal(checks.clips,17);assert.equal(checks.maxPlayers,13);
     assert.ok(checks.shots.length>=10);assert.deepEqual(errors,[]);
   }finally{await browser.close()}
 })();

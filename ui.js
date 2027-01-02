@@ -149,7 +149,7 @@ const V = {
   found: () => Office.found(),
   squad: () => Office.squad(),
   style: () => Office.style(),
-  farm: () => { const c = s.cp, p = s.G.ps[c.id], m = s.mem.filter(x => x.id === c.id).at(-1); return head(c.id, c.n, `2군 ${c.pos}, ${c.age}세`) + `<p>2군 감독이 보고서를 가져왔어요. ${c.t} ${c.t2}</p>` + (m ? `<p>${Y0 + m.y}년, ${m.t}.</p>` : '') + `<p class="q">올해는 어디서 뛰게 할까요?</p>` + btn('farm:start', '1군 주전으로 쓴다') + btn('farm:bench', '1군에서 백업으로 쓴다') + btn('farm:stay', '2군에서 매일 뛰게 한다'); },
+  farm: () => { const c = s.cp, p = s.G.ps[c.id], m = s.mem.filter(x => x.id === c.id).at(-1); return head(c.id, c.n, `2군 ${c.pos}, ${c.age}세`) + `<p>2군 감독이 보고서를 가져왔어요. ${c.t} ${c.t2}</p>` + (m ? `<p>${Y0 + m.y}년, ${m.t}.</p>` : '') + `<p class="q">“${{start: '올해는 1군 주전으로 쓰겠습니다.', bench: '1군에서 백업으로 쓰겠습니다.', stay: '2군에서 매일 뛰게 하겠습니다.'}[Field.post(s, c)]}”</p><p class="dim">감독 ${Field.name(s)}의 결정이에요.</p>` + btn('farm:ok', '시범경기로', '', 'main'); },
   fired: () => { const o = s.off1; return head(Career.own(s).f, '구단주 ' + Career.own(s).n, '단장실', 'h2', 'anger') + `<p>“${Career.own(s).fire}”</p><p>짐을 싸는데 전화가 왔어요. ${Year.jo(s.G.names[o.t], '이', '가')} 단장을 찾는대요.</p><p class="q">어떻게 할까요?</p>` + btn('fired:team', `${s.G.names[o.t]}로 간다`.replace(/(.)로 간다$/, (_, c) => { const k = (c.charCodeAt(0) - 0xAC00) % 28; return c + (k && k !== 8 ? '으로' : '로') + ' 간다'; })) + btn('fired:tv', '해설위원으로 1년 지낸다') + btn('fired:quit', '야구를 그만둔다'); },
   off: () => { const o = s.off; return `<h2 tabindex="-1">해설위원으로 보낸 한 해</h2><p>마이크 앞에 앉으니 단장실에서는 안 보이던 게 보였어요. ${year()}년 우승은 ${s.G.names[o.champ]}, ${Year.jo(o.old, '은', '는')} ${o.rk}위였어요.</p>` + papers(o.seen.map(x => [`${x[0]} ${x[1]}`, x[2]])) + (Gen.over(s) ? btn('final', '돌아보기', '', 'main') : `<p>겨울이 되자 ${s.G.names[s.off1.t]}에서 연락이 왔어요.</p><p class="q">다시 단장을 해 볼까요?</p>` + btn('fired:team', '다시 해 본다') + btn('fired:quit', '해설이 더 재밌다')); },
   final: () => {
@@ -165,7 +165,7 @@ const V = {
   month: () => {
     const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${Lg.NAME[Lg.lg(team())]} ${se.ranks.at(-1)}위</p>` + tabs();
     if (k !== 'now') return top + sheet(k);
-    return top + Stats.month(s, cells) + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + ((se.bx || []).length ? btn('pg:box:0', '박스스코어', `최근 ${se.bx.length}경기`) : '') + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
+    return top + Stats.month(s, cells) + (se.mv || []).map(x => `<p class="note">감독이 ${Year.jo(x[1], '을', '를')} 1군에 올리고 ${Year.jo(x[2], '을', '를')} 내렸어요.</p>`).join('') + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + ((se.bx || []).length ? btn('pg:box:0', '박스스코어', `최근 ${se.bx.length}경기`) : '') + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
   },
   card: () => {
     if (s.se.card.k === 'draft') return Office.draft(s.se.card);
@@ -181,7 +181,7 @@ const V = {
     const p = s.ps, q = p.now, L = p.last, me = Sim.rank(s.G), LN = Lg.NAME[Lg.lg(team())], rest = p.hist.filter(h => h[1] !== 0 && h[2] !== 0), other = rest.length ? `<details><summary>다른 대진</summary>${rest.map(h => `<p>${h[3] ? Lg.NAME[h[3]] + ' ' : ''}${h[0]}, <b>${club(h[1])}</b> ${Math.max(...h[4])}-${Math.min(...h[4])} ${club(h[2])}</p>`).join('')}</details>` : '';
     const games = L ? `<div class="paper"><b>${Year.jo(s.G.names[L.op], '과', '와')} ${L.name}, ${L.g.filter(g => g[0] > g[1]).length + (L.adv && L.hi ? 1 : 0)}승 ${L.g.filter(g => g[0] < g[1]).length + (L.adv && !L.hi ? 1 : 0)}패</b><br>${L.adv ? (L.hi ? '1승을 안고 시작했어요. ' : '상대가 1승을 안고 시작했어요. ') : ''}${L.g.map((g, i) => `<span class="nb">${i + 1}차전 ${g[0]}-${g[1]} ${g[0] > g[1] ? '승' : g[0] < g[1] ? '패' : '무'}</span>`).join(', ')}</div>` : '';
     if (!q) return `<h2 tabindex="-1">${p.champ === 0 ? '한국시리즈 우승!' : L ? `${L.name}에서 멈췄어요` : '가을야구는 못 갔어요'}</h2>` + (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${p.champ === 0 ? `${club(0)}에 우승 트로피가 왔어요.` : `올해 우승은 ${s.G.names[p.champ]}.`}</p>` + other + btn('end2', '올해를 돌아보기', '', 'main');
-    return `<h2 tabindex="-1">${q.name}${p.live ? ` ${p.live.g.length}차전` : ''}</h2>` + (p.live ? '' : (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${LN} ${me}위로 ${L ? '올라왔고' : '마쳤고'}, 상대는 ${Year.jo(s.G.names[q.op], '이에요', '예요')}. 먼저 ${(q.n + 1) / 2}승을 하면 돼요.${q.adv ? (q.hi === 0 ? ' 세 경기 넘게 앞서서 우리가 1승을 안고 시작해요.' : ' 상대가 세 경기 넘게 앞서서 1승을 먼저 가졌어요.') : ''}${q.name === '한국시리즈' ? (q.hi === 0 ? ' 올스타전을 이긴 리그라 홈에서 네 경기를 해요.' : ' 상대 리그가 올스타전을 이겨서 홈에서는 세 경기예요.') : ''}</p>`) + Daily.fallDay(q) + btn('ps:keep', '순서대로') + btn('ps:ace', '제일 좋은 투수를 당겨서') + btn('ps:pen', '짧게 던지고 불펜을 빨리') + other;
+    return `<h2 tabindex="-1">${q.name}${p.live ? ` ${p.live.g.length}차전` : ''}</h2>` + (p.live ? '' : (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${LN} ${me}위로 ${L ? '올라왔고' : '마쳤고'}, 상대는 ${Year.jo(s.G.names[q.op], '이에요', '예요')}. 먼저 ${(q.n + 1) / 2}승을 하면 돼요.${q.adv ? (q.hi === 0 ? ' 세 경기 넘게 앞서서 우리가 1승을 안고 시작해요.' : ' 상대가 세 경기 넘게 앞서서 1승을 먼저 가졌어요.') : ''}${q.name === '한국시리즈' ? (q.hi === 0 ? ' 올스타전을 이긴 리그라 홈에서 네 경기를 해요.' : ' 상대 리그가 올스타전을 이겨서 홈에서는 세 경기예요.') : ''}</p>`) + Daily.fallDay(q) + btn('ps:mgr', '경기를 본다', '', 'main') + other;
   },
   end: () => {
     const G = s.G, o = {rank: Sim.rank(G)}, T0 = G.teams[0], f = s.f, hero = best(), se = s.se, tried = s.mk.filter(p => (s.seen[p.id] || []).length || ours(s.deal[p.id]) || s.deal[p.id] === 'no'), rest = s.mk.filter(p => !tried.includes(p)), n = tried.filter(p => right(s, p.id)).length, kidOK = s.kidOK;
@@ -249,8 +249,8 @@ function act(a) {
   else if (k === 'ev') { Career.answer(s, v); s.step = 'market'; }
   else if (k === 'im') { const ph = s.im.ph; Office.act('im', a); top = s.im.ph !== ph; if (top) Office.reset(); if (s.im.done) { Camp.open(s, 's'); s.step = 'roster'; } }
   else if (k === 'w') { s.wv = s.wv === v ? '' : v; top = false; }
-  else if (k === 'farm') { Career.place(s, s.cp.id, v); s.cp = null; toEx(); }
-  else if (k === 'st5') { s.f.say5 = Style.choose(s, v); s.step = 'camp'; }
+  else if (k === 'farm') { Career.place(s, s.cp.id, Field.post(s, s.cp)); s.cp = null; toEx(); }
+  else if (k === 'st5') { s.f.say5 = Style.choose(s, v); Field.camp(s); s.step = 'camp'; }
   else if (Daily.ACTS.includes(k)) { const q = Daily.act(k, a); if (!q) top = false; else if (q === 'style' || q === 'winter' || q === 'month') { s.step = q; s.tab = 'now'; } else if (q === 'after') { s.cp = Career.camp(s); if (s.cp) s.step = 'farm'; else toEx(); } else if (q === 'open') { Year.begin(s); s.step = 'day'; } }
   else if (k === 'wk') { const n = used(s) % 2 ? 1 : 2; for (let i = 0; i < n && s.act; i++) spend(s); after(); }
   else if (k === 'next') { if (s.fired) { s.off1 = Career.offers(s); s.step = 'fired'; } else { const r = s.log.at(-1).rk; Career.rollover(s); if (r > 3) { Camp.open(s, 'f'); s.step = 'fcamp'; } } sel = s.sel || sel; }
@@ -269,7 +269,7 @@ function act(a) {
   else if (k === 'say') { s.se.asked.push(v); top = false; tell = Year.answer(s, v).join(', '); }
   else if (k === 'pick') { Office.reset(); s.se.told = Year.decide(s, v); s.step = 'told'; }
   else if (k === 'go') { s.tab = 'now'; if (s.se.card) { s.step = 'card'; s.se.asked = []; } else if (s.se.m < 5) { Year.begin(s); s.step = 'day'; } else { Year.autumn(s); s.step = 'fall'; } }
-  else if (k === 'ps') { Year.playoff(s, v); if (s.ps.today && s.ps.today.pb) s.ps.watch = 1; }
+  else if (k === 'ps') { Year.playoff(s, v === 'mgr' ? Field.fall(s) : v); if (s.ps.today && s.ps.today.pb) s.ps.watch = 1; }
   else if (k === 'end2') { const h = best(); s.f.best = `${h.n} ${Year.line(h)}`; s.fired = Career.finish(s); s.step = 'end'; }
   if (s.step === 'day' && (k === 'go' || k === 'ex') && !s.se.watch) pg = 'home';      // 달이 시작될 때는 단장실에서
   s.sel = sel; save(); draw(top, true); $('live').textContent = Lg.show(tell);

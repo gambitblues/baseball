@@ -111,6 +111,8 @@ export function planPlay(m,cfg){
   const wind=new V(0,0,cfg.type==='dome'?0:clamp(((m.gust||1)-1)*20,-8,8));
   const spread=clamp(1-(ability.control||0)*.09+fatigue,.72,1.35);
   const contact=new V(((bat%9)-4)*.038*spread,m.type==='bk'?.09:.55+(seed%7)*.051,-.21);
+  // Ball four misses the plate on the far side of the hitter.
+  if(m.type==='walk')contact.x=-.46*(m.batLeft?1:-1);
   const release=new V(form[1]*dir,form[0],-18.44+form[3]+.38);
   // topSpeed is the maximum printed on the player card. Fastballs sit about 3.5 under it and nothing exceeds it.
   const top=Number.isFinite(m.topSpeed)?m.topSpeed:null,wobble=((seed*7+bat*3+(m.inning||1))%10)*.5-2;
@@ -134,7 +136,32 @@ export function planPlay(m,cfg){
     }
     if(!plan.batted)throw Error('No valid home-run trajectory');
     plan.end=hit+plan.batted.fence.time+1.35;
-  }else if(['dp','go','e'].includes(m.type)){
+  }else if(m.type==='hit'||m.type==='fly'){
+    // A base hit to the outfield, or a fly ball that is caught. hitBases is 1 to 3.
+    const caught=m.type==='fly',far=(m.hitBases||1)>1,turn=bat%2?1:-1;
+    const pos=defense[m.fieldPos]?.z< -50?m.fieldPos:['3루수','유격수'].includes(m.fieldPos)?'좌익수':['1루수','2루수'].includes(m.fieldPos)?'우익수':'중견수';
+    const from=defense[pos],spot=from.clone();
+    const wall=fenceAt(cfg.dimensions,Math.atan2(from.x,-from.z));
+    if(caught)spot.x+=turn*(3+bat%4);
+    else if(far){spot.multiplyScalar(Math.min(1.1,(wall-5)/from.length()));spot.x+=(pos==='좌익수'?1:pos==='우익수'?-1:turn)*13}
+    else{spot.multiplyScalar(.69+(seed%5)*.015);spot.x+=turn*4.5}
+    const lob=aimed(contact,spot.setY(caught?1.5:.04),caught?23.5:far?29.5:31,{wind});
+    const start=lob[1].clone().sub(lob[0]).multiplyScalar(HZ);
+    plan.batted=caught?lob:flight(contact,start,lob.duration+3,{wind,bounce:bounce*.8,friction,wall:fenceAt(cfg.dimensions,Math.atan2(spot.x,-spot.z)),height:cfg.dimensions.wallHeight});
+    let at=plan.batted.length-1;
+    if(!caught)for(let i=Math.round((lob.duration+.3)*HZ);i<plan.batted.length;i++){
+      const q=plan.batted[i],run=7*(i*dt-plan.reaction-.3)+.7;
+      if(q.y<1.1&&Math.hypot(q.x-from.x,q.z-from.z)<=run){at=i;break}
+    }
+    plan.pos=pos;plan.pick={pos,point:plan.batted[at].clone(),time:at*dt};
+    plan.pivot=pos==='우익수'?'유격수':'2루수';plan.outfield=true;
+    plan.throwAt=hit+plan.pick.time+.52;
+    plan.throw=aimed(plan.pick.point.clone().setY(1.5),bases[2].clone().setY(1.2),plan.throwSpeed,{wind});
+    plan.bag=plan.throwAt+plan.throw.duration;
+    // The runner who scores crosses the plate just after the ball has been played.
+    plan.scoreAt=m.runCount>0?hit+Math.max(plan.pick.time+(caught?2.5:.75),caught?0:3.5):0;
+    plan.end=(plan.scoreAt||plan.throwAt+.55)+1.15;
+  }else if(['dp','go','e','out'].includes(m.type)){
     const pos=defense[m.fieldPos]?m.fieldPos:'유격수',from=defense[pos];
     const fly=m.flyError,goal=from.clone();goal.x+=(bat%2?1:-1)*(fly?1:2.45);
     if(fly){
@@ -151,17 +178,20 @@ export function planPlay(m,cfg){
     plan.pos=pos;plan.pivot=['유격수','3루수'].includes(pos)?'2루수':'유격수';
     plan.throwAt=hit+pick.time+(m.type==='go'?.88:.34);
     const origin=pick.point.clone();origin.y=1.12;
-    const target=bases[dp?2:1].clone();
+    // A first baseman does not throw to himself: he takes it to the bag, and his wild throw goes to second.
+    plan.solo=pos==='1루수'&&(m.type==='go'||m.type==='out');plan.toSecond=pos==='1루수'&&error&&!fly;
+    const target=bases[dp||plan.toSecond?2:1].clone();
     const deviation=clamp(.09-.018*(ability.defense||0)+fatigue,.04,.21);
     target.y=error?2.96:.92+deviation*sin(seed);
     target.x+=deviation*cos(seed);
     plan.throw=aimed(origin,target,plan.throwSpeed,{wind});
-    plan.bag=plan.throwAt+plan.throw.duration;
+    plan.bag=plan.throwAt+(plan.solo?Math.max(.7,pick.point.distanceTo(bases[1])/6.4):plan.throw.duration);
     if(dp){
       plan.relayAt=plan.bag+.35;
       plan.relay=aimed(bases[2].clone().setY(1.32),bases[1].clone().setY(.92),plan.throwSpeed,{wind});
     }
-    plan.end=fly?hit+pick.time+1.1:(dp?plan.relayAt+plan.relay.duration:plan.bag)+1.2;
+    if(m.type==='out')plan.scoreAt=Math.max(hit+3.3,plan.bag+.35);
+    plan.end=plan.scoreAt?plan.scoreAt+1.15:fly?hit+pick.time+1.1:(dp?plan.relayAt+plan.relay.duration:plan.bag)+1.2;
   }else if(['sb','cs'].includes(m.type)){
     plan.throwAt=hit+clamp(.67-.032*(ability.defense||0),.54,.76);
     plan.throw=aimed(new V(0,1.21,.79),bases[2].clone().setY(.66),plan.throwSpeed,{wind});

@@ -24,7 +24,7 @@ async function build(){
       if(keys.length&&!keys.includes(venue.look))continue
       const team=Object.keys(art.clubs)[i],club=art.clubs[team]
       const mark='data:image/svg+xml;base64,'+fs.readFileSync('photos/mark-'+team+'.svg','base64')
-      const landscape='data:image/webp;base64,'+fs.readFileSync('parks/skies/'+venue.look+'.webp','base64')
+      const landscape=venue.dome?null:'data:image/webp;base64,'+fs.readFileSync('parks/skies/'+venue.look+'.webp','base64')
       const output=await page.evaluate(opts=>bake(opts),{arc:overviewArc(venue.dome),i,venue,team,club,mark,landscape})
       for(const [view,data] of Object.entries(output)){
         const file='parks/'+venue.look+'-'+view+'.webp'

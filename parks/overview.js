@@ -1,5 +1,6 @@
 async function bake({arc,i,venue,team,club,mark,landscape}){
-const panorama=new Image;panorama.src=landscape;await panorama.decode()
+const panorama=new Image
+if(!venue.dome){panorama.src=landscape;await panorama.decode()}
 const emblem=new Image;emblem.src=mark;await emblem.decode()
 const {dome,d,w}=venue,output={},base='#'+club[1],accent='#'+club[2]
 const {sin,cos,PI,abs,hypot,sqrt,min,max,floor}=Math
@@ -15,11 +16,50 @@ const grad=(y,h,...colors)=>{let t=g.createLinearGradient(0,y,0,y+h);colors.forE
 const ink=(txt,x,y,size,t)=>{g.textAlign='center';g.font='900 '+size+'px sans-serif';g.fillStyle=t;g.fillText(txt,x,y)}
 function bloom(x,y,r,v){let t=g.createRadialGradient(x,y,0,x,y,r);t.addColorStop(0,v);t.addColorStop(1,'#fff0');rect(x-r,y-r,r*2,r*2,t)}
 const night=venue.look==='science',sunset=['hanok','islands'].includes(venue.look)
-function sky(){
+// Continuous indoor shell behind the roof truss. No exterior pixels in either overview.
+function upperDeck(clear){
+ rect(0,0,900,360,grad(94,240,'#0a162b','#374f69','#142b46'))
+ const arc=(y,b)=>'M0 '+y+'q450 '+(2*b)+' 900 0'
+ const rail=(y,b,color,width)=>path(arc(y,b),null,color,width)
+ // Steel lattice and illuminated maintenance gallery following the roof line.
+ for(let x=0;x<900;x+=30){
+  const rim=x=>104+38*((x-450)/450)**2
+  line(x,rim(x),x+15,rim(x+15)+22,'#758fa7',2)
+  line(x+15,rim(x+15)+22,x+30,rim(x+30),'#b6cadd',2)
+ }
+ for(const y of [141,163]){
+  rail(y,-38,'#0c192c',8);rail(y,-38,'#819ab4',2)
+ }
+ for(let x=0;x<900;x+=18){
+  const y=144+31*((x-450)/450)**2
+  rect(x,y,14,8,'#0c2036');rect(x,y,14,2,'#bceaff')
+ }
+ const top=181,bend=15
+ g.save()
+ g.clip(new Path2D(arc(top,bend)+'V340H0Z'))
+ rect(0,top,900,164,'#295277')
+ if(!clear)g.drawImage(fans[0],0,top-12,900,176)
+ else for(let j=0;j<19;j++)rail(top+j*7,bend+j*.9,'#81a8c3',2)
+ for(let x=0;x<900;x+=108){
+  const X=x+(450-x)*.07
+  line(x,top,X,320,'#233850',15)
+  line(x,top,X,320,'#a7b5c7',8)
+  for(let y=top;y<320;y+=5){
+   const xx=x+(X-x)*(y-top)/139
+   line(xx-4,y,xx+4,y,'#42536a',2)
+  }
+ }
+ rect(0,top,900,142,grad(top,142,'#06162df5','#10244182','#132d4930','#06162d77'))
+ rail(233,22,'#081c34',17);rail(232,22,base,10);rail(228,22,accent,2)
+ for(let x=0;x<900;x+=45)rect(x,253-22*((x-450)/450)**2,34,2,'#cff6ff')
+ g.restore()
+ rail(top,bend,'#111e2d',8);rail(top,bend,'#8daabd',2)
+ rail(290,29.5,'#102338',32)
+}
+function sky(clear){
  // Keep the original projection. Hide excess sky above the bowl.
- const height=900*panorama.height/panorama.width
- g.drawImage(panorama,0,(dome?316:269)-height,900,height)
  if(dome){
+  upperDeck(clear)
   g.save();g.scale(1,.74)
   rect(0,0,900,400,'#1d34610d')
   path('M0 0H900V190Q450 86 0 190Z',grad(0,195,'#233b5b','#435b7b','#223954'))
@@ -30,8 +70,11 @@ function sky(){
    line(x,y,x+56,y-35,'#b0cbdd',2)
   }
   g.restore()
-  rect(0,310,900,120,'#214f69')
- }else rect(0,0,900,240,'#b6eaff0a')
+ }else{
+  const height=900*panorama.height/panorama.width
+  g.drawImage(panorama,0,269-height,900,height)
+  rect(0,0,900,240,'#b6eaff0a')
+ }
 }
 function lamps(){
  for(const x of dome?[77,264,636,823]:night?[23,877]:sunset?[33,867]:[53,847]){
@@ -99,7 +142,7 @@ function grounds(clear){
  init(900,1170)
  if(!terrain)terrain=surface(0,0,900,1050)
  const [grass,dirt]=terrain
- sky();lamps()
+ sky(clear);lamps()
  const mid=dome?465:349,top=dome?322:238
  const wall=[]
  for(let x=0;x<=900;x+=5){
@@ -206,8 +249,9 @@ if(!dome){
  rect(0,0,900,1170,'#1b335852');bloom(53,73,70,'#e0f8ffcd');bloom(847,73,70,'#e0f8ffcd');save('rain')
 }
 grounds(true);save('clear')
+if(dome)return output
 init(1000,563);g.scale(10/9,1.12);sky();lamps()
-if(!dome)g.drawImage(fans[0],0,232,900,95)
+g.drawImage(fans[0],0,232,900,95)
 save("turf")
 return output
 }

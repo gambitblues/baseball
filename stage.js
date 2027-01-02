@@ -2,7 +2,9 @@
 const Stage = (() => {
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   let on = 0;
-  const script = () => new Promise((ok, no) => { if (globalThis.Player3D?.Ceremony) return ok(); let e = document.querySelector('script[src="parks/players.min.js"]'); if (!e) { e = document.createElement('script'); e.src = 'parks/players.min.js'; document.head.append(e); } const t = setTimeout(no, 9000), f = () => { clearTimeout(t); globalThis.Player3D?.Ceremony ? ok() : no(); }; e.addEventListener('load', f); e.addEventListener('error', () => { clearTimeout(t); e.remove(); no(); }); });
+  const wait = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(Error('너무 오래 걸림')), ms))]);
+  // 중계와 같은 파일을 쓴다. 한 번 받으면 둘이 나눠 쓴다
+  const script = async () => { if (!globalThis.Player3D) await wait(Broadcast.engine(), 9000); if (!globalThis.Player3D?.Ceremony) throw Error('장면 파일이 없음'); };
   const image = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(undefined); i.src = src; });
   const first = p => `${p.sch ? p.sch + ' · ' : ''}${p.pos || ''}`;
   // 화면에 쓸 것만 추린다. 이미 떠난 사람이면 보여 주지 않는다
@@ -19,13 +21,13 @@ const Stage = (() => {
     let d, raf = 0, end; const over = new Promise(ok => end = ok), c = box.querySelector('canvas').getContext('2d', {alpha: false}), b = box.querySelector('button'), back = document.activeElement;
     b.onclick = () => end(); box.onkeydown = e => { if (e.key === 'Escape') end(); if (e.key === 'Tab') { e.preventDefault(); b.focus(); } };
     try {
-      const [, panorama] = await Promise.all([script(), m.dome ? undefined : image(`parks/skies/${m.look}.webp`)]);
+      const [, panorama] = await Promise.all([script(), m.dome ? undefined : wait(image(`parks/skies/${m.look}.webp`), 5000).catch(() => undefined)]);
       d = new Player3D.Ceremony({...m, panorama, caption: true}, ART, true); document.body.append(box); b.focus({preventScroll: true});
-      let was = performance.now(); const tick = now => { try { d.step(Math.min(.05, (now - was) / 1000)); was = now; d.render(c); if (d.time > d.cue) cap.classList.add('on'); if (d.done) return end(); raf = requestAnimationFrame(tick); } catch (e) { end(); } }; raf = requestAnimationFrame(tick); await over;
-    } catch (e) { /* 그릴 수 없는 기기에서는 글만 본다 */ } finally { cancelAnimationFrame(raf); d?.dispose(); box.remove(); back?.isConnected && back.focus({preventScroll: true}); }
+      let was = performance.now(); const tick = now => { try { d.step(Math.min(.05, (now - was) / 1000)); was = now; d.render(c); if (d.time > d.cue) cap.classList.add('on'); if (d.done) return end(); raf = requestAnimationFrame(tick); } catch (e) { console.warn('장면을 그리다 멈춤', e.message); end(); } }; raf = requestAnimationFrame(tick); await over;
+    } catch (e) { console.warn('장면 없이 넘어감', e.message); } finally { cancelAnimationFrame(raf); d?.dispose(); box.remove(); back?.isConnected && back.focus({preventScroll: true}); }
   }
   async function check(s, save) {
-    if (!s || !s.sh || !s.sh.length || on) return; const list = s.sh.slice(-2).map(e => about(s, e)).filter(Boolean); delete s.sh; if (save) save(); if (calm() || document.hidden) return;
+    if (!s || !s.sh || !s.sh.length || on || document.hidden && !calm()) return; const list = s.sh.slice(-2).map(e => about(s, e)).filter(Boolean); delete s.sh; if (save) save(); if (calm()) return;
     on = 1; try { for (const m of list) await play(m); } finally { on = 0; }
   }
   return {check, about, play};

@@ -648,7 +648,7 @@ const Broadcast = (() => {
     if(!wallShot && reverse && time>=.94 && ['hr','k','go','dp','e'].includes(type) &&
        (type==='hr'||type==='k'||time<=1.68)){
       c.drawImage(reverse,0,0);
-      globalThis.Stadium3D?.drawAmbient(c,m.look,time,false);
+      globalThis.Player3D?.drawAmbient(c,m.look,time,false);
       const travel=unit((time-.94)/.42), after=unit((time-1.36)/.58);
       if(actors)actors.draw(c,"bat",time);
       else {
@@ -746,7 +746,7 @@ const Broadcast = (() => {
     }
     if(moundView){
       c.drawImage(moundView,0,0);
-      globalThis.Stadium3D?.drawAmbient(c,m.look,time,true);
+      globalThis.Player3D?.drawAmbient(c,m.look,time,true);
     }else{
       c.drawImage(bg,0,0,960,540);
       c.drawImage(seats(bg),0,0,960,126);
@@ -813,13 +813,14 @@ const Broadcast = (() => {
   }
   // One venue and two fixed camera plates. Use the shipped renders on ordinary days
   // and on devices where WebGL2 would fall back to a software rasterizer.
+  // Park, players and cameras share one bundle. A failed download is tried again on the next replay.
   let engine, frames;
   function stadiumEngine(){
     return engine ||= new Promise(resolve=>{
       const script=document.createElement('script');
-      script.src='parks/stadium.min.js';
-      script.onload=()=>resolve(globalThis.Stadium3D);
-      script.onerror=()=>resolve(null);
+      script.src='parks/players.min.js';
+      script.onload=()=>resolve(globalThis.Player3D);
+      script.onerror=()=>{script.remove();engine=null;resolve(null)};
       document.head.append(script);
     });
   }
@@ -860,16 +861,9 @@ const Broadcast = (() => {
       rig=new lib.BroadcastRig(true);
       rig.loadStadium(m.look,weather,pair.panorama);
       pair.bat=rig.frame('bat');pair.pitch=rig.frame('pitch');
-    }catch{}finally{rig?.dispose()}
+    }catch(error){console.warn('구장 화면을 못 만들어 그림으로 보여 준다',error.message)}finally{rig?.dispose()}
   }
-  let raf, backdrop, actors, playerScript;
-  function loadPlayers(){
-    if(playerScript)return;
-    playerScript=document.createElement('script');
-    playerScript.src='parks/players.min.js';
-    playerScript.onerror=()=>{playerScript.remove();playerScript=null};
-    document.head.append(playerScript);
-  }
+  let raf, backdrop, actors;
   function stopMotion() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
@@ -878,7 +872,8 @@ const Broadcast = (() => {
     get('matchup')?.remove();
   }
   function animate() {
-    if (!backdrop?.naturalWidth || manual()) return;
+    // Only the flat replay needs the old backdrop.
+    if (!backdrop?.naturalWidth && !globalThis.Player3D || manual()) return;
     const canvas = document.createElement('canvas');
     canvas.width = 960; canvas.height = 540; canvas.id = 'motion';
     canvas.setAttribute('aria-hidden','true');
@@ -901,10 +896,8 @@ const Broadcast = (() => {
     if(globalThis.Player3D?.ReplayDirector){
       try{actors=new Player3D.ReplayDirector({...m,panorama:frames?.panorama},ART,true,!!seq.repeat)}
       catch(error){if(error.message!=='No accelerated field')console.warn('3D field unavailable',error)}
-    }else if(globalThis.Player3D){
-      try{actors=new globalThis.Player3D.ReplayPlayers(m,ART)}
-      catch{actors=null} // Keep the canvas replay available without hardware WebGL2.
-    }
+    } // Otherwise the canvas replay below stays available.
+
     const start = performance.now();
     let previous=start;
     let last = start-1000/60;
@@ -1096,14 +1089,17 @@ const Broadcast = (() => {
     cut(manual() || list && seq.done ? 3 : first);
     if (!manual()) {
       clearTimeout(timer);
-      loadPlayers();
+      stadiumEngine();
       prepareStadium(m);
       backdrop ||= pic('photos/rooms/live.webp');
       // Don't spend the first cut waiting for cold images. Skip failed cameras.
-      Promise.all([park,plate,turf,field,...shots].map(img => img.decode())).then(() => {
-        if (current === m && frame === first && !(list && seq.done)) cut(first);
-      }).catch(() => { if (current === m && frame === first) cut(3); });
+      // One picture that never answers must not hold the broadcast, and the field does not need them all.
+      const late = new Promise(resolve => setTimeout(resolve, 6000));
+      Promise.race([Promise.allSettled([park,plate,turf,field,...shots].map(img => img.decode())), late]).then(() => {
+        if (current !== m || frame !== first || list && seq.done) return;
+        cut(globalThis.Player3D || park.naturalWidth && plate.naturalWidth ? first : 3);
+      });
     }
   }
-  return {match, show, replay, solo: playOne, seen: () => { seenAll = true; }};
+  return {engine: stadiumEngine, match, show, replay, solo: playOne, seen: () => { seenAll = true; }};
 })();

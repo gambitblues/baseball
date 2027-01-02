@@ -129,7 +129,8 @@ for(const type of ['hr','k','dp','go','sb']){
   s.se.today={d:3,clip:Year.CLIP(play),play};
   const m=match(s);
   assert.equal(m.batterNo,type==='sb'?undefined:54);
-  assert.equal(m.pitcherName,['go','sb'].includes(type)?undefined:'강유진');
+  assert.equal(m.pitcherName,'강유진');   // 수비와 도루 장면도 누가 던졌는지 적는다
+  delete play.p;if(['go','sb'].includes(type))assert.equal(match(s).pitcherName,undefined);   // 옛 기록
 }
 
 // One scalable contour per club, including the counters of B, P and R.
@@ -333,3 +334,11 @@ for(const handedness of ['L','R']){
   pitcher.dispose();batter.dispose();
 }
 console.log('Both throwing hands and both batting sides align at release and contact');
+
+// 구속은 선수 카드의 최고 구속을 넘지 않는다. 직구는 그 근처, 모르는 투수면 표시하지 않는다
+for(const top of [138,147,156])for(const pitchKind of ['fourSeam','change','curve']){
+  const v=[];for(let i=0;i<60;i++){const q=suite.planPlay({type:'k',pitchKind,fieldSeed:i*13,batSeed:i*7,inning:1+i%9,topSpeed:top},configs.castle);assert.ok(q.known&&q.speed<=top,pitchKind+' '+q.speed+' > '+top);v.push(q.speed)}
+  const avg=v.reduce((a,b)=>a+b)/v.length;if(pitchKind==='fourSeam')assert.ok(avg>top-6&&avg<top-2.5,'직구 평균 '+avg);else assert.ok(avg<top-15,pitchKind+' '+avg);
+}
+assert.equal(suite.planPlay({type:'k',fieldSeed:3,batSeed:3},configs.castle).known,false);
+console.log('구속이 선수 카드와 맞음');

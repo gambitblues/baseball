@@ -6,6 +6,8 @@ const ROUNDS = 28, CLUB = 60, SO = () => typeof module !== 'undefined' ? require
 const GROUP = {all: ['전체', () => 1], sp: ['선발', p => p.pos === '선발투수'], rp: ['불펜', p => p.pos === '불펜투수' || p.pos === '마무리투수'], c: ['포수', p => p.pos === '포수'], mid: ['센터내야', p => p.pos === '유격수' || p.pos === '2루수'], cor: ['코너내야', p => p.pos === '1루수' || p.pos === '3루수'], of: ['외야', p => /익수|견수/.test(p.pos)]};
 // ── 다섯 가지 능력 ── 50이 1군 평균. 능력 자체는 엔진의 값에서 읽어 낸다
 const trait = (p, k) => { const r = rng(H(41, k, p.n.charCodeAt(0), p.n.charCodeAt(1), p.n.charCodeAt(2) || 7, Math.round((p.z || [0])[0] * 50))); return g(r); };
+// 카드에 적는 최고 구속. 중계 화면의 구속도 이것을 넘지 않는다(broadcast.js)
+const topVelo = p => Math.round(velo(p) + 3.5);
 const sense = p => p.sn ?? (p.sn = r2(trait(p, 1) * .6 + p.r.b * .35)), velo = p => Math.round((146.5 + p.r.k * 2.6 + (p.z || [0])[0] * 1.5 + trait(p, 2) * 1.6 - Math.max(0, (p.age || 25) - 31) * .35) * 10) / 10;
 const range = p => p.r.s * .45 + p.r.d * .5 + trait(p, 3) * .3, arm = p => p.r.d * .35 + trait(p, 4) * .75 + (p.pos === '우익수' || p.pos === '3루수' || p.pos === '포수' ? .3 : 0), hands = p => p.r.d * .6 + trait(p, 5) * .45;
 function raw(p) { const z = p.z || [0, 0, 0]; return pit(p) ? [['컨트롤', p.r.b - .5 * z[1]], ['커맨드', p.r.p * .55 + p.r.b * .35 + p.r.h * .3], ['구위', p.r.k + .4 * z[0]], ['구속', (velo(p) - 146) / 3.2], ['변화구', p.r.h * .5 + p.r.k * .35 + trait(p, 6) * .5]] : [['컨택', p.r.h * .55 + p.r.k * .6 - .45 * z[0]], ['파워', p.r.p * .7 + z[0] * .75], ['주루', p.r.s], ['수비', p.r.d * 1.25], ['야구센스', sense(p)]]; }
@@ -70,7 +72,7 @@ function convert(s, id, b) { const q = s.cv = s.cv && s.cv.y === s.y ? s.cv : {y
 // 낯선 자리에 서면 수비가 나빠진다. 익힌 만큼 덜하다
 function cost(p, pos) { if (pos === '지명타자' || !p.np || pit(p)) return 0; const k = p.mp && p.mp[pos] || (p.np === pos ? 1 : KIN(p.np, pos) * .62 + clamp(sense(p), -1, 1.5) * .05); return k >= .97 ? 0 : (1 - k) * 1.9; }
 const tier = (s, p) => { const a = (s.fd ? Object.values(s.G.ps) : Object.values(s.G.ps).filter(q => q.t >= 0 && !q.farm)).filter(q => pit(q) === pit(p) && (!pit(p) || (q.pos === '선발투수') === (p.pos === '선발투수'))), v = q => (pit(q) ? Sim.lvl(q) : bat(q)) + g(hx(s, q, 12)) * err(s) * .03, me = v(p); return Math.round(a.filter(q => v(q) < me).length / (a.length || 1) * 100); };   // 백분위
-return {air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, tier, velo, sense, taste};
+return {topVelo, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, tier, velo, sense, taste};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./world.js'), () => require('./club.js'), () => require('./style.js'), () => require('./career.js'), () => require('./squad.js'), () => require('./abroad.js'), () => require('./season.js')] : [{rng, D}, Sim, World, () => globalThis.__club, () => globalThis.__style, () => Career, () => globalThis.__squad, () => Abroad, () => Year]));
 globalThis.__found = Found;
 if (typeof module !== 'undefined') module.exports = Found;

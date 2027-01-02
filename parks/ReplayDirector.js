@@ -372,7 +372,8 @@ export class ReplayDirector{
     if(renderer.getContext().isContextLost())throw Error('Field context lost');
     c.drawImage(renderer.domElement,0,0,960,540);
     if(['center','plate','replay'].includes(rig.name))drawAmbient(c,this.m.look,this.time+2,pitch);
-    if(this.time>=this.plan.form[4]&&this.time<this.plan.hit+.27){
+    // No label when the pitcher is unknown (saves from before pitchers were recorded).
+    if(this.plan.known&&this.time>=this.plan.form[4]&&this.time<this.plan.hit+.27){
       c.save();c.fillStyle='#091e3ad9';c.beginPath();c.roundRect(370,465,220,38,10);c.fill();
       c.font='bold 20px sans-serif';c.textAlign='center';c.fillStyle='#fff';
       c.fillText(labels[this.plan.kind]+'   '+Math.round(this.plan.speed)+' km/h',480,491);c.restore();

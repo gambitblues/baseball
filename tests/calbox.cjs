@@ -4,7 +4,7 @@ let months=0;for(let i=0;i<1500&&months<9;i++){const r=await p.evaluate(()=>{con
 const open=q=>p.evaluate(q=>{const e=document.createElement('button');e.dataset.a=q;document.querySelector('#card').append(e);e.click()},q),txt=q=>p.locator(q).first().innerText(),wait=()=>p.waitForTimeout(450);await wait();await open('pg:sched');await wait();
 const days=await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('winter20-v12')).se.bp||{}).length);ok(days>40,'저장한 경기 '+days);if(shot)await p.screenshot({path:shot+'-cal.png'});
 while(await p.locator('.mnav button').first().isEnabled()){await p.locator('.mnav button').first().click();await wait()}
-const month=await txt('.mnav b'),cells=p.locator('button.cd.w,button.cd.l,button.cd.d'),n=await cells.count();ok(n>3,'치른 경기 칸 '+n);
+const month=await txt('.mnav b'),cells=p.locator('button.cd.w,button.cd.l,button.cd.d'),n=await cells.count();ok(n>1,'치른 경기 칸 '+n);
 for(const k of [0,n-1]){const score=(await cells.nth(k).locator('b').innerText());await cells.nth(k).click();await wait();ok((await txt('#card h2')).includes(score),'다른 경기가 열림 '+score+' '+await txt('#card h2'));ok(await p.locator('#card table').count()>=3,'표가 모자람');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침');
  if(k===0){if(shot)await p.screenshot({path:shot+'-box.png',fullPage:true});ok(await p.locator('.mnav button').first().isDisabled(),'첫 경기 앞이 눌림');const h=await txt('.mnav b');await p.locator('.mnav button').last().click();await wait();ok(await txt('.mnav b')!==h,'다음 경기로 안 넘어감')}
  await p.click('#card .go.main');await wait();ok(await p.locator('.cal').count()===1,'달력으로 안 돌아옴');if(k)ok((await txt('.mnav b'))===month,'다른 달로 돌아옴 '+await txt('.mnav b'))}

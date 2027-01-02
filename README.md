@@ -45,6 +45,8 @@
 node tests/league.cjs    # 일정, 라이벌, 구장, 가을야구, 숨은 능력치
 node tests/gen.cjs 3 10  # 다섯 세대: 돈, 기억, 구단주, 글의 되풀이
 node tests/box.cjs       # 박스스코어를 더하면 점수판과 같은지
+node tests/dh.cjs        # 지명타자를 방망이로 고르는지
+node tests/lineup.cjs    # 뎁스차트의 라인업이 실제 타순과 같은지
 node tests/star.cjs      # 드래프트: 지명 순서와 별표
 node tests/scout.cjs     # 감독과 코치 찾기: 한 줄 평과 정렬
 node tests/calbox.cjs    # 달력에서 치른 경기를 누르면 박스스코어가 열리는지

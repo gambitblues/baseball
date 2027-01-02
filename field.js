@@ -23,9 +23,12 @@ const SAY = {
 const fill = (t, n) => t.replace(/\{n\|([^|]+)\|([^}]+)\}/g, (_, a, b) => jo(n, a, b));
 // 왜 이 선수를 쓰는지
 const why = (s, sl) => { const p = s.G.ps[at(s, sl)], r = rng(H(s.seed, s.y, 612, ...key(p))); return p.age <= 23 ? '“지금 써야 큽니다. 실수해도 계속 내보낼 겁니다.”' : p.age >= 34 ? '“나이는 있어도 큰 경기에서 이만한 선수가 없습니다.”' : pick(r, p.x.PA > 40 || p.x.O > 30 ? SAY.why : SAY.why.slice(0, 3)); };
+// 바꾸면 얼마나 나아지나. 지명타자 자리는 방망이만, 지명타자와 수비수가 자리를 맞바꾸면 수비만 본다
+const hit = p => (p.r.k * .3 + p.r.b * .3 + p.r.p * .5 + p.r.h * .5) / 1.2;
+const gain = (s, [k, i], p, cur) => { const e = eye(s, p) - eye(s, cur), dh = s.G.teams[0].bat.지명타자; return k !== 'bat' ? Sim.lvl(p) - Sim.lvl(cur) + e : dh === p.id ? (p.r.d - cur.r.d) * .8 + e * .5 : i !== '지명타자' ? Sim.lvl(p) - Sim.lvl(cur) + e : spot(s, p.id) && spot(s, p.id)[0] === 'bat' ? (cur.r.d - p.r.d) * .8 + e * .5 : hit(p) - hit(cur) + e; };
 // 이 자리에 다른 사람을 써 보자고 한다
 function meet(s, sl, id) {
-  const t = book(s), G = s.G, cur = G.ps[at(s, sl)], p = G.ps[id]; if (!p || !cur || t.n >= TALKS || !Club().options(s, sl).some(q => q.id === id)) return null; const r = rng(H(s.seed, s.y, G.day, 613, t.n, ...key(p))), up = (Sim.lvl(p) + eye(s, p)) - (Sim.lvl(cur) + eye(s, cur)), cold = t.v < 25, x = .34 + up * .95 + (t.v - 55) / 110 - (p.farm ? .08 : 0), ok = !cold && r() < clamp(x, .03, .94); t.n++;
+  const t = book(s), G = s.G, cur = G.ps[at(s, sl)], p = G.ps[id]; if (!p || !cur || t.n >= TALKS || !Club().options(s, sl).some(q => q.id === id)) return null; const r = rng(H(s.seed, s.y, G.day, 613, t.n, ...key(p))), up = gain(s, sl, p, cur), cold = t.v < 25, x = .34 + up * .95 + (t.v - 55) / 110 - (p.farm ? .08 : 0), ok = !cold && r() < clamp(x, .03, .94); t.n++;
   const say = ok ? pick(r, pit(p) ? SAY.okp : SAY.ok) : pick(r, cold ? SAY.cold : up < -.25 ? SAY.worse : p.farm ? SAY.farm : SAY.flow); if (ok) Club().place(s, sl, id); t.v = clamp(t.v - (ok ? 2 : 7), 0, 100); return t.r = {ok: ok ? 1 : 0, t: fill(say, p.n), id, cur: cur.id, sl: sl.join(':')};
 }
 // ── 단장 몫 ── 엔트리 가운데 세 자리는 단장이 고른다. 2군 선수를 추천하고 1군의 누구와 바꿀지 말한다. 어느 자리에서 뛸지는 그대로 감독이 정한다

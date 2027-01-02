@@ -9,7 +9,7 @@ export function studioLight(renderer){
   scene.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
   // Two soft boxes give helmets and eyes their highlight.
   const box=(x,y,z,w,h,v)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(v,v*.96,v*.88),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);scene.add(m)};
-  box(-4,6,5,4,3,9);box(6,3,-3,2,5,5);box(3,5,6,2,2,4);
+  box(-4,6,5,4,3,9);box(6,3,-3,2,5,7);box(-5,3,-5,3,4,8);box(3,5,6,2,2,4);
   const gen=new T.PMREMGenerator(renderer),env=gen.fromScene(scene,.035);gen.dispose();
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   return env;
@@ -17,17 +17,17 @@ export function studioLight(renderer){
 const RIM=`
   float edge=1.-saturate(dot(normalize(normal),normalize(vViewPosition)));
   outgoingLight+=diffuseColor.rgb*vec3(1.,.9,.76)*(pow(edge,2.6)*uRim+uFill);
-  outgoingLight+=vec3(1.,.94,.84)*pow(edge,5.)*uRim*.16;
+  outgoingLight+=vec3(1.,.59,.22)*pow(edge,3.)*uRim*(.12+.85*smoothstep(-.3,.75,normal.y-normal.x*.6));
   #include <opaque_fragment>`;
 export function finish(root,env){
   root.traverse(o=>{
     const m=o.material;if(!m?.isMeshStandardMaterial||m.userData.done)return;m.userData.done=true;
     const shiny=m.roughness<.4,metal=m.metalness>.3;
-    m.envMap=env;m.envMapIntensity=metal?1:shiny?.42:.24;
-    if(shiny&&!metal)m.roughness=.24;
+    m.envMap=env;m.envMapIntensity=metal?1:shiny?.36:.19;
+    if(shiny&&!metal)m.roughness=Math.max(.29,m.roughness);
     // The club artwork has peachier skin than the old face texture.
     if(m.userData.skin)m.color.multiply(new T.Color('#fff0e2'));
-    const rim=m.userData.skin?.34:.3,fill=m.userData.skin?.045:.015;
+    const rim=m.userData.skin?.7:.56,fill=m.userData.skin?.085:.026;
     m.onBeforeCompile=s=>{
       s.uniforms.uRim={value:rim};s.uniforms.uFill={value:fill};
       s.fragmentShader='uniform float uRim;uniform float uFill;\n'+s.fragmentShader.replace('#include <opaque_fragment>',RIM);
@@ -51,5 +51,5 @@ export function softBackground(out,source,horizon){
 }
 export function grade(c){
   const g=c.createRadialGradient(480,250,250,480,270,620);g.addColorStop(0,'#0a143000');g.addColorStop(1,'#0a14305c');
-  c.save();c.globalCompositeOperation='soft-light';c.fillStyle='#ffdca824';c.fillRect(0,0,960,540);c.restore();c.fillStyle=g;c.fillRect(0,0,960,540);
+  c.save();c.globalCompositeOperation='soft-light';c.fillStyle='#ffd69b30';c.fillRect(0,0,960,540);c.restore();c.fillStyle=g;c.fillRect(0,0,960,540);
 }

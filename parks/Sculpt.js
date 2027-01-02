@@ -2,19 +2,68 @@ import * as T from 'three';
 // Shapes the basic solids cannot give: a broad, slightly square head, a fitted cap, a curved
 // brim, a jersey with shoulders and a seat, and a shoe with a sole.
 const {sin,cos,abs,sign,PI}=Math,pow=(v,e)=>sign(v)*abs(v)**e;
-// Push a unit sphere towards a soft box. Ring order and UVs stay as they were.
-export function square(geo,flat=.84,jaw=.055){
-  const p=geo.attributes.position,r=Math.max(...[0,1,2].map(i=>abs(p.array[i])))||1;let big=0;
-  for(let i=0;i<p.count;i++)big=Math.max(big,Math.hypot(p.getX(i),p.getY(i),p.getZ(i)));
-  for(let i=0;i<p.count;i++){
-    let x=p.getX(i)/big,y=p.getY(i)/big,z=p.getZ(i)/big;
-    const n=abs(x)**2.92+abs(y)**2.92+abs(z)**2.92,k=n>0?n**(-1/2.92):1;
-    x*=1+(k-1)*flat;y*=1+(k-1)*flat;z*=1+(k-1)*flat;
-    // Cheeks full, chin gently narrower.
-    const low=Math.max(0,-y),full=1+.05*sin(PI*Math.min(1,low*1.5))-jaw*low**2.2;
-    p.setXYZ(i,x*full*big,y*big,z*full*big);
+// Horizontal rings in part-local space. The exponent flattens the cheeks and
+// rounds the corners independently of the silhouette in side view.
+function rings(rows,n,exponent=1,front=.5,span=1){
+  const pos=[],uv=[],indices=[];
+  rows.forEach(([y,w,d,v],j)=>{
+    for(let i=0;i<=n;i++){
+      const u=i/n,a=(u-.5)*span*2*PI;
+      pos.push(w*pow(sin(a),exponent),y,d*pow(cos(a),exponent));
+      uv.push((u-.5+front),v??j/(rows.length-1));
+      const k=j*(n+1)+i;
+      if(j&&i)indices.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
+    }
+  });
+  const geo=new T.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  return seam(geo);
+}
+
+export function faceShape(){
+  // Diamond study, fitted to the fixed head pivot and catcher cage.
+  const rows=[[-.36,0,0],[-.355,.13,.12],[-.344,.233,.2],[-.323,.31,.264],
+    [-.293,.364,.314],[-.252,.397,.338],[-.199,.41,.35],[-.13,.416,.355],
+    [-.063,.416,.355],[.018,.41,.35],[.12,.38,.323],[.2,.32,.28],[.29,0,0]];
+  return rings(rows.map(([y,w,d])=>[y,w,d,.5+y*.96]),48,.84);
+}
+
+export function shell(patch=false){
+  const rows=[[-.018,.432,.389],[-.01,.45,.405]];
+  for(let i=0;i<=15;i++){
+    const a=i*PI/30,r=cos(a)**.81;
+    rows.push([.012+.402*sin(a),.458*r,.415*r]);
   }
-  geo.computeVertexNormals();return seam(geo);
+  // The embroidery follows the same meridians as the shell.
+  if(!patch)return rings(rows,48,.92);
+  const strip=rows.slice(3,10);
+  return rings(strip.map(([y,w,d],j)=>[y,w+.004,d+.004,j/(strip.length-1)]),12,.92,.5,.159);
+}
+
+export function tailor(){
+  const rows=[[-.296,0,0],[-.289,.13,.093],[-.266,.208,.157],[-.24,.244,.188],
+    [-.209,.254,.202],[-.166,.258,.21],[-.127,.254,.208],[-.119,.269,.218],
+    [-.099,.284,.229],[-.047,.289,.232],[.05,.28,.224],[.139,.258,.21],
+    [.193,.239,.191],[.239,.18,.15],[.267,0,0]];
+  const geo=rings(rows.map(([y,w,d])=>[y,w,d,.5+y/.68]),32,.94);
+  // Keep the club and number at quarter and three-quarter UVs.
+  const uv=geo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)-.25);
+  return geo;
+}
+
+export function waistband(){
+  return rings([[-.034,.252,.207],[-.03,.269,.22],[-.021,.272,.222],[.023,.272,.222],[.032,.266,.218],[.034,.253,.205]],32,.93);
+}
+
+export function shoe(sole=false){
+  return rings(sole?
+    [[-.033,0,0],[-.032,.143,.263],[-.025,.154,.281],[-.007,.159,.29],[.002,.155,.283]]:
+    [[-.002,.156,.285],[.027,.154,.282],[.064,.143,.262],[.095,.121,.221],
+     [.121,.086,.158],[.136,.046,.083],[.14,0,0]],24,.81);
 }
 // Vertex normals split where the texture wraps. Average them so no line shows down the back.
 function seam(geo){
@@ -26,11 +75,11 @@ function seam(geo){
 // Reach and thickness both run out at the temples, so the ends melt into the cap.
 function edge(u,v,under,reach,wide,droop){
   const a=(u-.5)*2*wide,c=Math.max(0,cos((u-.5)*PI*.985)),out=c**.55;
-  const x=.437*sin(a)*(1+.09*v*out),z=.392*cos(a)+reach*v*out;
-  const y=-droop*sin(a)**2*(.5+.8*v*out)+.028*sin(PI*v)*c-.03*v*v*out-(under?.019*(.12+.88*c**.6):0);return [x,y,z];
+  const x=.449*sin(a),z=.129+(.257+reach*v)*cos(a);
+  const y=-droop*sin(a)**2*(.5+.8*v*out)+.006*sin(PI*v)*c-.027*v*out-(under?.023*(.5+.5*c):0);return [x,y,z];
 }
 export function brimLine(reach,wide,droop){
-  return new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:33},(_,i)=>{const p=edge(.03+i/32*.94,1,0,reach,wide,droop);return new T.Vector3(p[0],p[1]-.009,p[2])})),28,.0068,5);
+  return new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:33},(_,i)=>{const p=edge(.03+i/32*.94,1,0,reach,wide,droop);return new T.Vector3(p[0],p[1]-.014,p[2])})),28,.0068,5);
 }
 // A real brim: springs from the front of the cap, reaches forward, droops at both ends, has an edge.
 export function brim(reach=.27,wide=1.12,droop=.085){
@@ -41,18 +90,4 @@ export function brim(reach=.27,wide=1.12,droop=.085){
   for(let i=0;i<A;i++)for(let j=0;j<R;j++){idx.push(at(0,i,j),at(0,i,j+1),at(0,i+1,j),at(0,i+1,j),at(0,i,j+1),at(0,i+1,j+1));idx.push(at(1,i,j),at(1,i+1,j),at(1,i,j+1),at(1,i+1,j),at(1,i+1,j+1),at(1,i,j+1))}
   for(let i=0;i<A;i++){const a=at(0,i,R),b=at(0,i+1,R),c=at(1,i,R),d=at(1,i+1,R);idx.push(a,c,b,b,c,d)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
-}
-// The jersey and trousers in one skin: sloped shoulders, a tucked waist, a full seat.
-const SHAPE=[[-.34,.9],[-.27,1.19],[-.17,1.15],[-.105,1.01],[-.06,1.06],[.04,1.09],[.14,1.04],[.22,.91],[.3,.8],[.34,.8]];
-export function tailor(geo){
-  const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){const y=p.getY(i);let k=1;for(let j=1;j<SHAPE.length;j++)if(y<=SHAPE[j][0]||j===SHAPE.length-1){const [a,b]=SHAPE[j-1],[c,d]=SHAPE[j],t=Math.min(1,Math.max(0,(y-a)/(c-a)));k=b+(d-b)*t*t*(3-2*t);break}
-    p.setXYZ(i,p.getX(i)*k,y,p.getZ(i)*k*.96)}
-  geo.computeVertexNormals();return seam(geo);
-}
-// Long low shoe with a rounded toe and a flat bottom.
-export function shoe(){
-  const g=new T.SphereGeometry(1,16,9),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);y=y<0?y*.16:y*(1-.3*Math.max(0,z))*(1+.1*Math.max(0,-z));x*=.84+.17*Math.max(0,z)+.05*Math.max(0,-z);p.setXYZ(i,x,y,z)}
-  g.computeVertexNormals();return seam(g);
 }

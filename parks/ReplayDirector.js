@@ -54,7 +54,7 @@ function venue(m,hardwareOnly){
   const {builder,renderer}=cached;
   const weather=m.stadium?.includes('-rain')?'rain':m.night&&!m.dome?'night':'game';
   if(cached.key!==m.look+weather){
-    builder.loadStadium(m.look,weather);
+    builder.loadStadium(m.look,weather,m.panorama);
     batch(builder.root);
     closeBowl(builder);
     cached.key=m.look+weather;
@@ -451,9 +451,11 @@ export class ReplayDirector{
     this.rig.update(this,this.delta||dt);
     const {camera,renderer,rig}=this;
     const pitch=['center','catcher'].includes(rig.name);
-    this.builder.setView(pitch?'pitch':'bat');
+    // Tight shots show only the upper 150 px above the seats. Use the shallow skyline.
+    const tight=this.builder.cfg.panorama&&['plate','replay'].includes(rig.name);
+    this.builder.setView(pitch||tight?'pitch':'bat');
     const sky=this.scene.background;
-    sky.repeat.y=rig.name==='tracking'?.54:1;
+    sky.repeat.y=rig.name==='tracking'?.54:tight?.85:1;
     sky.offset.y=1-sky.repeat.y;
     const near=this.ball.position.distanceTo(camera.position);
     this.ball.scale.setScalar(clamp(near/12,1,2.55));

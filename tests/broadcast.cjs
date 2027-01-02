@@ -172,7 +172,7 @@ console.log('유니폼 번호 48벌 읽힘');
 const stadium = vm.runInNewContext(fs.readFileSync(__dirname+'/../parks/stadium.min.js','utf8')+'\nStadium3D',{});
 const configs=stadium.STADIUM_CONFIGS;
 assert.equal(Object.keys(configs).length,16);
-const cameraFiles=new Set();
+const cameraFiles=new Set(),panoramas=new Set();
 for(const venue of Object.values(Lg.T)){
   const cfg=configs[venue.look],d=cfg.dimensions;
   assert.equal(cfg.name,ART.location(venue.park));
@@ -180,6 +180,11 @@ for(const venue of Object.values(Lg.T)){
   assert.deepEqual([d.left,d.leftCenter,d.center,d.rightCenter,d.right,d.wallHeight],[...venue.d,venue.w]);
   assert.ok(['#183254','#1B4332'].includes(cfg.palette.batterEyeColor));
   assert.ok(['stripes','checker','radial','artificial'].includes(cfg.ground.turfType));
+  const sky=fs.readFileSync(__dirname+'/../parks/skies/'+venue.look+'.webp');
+  assert.equal(sky.toString('ascii',8,12),'WEBP');
+  assert.equal(sky.toString('ascii',12,16),'VP8 ');
+  assert.deepEqual([sky.readUInt16LE(26),sky.readUInt16LE(28)],[1904,816]);
+  panoramas.add(sky.toString('base64'));
   assert.ok(cfg.backdrops.length);
   for(const key of cfg.backdrops)assert.equal(typeof stadium.BACKDROP_MODULES[key],'function');
   for(const view of ['bat','pitch']){
@@ -188,6 +193,7 @@ for(const venue of Object.values(Lg.T)){
     cameraFiles.add(data.toString('base64'));
   }
 }
+assert.equal(panoramas.size,16);
 assert.equal(cameraFiles.size,32);
 console.log('16 stadium profiles, two broadcast angles per park passed');
 

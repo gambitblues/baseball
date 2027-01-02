@@ -42,8 +42,8 @@ function lineup(G, T, r) {
 const MORE = (n, i, out) => n === 1 ? i === 0 ? .27 : out === 2 ? .82 : .5 : out === 2 ? .53 : .34;
 // ── 피로 ── 던진 공의 수가 쌓이고 날마다 풀린다. 0이면 쌩쌩하고 1이면 쉬어야 한다
 const load = (p, day) => p && p.fl ? p.fl[0] * Math.pow(.6, Math.max(0, day - p.fl[1])) : 0, tired = (p, day) => Math.max(0, Math.min(1, (load(p, day) - 12 - 3.5 * stam(p)) / 22));
-// 던지는 손과 치는 쪽: R 오른쪽, L 왼쪽, S 양쪽. 포수와 내야수는 반드시 오른손으로 던진다(기획자). 한 번 정하면 그 사람에게 남는다
-const INF_ = /포수|루수|유격|내야/, hands = p => { const inn = INF_.test(p.np || '') || INF_.test(p.pos || ''); if (p.hd) return p.hd[0] === 'L' && inn ? p.hd = 'RL' : p.hd; let h = 2166136261; for (const c of String(p.n) + 'hand') h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; const u = (h >>> 0) / 4294967296, v = (Math.imul(h, 0xc2b2ae35) >>> 0) / 4294967296; return p.hd = 'st' in (p.r || {}) || /투수/.test(p.pos || '') ? u < .27 ? 'LL' : v < .09 ? 'RL' : 'RR' : !inn && u < .27 ? 'LL' : v < .33 ? 'RL' : v < .345 ? 'RS' : 'RR'; };
+// 던지는 손과 치는 쪽: R 오른쪽, L 왼쪽, S 양쪽. 포수와 2루수, 3루수, 유격수는 반드시 오른손으로 던지고 1루수는 왼손도 된다(기획자). 한 번 정하면 그 사람에게 남는다
+const INF_ = /포수|2루|3루|유격/, hands = p => { const must = INF_.test(p.np || '') || INF_.test(p.pos || ''), inn = must || /내야/.test(p.np || p.pos || ''); if (p.hd) return p.hd[0] === 'L' && must ? p.hd = 'RL' : p.hd; let h = 2166136261; for (const c of String(p.n) + 'hand') h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; const u = (h >>> 0) / 4294967296, v = (Math.imul(h, 0xc2b2ae35) >>> 0) / 4294967296; return p.hd = 'st' in (p.r || {}) || /투수/.test(p.pos || '') ? u < .27 ? 'LL' : v < .09 ? 'RL' : 'RR' : !inn && u < .27 ? 'LL' : v < .33 ? 'RL' : v < .345 ? 'RS' : 'RR'; };
 const HAND = {RR: '우투우타', RL: '우투좌타', LL: '좌투좌타', RS: '우투양타'};
 // 손만 보면 같은 손끼리는 투수가, 다른 손이면 타자가 조금 낫다. 하지만 던지는 공에 따라 뒤집히기도 한다(found.js의 split). 모두 더하면 0이다
 const side = (o, p) => { const b = hands(o)[1], t = hands(p)[0], q = FND().split(p); return b === t ? (b === 'L' ? -.17 : -.06) + .003 - q[1] : (b === 'L' ? .09 : .1) + .003 - q[0]; };

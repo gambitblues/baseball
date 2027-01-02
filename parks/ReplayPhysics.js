@@ -12,7 +12,7 @@ export const pitches={
   slider:[135,2430,-.18,-.7],sweeper:[128,2560,.05,-1],curve:[119,2650,-.96,-.35],
   change:[131,1500,.28,.72],splitter:[139,1150,-.22,.34],fork:[134,920,-.54,.18],sinker:[144,1860,.29,.88],knuckle:[110,70,.02,0]
 };
-export function pitchSpin(kind,dir=1){
+export function pitchSpin(kind,dir=-1){
   const [,rpm,lift,run]=pitches[kind];
   // Pitch velocity is +Z. A negative X spin axis gives positive Magnus lift.
   return new V(-lift*rpm,run*rpm*dir,0);
@@ -104,7 +104,9 @@ export function planPlay(m,cfg){
   const seed=(m.fieldSeed??1)>>>0,bat=(m.batSeed??2)>>>0;
   const form=pitchForms[seed%10],stance=batForms[bat%12],kind=Object.hasOwn(pitches,m.pitchKind)?m.pitchKind:
     Object.keys(pitches)[(seed+bat+(m.inning||1))%Object.keys(pitches).length];
-  const [km,rpm]=pitches[kind],dir=m.throwLeft?-1:1,side=m.batLeft?-1:1;
+  // Looking out from home: first base is +X. A righty releases on
+  // the third-base side and a right-handed hitter stands on that side.
+  const [km,rpm]=pitches[kind],dir=m.throwLeft?1:-1,side=m.batLeft?1:-1;
   const fatigue=clamp(((m.inning||1)-5)/6)*.09,ability=m.skills||{};
   const wind=new V(0,0,cfg.type==='dome'?0:clamp(((m.gust||1)-1)*20,-8,8));
   const spread=clamp(1-(ability.control||0)*.09+fatigue,.72,1.35);
@@ -113,10 +115,11 @@ export function planPlay(m,cfg){
   // topSpeed is the maximum printed on the player card. Fastballs sit about 3.5 under it and nothing exceeds it.
   const top=Number.isFinite(m.topSpeed)?m.topSpeed:null,wobble=((seed*7+bat*3+(m.inning||1))%10)*.5-2;
   const speed=top?clamp(top-3.5+(km-pitches.fourSeam[0])+wobble-fatigue*36,90,top):clamp(km+3*(ability.pitch||0)-fatigue*36,99,163);
-  const pitch=aimed(release,contact,speed/3.6,{wind,spin:pitchSpin(kind,dir),knuckle:kind==='knuckle',phase:seed%11});
+  const spin=pitchSpin(kind,dir);
+  const pitch=aimed(release,contact,speed/3.6,{wind,spin,knuckle:kind==='knuckle',phase:seed%11});
   const hit=form[4]+pitch.duration;
   const turf=cfg.ground,bounce=turf.turfType==='artificial'?.58:.43,friction=turf.turfType==='artificial'?3.8:5.4;
-  const plan={kind,rpm,speed,known:!!top,pitch,hit,contact,release,form,stance,side,dir,wind,friction,
+  const plan={kind,rpm,spinAxis:spin.normalize(),speed,known:!!top,pitch,hit,contact,release,form,stance,side,dir,wind,friction,
     throwSpeed:clamp(34+(ability.arm||0)*2,27,42),runSpeed:clamp(8.1+(ability.speed||0)*.5,6.6,9.5),
     reaction:clamp(.17-(ability.defense||0)*.025-(ability.experience||0)*.01+fatigue,.09,.33)};
   if(m.type==='hr'){

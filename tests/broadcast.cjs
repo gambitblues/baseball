@@ -7,6 +7,17 @@ const ART = require('../art-pack');
 const Days = {short:String, game:(s, d)=>d};
 const {match} = vm.runInNewContext(fs.readFileSync(require.resolve('../broadcast'), 'utf8') + '\nBroadcast', {Face, Lg, Year, Days, ART});
 const s = {G:{names, teams:[{log:[]}], ps:{}}, step:'day', se:{}};
+// The batter's side is independent of the throwing hand, even in the same play.
+for(const throws of ['R','L'])for(const bats of ['R','L','S']){
+  const e={t:'hr',mine:true,home:1,op:1,id:1,v:2,fin:[2,0],inn:6};
+  const state={...s,G:{...s.G,ps:{1:{bats},2:{throws}}},se:{today:{clip:Year.CLIP(e),d:4,play:e}}};
+  const m=match(state);
+  assert.equal(m.throwLeft,throws==='L');
+  assert.equal(m.batLeft,bats==='S'?throws==='R':bats==='L');
+  e.throwLeft=false;e.batLeft=true;
+  assert.equal(match(state).throwLeft,false);
+  assert.equal(match(state).batLeft,true);
+}
 const shots = new Set();
 for (const t of ['hr','k','sp','sv','sb','cs','e','go','dp','bk']) {
   for (const mine of [true,false]) {
@@ -281,18 +292,18 @@ for(const key of ['bat_normal','bat_power','hit_normal','homerun']){
 }
 console.log('타격 파편 없음, 타구 강도별 정지와 카메라 복귀 확인');
 // Match the spin-only displacement against a gravity/drag baseline at the
-// same release velocity. Positive X is the throwing-arm side for an RHP.
+// same release velocity. Negative X is the throwing-arm side for an RHP.
 const Vec=suite.bases[0].constructor;
 const movement={};
 for(const key of ['fourSeam','twoSeam','slider','change','splitter','curve','cutter','sweeper']){
   const trace=spin=>suite.flight(new Vec(0,1.6,-17),new Vec(0,2,40),.4,{spin}).at(-1);
   const none=trace(new Vec());
-  const right=trace(suite.pitchSpin(key,1)).sub(none),left=trace(suite.pitchSpin(key,-1)).sub(none);
+  const right=trace(suite.pitchSpin(key,-1)).sub(none),left=trace(suite.pitchSpin(key,1)).sub(none);
   assert.ok(Math.abs(right.x+left.x)<1e-6&&Math.abs(right.y-left.y)<1e-6);
   movement[key]=right;
 }
-assert.ok(movement.twoSeam.x>movement.fourSeam.x&&movement.twoSeam.y<movement.fourSeam.y);
-assert.ok(movement.sweeper.x<movement.slider.x&&movement.slider.x<movement.cutter.x);
+assert.ok(movement.twoSeam.x<movement.fourSeam.x&&movement.fourSeam.x<0&&movement.twoSeam.y<movement.fourSeam.y);
+assert.ok(movement.sweeper.x>movement.slider.x&&movement.slider.x>movement.cutter.x&&movement.cutter.x>0);
 assert.ok(movement.splitter.y<movement.change.y&&movement.curve.y<movement.splitter.y);
 assert.equal(suite.pitchForms.length,10);
 const lowCurve=suite.planPlay({type:'bk',pitchKind:'curve',fieldSeed:2,batSeed:3,inning:9},configs.castle);
@@ -319,15 +330,26 @@ for(const [i,cfg] of Object.values(configs).entries()){
 const wallHit=suite.flight(new Vec(0,1,0),new Vec(0,0,-15),.4,{wall:3,height:3});
 assert.equal(wallHit.fence.clear,false);assert.ok(wallHit.at(-1).z> -3);
 console.log('120 Hz trajectories, mirrored pitch movement, wall clearance and relay timing passed');
-for(const handedness of ['L','R']){
-  const pitcher=suite.createChibiPlayer({role:'pitcher',handedness});
-  const batter=suite.createChibiPlayer({role:'batter',handedness});
+for(const throwLeft of [true,false])for(const batLeft of [true,false]){
+  const pitcher=suite.createChibiPlayer({role:'pitcher',handedness:throwLeft?'L':'R'});
+  const batter=suite.createChibiPlayer({role:'batter',handedness:batLeft?'L':'R'});
+  const glove=throwLeft?pitcher.parts.rightHand:pitcher.parts.leftHand;
+  assert.ok(glove.getObjectByName('glove'));
+  const stride=throwLeft?pitcher.parts.rightFoot:pitcher.parts.leftFoot;
+  const front=batLeft?batter.parts.rightFoot:batter.parts.leftFoot;
+  const back=batLeft?batter.parts.leftFoot:batter.parts.rightFoot;
   for(let i=0;i<12;i++){
-    const plan=suite.planPlay({type:'hr',throwLeft:handedness==='L',batLeft:handedness==='L',
+    const plan=suite.planPlay({type:'hr',throwLeft,batLeft,
       fieldSeed:i,batSeed:i,inning:1},configs.river);
+    assert.equal(Math.sign(plan.release.x),throwLeft?1:-1);
+    suite.windup(pitcher,plan.form[4]*.45,plan);
+    assert.ok(stride.position.y>.035);
     suite.windup(pitcher,plan.form[4],plan);
+    assert.ok(glove.position.x*plan.release.x<0);
     assert.ok(suite.world(suite.hand(pitcher)).distanceTo(plan.release)<1e-5);
     suite.swingPose(batter,plan.hit,plan,'hr');
+    assert.equal(Math.sign(batter.root.position.x),batLeft?1:-1);
+    assert.ok(suite.world(front).z<suite.world(back).z);
     const sweetSpot=suite.hand(batter).localToWorld(new Vec(0,.61,0));
     assert.ok(sweetSpot.distanceTo(plan.contact)<1e-5);
   }

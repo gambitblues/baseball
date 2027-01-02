@@ -14,6 +14,14 @@ const Broadcast = (() => {
   // While the text relay runs, nothing plays by itself: live.js asks for one scene at a time.
   let solo = null, seenAll = false;
   const watching = s => !!s && !!(s.step === 'day' ? s.se?.watch : s.step === 'fall' ? s.ps?.watch : 0);
+  // Honour recorded sides first. Older saves only have a player id.
+  function isLeft(side,fallback){
+    if(side==='L'||side===true)return true;
+    if(side==='R'||side===false)return false;
+    return fallback;
+  }
+  // The player card and the replay must agree: Sim.hands gives 'RL' (throws right, bats left), S for switch.
+  const handOf = (p,i) => typeof Sim!=='undefined' && p?.r ? Sim.hands(p)[i] : undefined;
   function match(s, page, at) {
     if (!s || page || (s.tab || 'now') !== 'now') return;
     const fall = s.step === 'fall', ps = s.ps;
@@ -52,6 +60,10 @@ const Broadcast = (() => {
     const batter = type==='hr' ? e.id : ['k','bk','go','dp'].includes(type) ? e.v : null;
     const hitter = s.G.ps[batter], thrower = s.G.ps[pitcher];
     const defender=s.G.ps[runner?e.c:e.id],baseRunner=runner?s.G.ps[e.id]:null;
+    const throwLeft=isLeft(e.throwLeft??handOf(thrower,0)??thrower?.throwLeft??thrower?.throws??thrower?.hand,
+      equipmentSeed(kit(defense),pitcher)%5===0);
+    const bats=e.batLeft??handOf(hitter,1)??hitter?.batLeft??hitter?.bats??hitter?.hand;
+    const batLeft=bats==='S'?!throwLeft:isLeft(bats,equipmentSeed(kit(offense),batter)%3===0);
     const person=p=>p?{name:p.n,no:p.no}:undefined;
     const host=kit(home ? 0 : op), visitor=kit(home ? op : 0);
     // Keep similarly coloured road and alternate tops apart.
@@ -66,8 +78,7 @@ const Broadcast = (() => {
       defender:e.pos?person(defender):undefined,
       skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,
         defense:defender?.r?.d,arm:defender?.r?.d,experience:((defender?.age||25)-25)/5},
-      throwLeft:thrower?.hand ? thrower.hand==='L' : equipmentSeed(kit(defense),pitcher)%5===0,
-      batLeft:hitter?.hand ? hitter.hand==='L' : equipmentSeed(kit(offense),batter)%3===0,
+      throwLeft,batLeft,
       pitcherNo: thrower?.no, batterNo: hitter?.no,
       pitcherName: thrower?.n, batterName: hitter?.n,
       intro: hitter ? [hitter.n,hitter.pos] : [city(offense),'공격'],
@@ -312,6 +323,10 @@ const Broadcast = (() => {
   }
   function action(c, bg, m, time, reverse, moundView, actors) {
     const {type,field,bat} = m;
+    const arm=m.throwLeft?-1:1,box=m.batLeft?-1:1;
+    // Reverse angle looks out from home. Mirror only the pose, never the jersey.
+    const fromPlate=x=>480-box*(x-480);
+    const bend=arm*({fourSeam:1,twoSeam:10,slider:-12,change:9,splitter:3,curve:-5,cutter:-6,sweeper:-18,sinker:12,fork:2}[m.pitchKind]||0);
     const arc = n => Math.sin(Math.PI*n);
     c.lineJoin='round';
     function oval(x,y,w,h,color,angle=0) {
@@ -422,7 +437,7 @@ const Broadcast = (() => {
       shape('M-11 10 Q9 23 18 2M-17 -11 Q2 -24 17 -9',null,'#ffce87',1.5);
       c.restore();
     }
-    function player(team,x,y,scale,tilt,stride,lift,back,arms,mask=false,helmet=team===bat) {
+    function player(team,x,y,scale,tilt,stride,lift,back,arms,mask=false,helmet=team===bat,pose=1) {
       c.save();
       c.translate(x,y); c.scale(scale,scale);
       const k=ART.kit(team,styleFor(m,team)), color=k.base;
@@ -430,7 +445,7 @@ const Broadcast = (() => {
       shadow(32,0,87,13,.46);
       shadow(7,1,55,7,.34);
       for(const d of [-1,1]) {
-        const dx=d*(23+stride), dy=-9-(d<0?lift:0);
+        const dx=d*(23+stride), dy=-9-(d*pose<0?lift:0);
         shadow(dx,0,26,4+Math.abs(dy+9)*.06,.56/(1+Math.abs(dy+9)/11));
         c.save(); c.translate(dx,dy); c.scale(d,1);
         const shoe='M-23 7Q-24 -13 -6 -13Q23 -12 25 6Q16 12 -23 7';
@@ -440,7 +455,7 @@ const Broadcast = (() => {
         stroke(-20,8,21,8,2,'#111a32');
         c.restore();
       }
-      c.translate(0,-21); c.rotate(tilt);
+      c.translate(0,-21); c.rotate(tilt*pose);
       gloss(0,-3,29,19,'#f2f5ff');
       c.save();
       c.beginPath(); c.ellipse(0,-28,35,33,0,0,2*Math.PI); c.clip();
@@ -510,7 +525,7 @@ const Broadcast = (() => {
         for(let i=0;i<3;i++) stroke(-18,-28+i*8,18,-28+i*8,7,'#101c34');
       }
       c.save();
-      c.translate(0,-12);
+      c.translate(0,-12);c.scale(pose,1);
       const head='M-55 -79Q-57 -49 -45 -40C-30 -27 30 -27 45 -40Q57 -49 55 -79Z';
       shape(head,back?ramp(0,-79,0,-30,'#130f18','#45312a','#231821'):skin);
       shape(head,ramp(-56,-51,52,-38,'#5c2b2b6b','#fff4c938','#39152979'));
@@ -568,7 +583,7 @@ const Broadcast = (() => {
         shape(bill,ramp(0,-83,0,-70,'#fff2','#09102e99'));
         c.save();c.clip(new Path2D(bill));c.drawImage(highlight(.29),-64,-87,121,16);c.restore();
         if(k.capEdge) shape("M-55 -79Q-7 -87 46 -79",null,k.capEdge,1.7);
-        monogram(c,team,helmet);
+        c.save();c.scale(pose,1);monogram(c,team,helmet);c.restore();
       }
       if(mask){
         const cage='M-47 -70L-37 -31Q0 -17 37 -31L47 -70M-47 -67H47M-42 -49H42M-18 -66V-26M18 -66V-26';
@@ -576,7 +591,7 @@ const Broadcast = (() => {
         shape(cage,null,'#b8c1cc',1.4);
       }
       c.restore();
-      arms();
+      c.scale(pose,1);arms();
       c.restore();
     }
 
@@ -619,7 +634,7 @@ const Broadcast = (() => {
         batFinish(47,-28,tip,-161);
         stroke(24,-27,47,-33,18,ART.kit(bat,styleFor(m,bat)).base);
         gloss(51,-43,15,15,skin);gloss(45,-24,16,16,skin);
-      },false,true);
+      },false,true,-box);
       haze(151,20,450,'#ffeaaa36');
       return;
     }
@@ -636,12 +651,12 @@ const Broadcast = (() => {
       }
       player(field,480,392,.61,-.37*(1-travel),12,22*(1-travel),false,()=>{
         glove(40,-29); gloss(-49,-22-60*(1-travel),16,16,skin);
-      });
+      },false,false,arm);
       const turn=unit((time-(type==='k'?1.31:1.19))/.38);
       const swing=turn*turn*(3-2*turn);
       const lean=.07-.38*swing+.09*arc(swing);
       const pivot=704-35*swing;
-      player(bat,pivot,497,1.68,lean,16,15*arc(travel),true,()=>{
+      player(bat,fromPlate(pivot),497,1.68,lean,16,15*arc(travel),true,()=>{
         // The barrel passes right across the plate, then foreshortens on the follow-through.
         const hand=-62+119*swing, y=-41-8*arc(swing);
         const angle=t=>-1.7-3.58*t;
@@ -663,11 +678,11 @@ const Broadcast = (() => {
         batFinish(hand,y,x1,y1);
         stroke(swing>.5?24:-24,-27,hand,y,19,ART.kit(bat,styleFor(m,bat)).base);
         gloss(hand,y,18,18,skin); gloss(hand+8*Math.cos(angle(swing)),y+8*Math.sin(angle(swing)),16,16,skin);
-      },false,true);
+      },false,true,-box);
       }
       if(!after || type==='k'){
         const t=type==='k'?(time-.94)/.42:travel;
-        ball(449+33*t,338+48*t*t+250*unit(t-1),5+11*t*t,2*t,16*t);
+        ball(482-arm*33*(1-t)+bend*arc(unit(t)),338+48*t*t+250*unit(t-1),5+11*t*t,2*arm*t,16*t);
       }else{
         const fly=type==='hr';
         ball(482-241*after,386-(fly?645:80)*after+230*after*after,15-11*after,-20,fly?-44:9);
@@ -675,7 +690,7 @@ const Broadcast = (() => {
       if(after>0){
         for(let i=0;i<13;i++){
           c.globalAlpha=.23*(1-after);
-          oval(607+8*i-81*after,484-arc(after)*(8+3*(i%4)),6+17*after,4+10*after,'#ffce94');
+          oval(fromPlate(607+8*i-81*after),484-arc(after)*(8+3*(i%4)),6+17*after,4+10*after,'#ffce94');
         }
         c.globalAlpha=1;
       }
@@ -738,7 +753,7 @@ const Broadcast = (() => {
     const block=type==='bk'?pitch:0;
     if(!actors){
     player(field,480+24*block,236,.64,.32*block,8,0,false,()=>glove(0,-13+28*block),true);
-    player(bat,571-13*turn,248,.87,-.18+.34*turn,9,12*arc(wind),false,()=>{
+    player(bat,480+box*(91-13*turn),248,.87,-.18+.34*turn,9,12*arc(wind),false,()=>{
       const x=-33-9*arc(turn), y=-25-22*arc(turn);
       const angleAt=t=>-.78-4.46*Math.sin(1.45*t)+.49*arc(t);
       const angle=angleAt(turn);
@@ -756,7 +771,7 @@ const Broadcast = (() => {
       stroke((x+X)/2,(y+Y)/2,X,Y,17,ramp(X-nx,Y-ny,X+nx,Y+ny,'#864627','#efb465','#fff2b8','#b97134'));
       batFinish(x,y,X,Y);
       gloss(x,y,17,17,skin); gloss(x+14,y+5,16,16,skin);
-    });
+    },false,true,box);
     }
     // Rosin bag and chalk stay on the mound. The short plume trails the throwing hand.
     shadow(359,469,22,4,.48);
@@ -781,10 +796,10 @@ const Broadcast = (() => {
       }
       origin=c.getTransform().transformPoint({x:x+7-42*pitch,y:y-10-76*pitch});
       if(!pitch)ball(x+7,y-10,9);
-    });
+    },false,false,arm);
     if(pitch>0 && !hit) {
       const tx=type==='bk'?503:485, ty=type==='bk'?231:189;
-      ball(origin.x+(tx-origin.x)*pitch,origin.y+(ty-origin.y)*pitch-22*arc(pitch),15-8*pitch,12,-12);
+      ball(origin.x+(tx-origin.x)*pitch-bend*arc(pitch),origin.y+(ty-origin.y)*pitch-22*arc(pitch),15-8*pitch,12,-12);
     } else if(hit && swing && type!=='k') {
       const homer=type==='hr';
       ball(485+(homer?405:480)*hit,189+(homer?-310:172)*hit-85*arc(hit),8+10*hit,38,((homer?-310:172)-85*Math.PI*Math.cos(Math.PI*hit))*.08);

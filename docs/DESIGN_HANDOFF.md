@@ -141,3 +141,8 @@ node tests/broadcast.cjs
 - '경기를 본다'를 누르면 문자중계가 돈다(`live.js`, 모양은 `live.css`). 이때 중계는 저절로 나오지 않고 `Broadcast.solo(s, 몇째 장면, 끝나면 부를 함수)`로 한 장면씩만 튼다. 첫 컷은 맞대결부터다.
 - 보는 동안 점수판은 그때의 점수만 보여 준다. 마지막 결과를 미리 보여 주지 않게 해 주세요.
 - 정규시즌은 한 경기에 다섯 장면까지다.
+
+### 내야 흙과 구장 전경
+- `parks/infield.mjs`에서 홈 기준 좌우·깊이를 미터로 계산한다. 투구판 중심 반경 28.96m의 흙 경계가 1·3루에서 약 11.47m 더 나간 곳에서 파울선과 만난다. 전경은 돔·야외별 기존 베이스 좌표에 투영한다.
+- 전경 43장은 저장소 루트에서 Playwright와 sharp로 `CHROMIUM=/usr/bin/chromium node parks/renderOverview.cjs`를 실행해 만든다. 뒤에 `tower river`처럼 구장 키를 지정하면 일부만 그린다.
+- 공통 경계가 바뀌면 `buildStadium.cjs`와 `buildPlayers.cjs`를 모두 실행하고 위 구장 렌더링 절차로 타석·투수 배경도 갱신한다.

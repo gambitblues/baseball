@@ -20,6 +20,8 @@
 | `broadcast.js`, `panels.js`, `reactions.js` | 경기 중계 컷, 방 배경, 표정 (디자인 쪽) |
 | `app.js` `app.css` `sw.js` `app.webmanifest` `icons/` | 휴대폰에서 앱처럼: 홈 화면 아이콘, 뒤로 가기, 인터넷 없이 열기 |
 | `move.js` | 저장을 파일이나 글자로 바꿔 다른 기기로 옮기기 |
+| `live.js` `live.css` | 문자중계, 이길 확률의 흐름 |
+| `we.js` `shape.js` | 이길 확률 표, 볼카운트와 투구 수 |
 | `stats.js` `stats.css` | 기록 화면의 그림: 최근 열 경기, 가을야구 선, 순위 막대, 이달 요약, 리그 안 자리 |
 | `saves.js` | 저장 칸 셋. 이어하기와 새로 하기는 `ui.js`의 `keep` |
 | `nod.js` | 60억 이상 계약의 구단주 재가 (`docs/MONEY.md`) |
@@ -47,6 +49,8 @@ node tests/press16.cjs   # 어느 팀을 맡아도 기자 질문이 나오는지
 node tests/wind.cjs      # 바람이 센 구장
 node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯
 node tests/pitch.cjs     # 투수마다 정해진 구종
+node tests/we.cjs        # 이길 확률과 WPA. --write면 표를 새로 만든다
+node tests/live.cjs      # 문자중계
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지
 node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지

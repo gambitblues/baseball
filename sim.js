@@ -1,7 +1,7 @@
 // 시즌 엔진. 한 해 1,152경기를 타석마다 계산한다. 화면과 상관없고, 씨앗과 선택이 같으면 같은 시즌이 나온다.
 // 능력은 리그 평균이 0, 1이면 리그에서 손꼽히는 수준. 타자 k 삼진 덜 당함 · b 볼넷 · p 장타 · h 타구질 · s 발 · d 수비, 투수 k 탈삼진 · b 제구 · p 피홈런 억제 · h 맞혀 잡기 · st 한 경기 아웃
 const Sim = (({rng, D}) => {
-const BASE = {k: .195, bb: .092, hbp: .012, hr: .0228, hit: .313};   // 타석당. 리그 평균이 여기서 나온다(docs/SEASON.md)
+const BASE = {k: .195, bb: .092, hbp: .012, hr: .0228, hit: .3105};   // 타석당. 리그 평균이 여기서 나온다(docs/SEASON.md)
 const LG = () => typeof module !== 'undefined' ? require('./league.js') : globalThis.__lg, SOUL = () => typeof module !== 'undefined' ? require('./soul.js') : globalThis.__soul;
 const logit = p => Math.log(p / (1 - p)), inv = x => 1 / (1 + Math.exp(-x)), LK = logit(BASE.k), LB = logit(BASE.bb), LH = logit(BASE.hr);
 const B = 'G PA AB H D T HR RBI R BB K SB CS E GDP OA'.split(' '), P = 'G GS W L SV HD BS O H R ER HR BB K QS'.split(' ');
@@ -38,6 +38,19 @@ function lineup(G, T, r) {
   return {all: L, seq: [rest[0], rest[1], core[1], core[0], core[2], ...rest.slice(2)], at: Object.fromEntries(L.map(x => [x.pos, x]))};
 }
 // 한 경기. h 홈, a 원정. 우리 경기면 기억할 만한 순간을 적는다
+// 안타에 주자가 한 베이스 더 가는 비율: 단타에 1루에서 3루, 단타에 2루에서 홈, 2루타에 1루에서 홈. 2사면 공이 맞자마자 뛴다
+const MORE = (n, i, out) => n === 1 ? i === 0 ? .27 : out === 2 ? .82 : .5 : out === 2 ? .53 : .34;
+// ── 피로 ── 던진 공의 수가 쌓이고 날마다 풀린다. 0이면 쌩쌩하고 1이면 쉬어야 한다
+const load = (p, day) => p && p.fl ? p.fl[0] * Math.pow(.6, Math.max(0, day - p.fl[1])) : 0, tired = (p, day) => Math.max(0, Math.min(1, (load(p, day) - 12) / 22));
+// ── WPA ── 타석 앞뒤로 이길 확률이 얼마나 바뀌었나. 타자가 얻은 만큼 투수가 잃는다. 실책이면 투수 대신 그 야수가 잃는다
+const SHP = () => typeof module !== 'undefined' ? require('./shape.js') : globalThis.__shape;
+const WE = () => typeof module !== 'undefined' ? require('./we.js') : globalThis.__we;
+function credit(G, pb, end) {
+  const W = WE(), fin = end[1] > end[0] ? 1 : end[1] < end[0] ? 0 : .5, last = pb.reduce((m, x, i) => x.length > 8 ? i : m, -1); let sa = 0, sh = 0;
+  const add = (id, v) => { const x = G.ps[id] && G.ps[id].x; if (x) x.WPA = Math.round(((x.WPA || 0) + v) * 1e4) / 1e4; };
+  pb.forEach((x, i) => { if (x.length < 12) return; const [k, inn, t, o0, b0, bat, pit, , o1, b1, na, nh] = x, was = W.at(inn, t, o0, b0, sh - sa), now = i === last ? fin : o1 === 3 ? W.half(inn, t, nh - na) : W.at(inn, t, o1, b1, nh - na), d = (t ? 1 : -1) * (now - was);
+    x.push(Math.round(now * 1000) / 1000); x.push(x.f || 0, ...(x.n || [])); add(bat, d); add(k === 'e' ? x.f : pit, -d); sa = na; sh = nh; });
+}
 function game(G, h, a, r, opt = {}) {
   const T = [G.teams[a], G.teams[h]], L = [lineup(G, T[0], r), lineup(G, T[1], r)], day = G.day, us = G.world ? -1 : h === 0 ? 1 : a === 0 ? 0 : -1, SL = G.world ? null : SOUL(), ev = [], sc = [0, 0], line = [[], []], idx = [0, 0];
   // 바람이 센 구장은 그날 바람에 따라 타구가 더 뻗거나 덜 뻗는다. 1보다 크면 외야 쪽으로 분다
@@ -49,20 +62,24 @@ function game(G, h, a, r, opt = {}) {
   const bx = us < 0 ? null : {b: L.map(l => l.seq.map(q => [q.o, q.pos, {...q.o.x}])), p: now.map(p => [[p, {...p.x}]])};
   const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; if (!opt.sp && !G.world) p.sd = day; });
   L.forEach(l => l.all.forEach(x => x.o.x.G++));
-  const note = o => { if (us >= 0) ev.push({d: day, op: us ? a : h, home: us, ...o, sc: [sc[us], sc[1 - us]]}); };
+  // 타석마다 한 줄: [무엇, 이닝, 초·말, 전 아웃, 전 주자, 타자, 투수, 자리, 뒤 아웃, 뒤 주자, 원정 점수, 홈 점수, 홈이 이길 확률]. 문자중계와 WPA가 읽는다
+  const pb = G.world ? null : [], who = base => base.map(b => b ? b.o.id : 0), work = [[pl[0]], [pl[1]]]; let row = null;
+  const open = (k, inn, t, out, base, b, p, x = '') => { if (pb) pb.push(row = [k, inn, t, out, who(base), b, p, x]); }, shut = (base, out) => { if (row) { row.push(out, who(base), sc[0], sc[1]); row = null; } }, tag = (k, x) => { if (row) { row[0] = k; if (x !== undefined) row[7] = x; } };
+  [0, 1].forEach(t => { pl[t].tw = G.world ? 0 : tired(now[t], day); });
+  const note = o => { if (us >= 0) ev.push({d: day, op: us ? a : h, home: us, ...o, i: pb.length - 1, sc: [sc[us], sc[1 - us]]}); };
   const change = (t, inn) => {                                       // t가 수비. 점수 차를 보고 다음 투수를 고른다
-    const d = sc[t] - sc[1 - t], R = T[t].rp, free = i => R[i] && !usedP[t].includes(G.ps[R[i]]) && !(G.ps[R[i]].u >= day - 1 && G.ps[R[i]].u2 >= day - 2); let i = -1;
+    const d = sc[t] - sc[1 - t], R = T[t].rp, rest = i => R[i] && !usedP[t].includes(G.ps[R[i]]) && !(G.ps[R[i]].u >= day - 1 && G.ps[R[i]].u2 >= day - 2), tw = i => G.world ? 0 : tired(G.ps[R[i]], day), free = i => rest(i) && tw(i) < .45; let i = -1;
     if (inn >= 9 && (d > 0 && d <= 3 || d === 0) && free(0)) i = 0; else if (inn === 8 && d >= 0 && d <= 4 && free(1)) i = 1; else if (inn === 7 && d >= 0 && d <= 4 && free(2)) i = 2;
-    if (i < 0) { const c = [3, 4, 5, 6, 7, 2, 1, 0].filter(free); if (!c.length) return; i = d > -3 && d < 5 ? c[r() < .55 || c.length < 2 ? 0 : 1] : c[Math.min(c.length - 1, 1 + (r() * 2 | 0))]; }
+    if (i < 0) { let c = [3, 4, 5, 6, 7, 2, 1, 0].filter(free); if (!c.length) c = [3, 4, 5, 6, 7, 2, 1, 0].filter(rest); if (!c.length) return; c.sort((a, b) => (tw(a) * 4 | 0) - (tw(b) * 4 | 0)); i = d > -3 && d < 5 ? c[r() < .55 || c.length < 2 ? 0 : 1] : c[Math.min(c.length - 1, 1 + (r() * 2 | 0))]; }
     const p = G.ps[R[i]], old = now[t]; if (svOf && svOf.p === old && sc[t] > sc[1 - t] && svOf.t === t && old.x && pl[t].o > 0) old.x.HD++;
-    if (bx) bx.p[t].push([p, {...p.x}]); now[t] = p; usedP[t].push(p); p.u2 = p.u; p.u = day; p.x.G++; pl[t] = {o: 0, r: 0, bf: 0, h: 0, k: 0, goal: i < 3 ? 3 : 4 + r() * 2}; svOf = d > 0 && d <= 3 ? {p, t, inn} : svOf && svOf.t !== t ? svOf : null;
+    if (bx) bx.p[t].push([p, {...p.x}]); now[t] = p; usedP[t].push(p); p.u2 = p.u; p.u = day; p.x.G++; pl[t] = {o: 0, r: 0, bf: 0, h: 0, k: 0, goal: i < 3 ? 3 : 4 + r() * 2, tw: tw(i)}; work[t].push(pl[t]); if (pb) pb.push(['pc', inn, t, 0, 0, p.id, old.id, +pl[t].tw.toFixed(2)]); svOf = d > 0 && d <= 3 ? {p, t, inn} : svOf && svOf.t !== t ? svOf : null;
   };
   let inn = 1; const last = opt.last || 11;
   for (; inn <= last; inn++) {
     for (let t = 0; t < 2; t++) {                                     // t 공격
       if (t === 1 && inn >= 9 && sc[1] > sc[0]) { line[1].push('x'); break; }
       const f = 1 - t, g = L[f], base = [null, null, null]; let out = 0, runs = 0, walkoff = false;
-      const pit0 = pl[f]; if (pit0.o >= pit0.goal || pit0.r >= 5 && now[f].x && inn < 9 || inn >= 7 && usedP[f].length > 1 && pit0.o >= 3 || inn >= 9 && now[f] === first[f] && (pit0.o < pit0.goal - 2 ? false : pit0.r > 0)) change(f, inn);
+      const pit0 = pl[f]; if (pit0.o >= pit0.goal || pit0.bf >= 28 || pit0.r >= 5 && now[f].x && inn < 9 || inn >= 7 && usedP[f].length > 1 && pit0.o >= 3 || inn >= 9 && now[f] === first[f] && (pit0.o < pit0.goal - 2 ? false : pit0.r > 0)) change(f, inn);
       const score = (run, bat, rbi) => {
         const was = sc[t] - sc[f]; sc[t]++; runs++; run.o.x.R++; if (rbi) bat.o.x.RBI++; const q = run.p; q.x.R++; if (!run.e) q.x.ER++; if (q === now[f]) pl[f].r++;
         if (was <= 0 && sc[t] - sc[f] > 0) { lead.w = now[t]; lead.l = q; lead.t = t; }
@@ -70,44 +87,52 @@ function game(G, h, a, r, opt = {}) {
         if (t === 1 && inn >= 9 && sc[1] > sc[0]) walkoff = true;
       };
       while (out < 3 && !walkoff) {
+        shut(base, out);
         const bt = L[t].seq[idx[t]++ % 9], o = bt.o, p = now[f], R = o.r, Q = p.r, x = o.x, full = base.every(Boolean), men = base.filter(Boolean).length, late = inn >= 7, before = [...sc];
         // 도루
         if (base[0] && !base[1] && r() < (.05 + Math.max(0, base[0].o.r.s) * .138) * ((T[t].tc || TC).steal)) {
-          const run = base[0], C = g.at.포수.o; if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, p: p.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
-          else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, p: p.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
+          const run = base[0], C = g.at.포수.o; open('sb', inn, t, out, base, run.o.id, p.id); if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, p: p.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
+          else { tag('cs'); run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, p: p.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
+          shut(base, out);
           if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;
         }
-        x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .13 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h] * gust;
+        open('go', inn, t, out, base, o.id, p.id);
+        // 지친 팔: 그날 오래 던졌거나, 며칠 사이에 많이 던졌거나
+        x.PA++; pl[f].bf++; const tire = (pl[f].o > Math.max(Q.st, 9) ? -.25 : 0) - .42 * (pl[f].tw || 0), z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .13 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h] * gust;
         const adv = (i, j) => { base[j] = base[i]; base[i] = null; };
-        if (u < bb + BASE.hbp) { if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
+        if (u < bb + BASE.hbp) { tag(u < bb ? 'bb' : 'hb'); if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
         x.AB++;
-        if (u < bb + BASE.hbp + k) { x.K++; p.x.K++; pl[f].k++; p.x.O++; pl[f].o++; out++; if (SL && SL.of(o).ump > 60 && r() < (SL.of(o).ump - 57) * .00022) { o.sus = day + 2; (G.ej = G.ej || []).push([day, t ? h : a, o.id]); } if (out === 3 && men && (late || full)) note({t: full && f === us ? 'bk' : 'k', id: p.id, v: o.id, c: g.at.포수.o.id, mine: f === us, inn, out: 2, men, full, end: inn >= 9, w: (full ? 3 : 1) + (Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 ? 2 : 0)}); continue; }
+        if (u < bb + BASE.hbp + k) { tag('k'); x.K++; p.x.K++; pl[f].k++; p.x.O++; pl[f].o++; out++; if (SL && SL.of(o).ump > 60 && r() < (SL.of(o).ump - 57) * .00022) { o.sus = day + 2; (G.ej = G.ej || []).push([day, t ? h : a, o.id]); } if (out === 3 && men && (late || full)) note({t: full && f === us ? 'bk' : 'k', id: p.id, v: o.id, c: g.at.포수.o.id, mine: f === us, inn, out: 2, men, full, end: inn >= 9, w: (full ? 3 : 1) + (Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 ? 2 : 0)}); continue; }
         if (u < bb + BASE.hbp + k + hr) {
-          x.H++; x.HR++; p.x.H++; p.x.HR++; pl[f].h++; for (let i = 2; i >= 0; i--) if (base[i]) score(base[i], bt, 1); score({...bt, p}, bt, 1); base.fill(null);
+          tag('hr'); x.H++; x.HR++; p.x.H++; p.x.HR++; pl[f].h++; for (let i = 2; i >= 0; i--) if (base[i]) score(base[i], bt, 1); score({...bt, p}, bt, 1); base.fill(null);
           const d0 = before[t] - before[f], d1 = sc[t] - sc[f]; note({t: 'hr', id: o.id, v: p.id, mine: t === us, inn, out, n: men + 1, off: walkoff, turn: d0 <= 0 && d1 > 0, tie: d1 === 0, w: 1 + men * .8 + (d0 <= 0 && d1 >= 0 ? 2 : 0) + (late ? 1.5 : 0) + (walkoff ? 5 : 0)}); continue;
         }
         const spot = r(), gb = r() < .47, near = gb ? g.at[spot < .1 ? '1루수' : spot < .36 ? '2루수' : spot < .7 ? '유격수' : '3루수'] : g.at[spot < .32 ? '좌익수' : spot < .7 ? '중견수' : '우익수'], def = (near.o.r.d - near.pen) * (near.pos === '유격수' || near.pos === '중견수' ? 1.2 : 1);
         const hp = BASE.hit + .024 * eb - .012 * ep - .03 * cp.def + (W.hit || 0) - .011 * zc - .005 * z[1] - .006 * y[0] + .024 * R.h + (G.ph ? G.ph[h] : 0) + (G.world ? 0 : t ? .007 : -.007) + (gb ? .008 * R.s : 0) - .012 * Q.h - .03 * def;
         const e0 = hp + .03 * def, oa = v => near.o.x.OA += .017 * def + .24 * v;              // OAA: 평균 수비수보다 아웃을 얼마나 더 잡았나
         if (r() < hp) { oa(e0 - 1);
-          x.H++; p.x.H++; pl[f].h++; const q2 = r(), two = q2 < .188 + R.p * .035, three = !two && q2 > .982 - R.s * .008, n = three ? 3 : two ? 2 : 1; if (two) x.D++; if (three) x.T++;
-          for (let i = 2; i >= 0; i--) if (base[i] && !walkoff) { const to = i + n + (n < 3 && r() < (n === 1 ? .42 + base[i].o.r.s * .08 + (base[i].o.sn || 0) * .03 : .45 + (base[i].o.sn || 0) * .03) && !(i + n + 1 < 3 && base[i + n + 1]) ? 1 : 0); if (to >= 3) score(base[i], bt, 1); else if (!base[to]) base[to] = base[i]; else base[to - 1 >= 0 ? to - 1 : 0] = base[i]; if (to !== i) base[i] = base[i] && to < 3 && base[to] !== base[i] ? base[i] : null; }
+          x.H++; p.x.H++; pl[f].h++; const q2 = r(), two = q2 < .188 + R.p * .035, three = !two && q2 > .982 - R.s * .008, n = three ? 3 : two ? 2 : 1; tag('' + n + 'b', near.pos); if (two) x.D++; if (three) x.T++;
+          for (let i = 2; i >= 0; i--) if (base[i] && !walkoff) { const to = i + n + (n < 3 && r() < MORE(n, i, out) + base[i].o.r.s * .07 + (base[i].o.sn || 0) * .03 && !(i + n + 1 < 3 && base[i + n + 1]) ? 1 : 0); if (to >= 3) score(base[i], bt, 1); else if (!base[to]) base[to] = base[i]; else base[to - 1 >= 0 ? to - 1 : 0] = base[i]; if (to !== i) base[i] = base[i] && to < 3 && base[to] !== base[i] ? base[i] : null; }
           base[n - 1] = {...bt, p}; if (walkoff) note({t: 'wh', id: o.id, v: p.id, mine: t === us, inn, out, w: 5.5}); else if (late && runs && sc[t] > sc[f] && before[t] <= before[f]) note({t: 'rh', id: o.id, v: p.id, mine: t === us, inn, out, n: sc[t] - before[t], w: 3}); continue;
         }
         oa(e0);
         if (r() < (gb ? .03 : .008) * Math.exp(-.32 * def) * (near.o.r.err || 1)) {
-          near.o.x.E++; const sc0 = sc[t]; for (let i = 2; i >= 0; i--) if (base[i]) { base[i].e = base[i].e || out === 2; if (i === 2) { score(base[2], bt, 0); base[2] = null; } else if (!base[i + 1]) adv(i, i + 1); } if (!base[0]) base[0] = {...bt, p, e: true}; note({t: 'e', id: near.o.id, pos: near.pos, p: p.id, mine: f === us, inn, n: sc[t] - sc0, off: walkoff, w: (sc[t] > sc0 ? 2.5 : .6) + (late ? 1.5 : 0) + (walkoff ? 4 : 0), th: gb}); continue;
+          tag('e', near.pos); if (row) row.f = near.o.id; near.o.x.E++; const sc0 = sc[t]; for (let i = 2; i >= 0; i--) if (base[i]) { base[i].e = base[i].e || out === 2; if (i === 2) { score(base[2], bt, 0); base[2] = null; } else if (!base[i + 1]) adv(i, i + 1); } if (!base[0]) base[0] = {...bt, p, e: true}; note({t: 'e', id: near.o.id, pos: near.pos, p: p.id, mine: f === us, inn, n: sc[t] - sc0, off: walkoff, w: (sc[t] > sc0 ? 2.5 : .6) + (late ? 1.5 : 0) + (walkoff ? 4 : 0), th: gb}); continue;
         }
-        if (gb && base[0] && out < 2 && r() < .4 - R.s * .06 - cb.tac) { x.GDP++; p.x.O += 2; pl[f].o += 2; out += 2; const sec = near.pos === '유격수' || near.pos === '3루수' ? '2루수' : '유격수'; base[0] = null; if (base[2] && out < 3) { score(base[2], bt, 0); base[2] = null; } if (base[1] && out < 3) adv(1, 2); note({t: 'dp', id: near.o.id, pos: near.pos, sec: g.at[sec].o.id, p: p.id, v: o.id, mine: f === us, inn, full, end: inn >= 9 && out === 3, w: (out === 3 ? 1 : .3) + (full ? 2 : 0) + (late && Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 && out === 3 ? 2 : 0)}); continue; }
-        out++; p.x.O++; pl[f].o++;
+        if (gb && base[0] && out < 2 && r() < .4 - R.s * .06 - cb.tac) { tag('dp', near.pos); x.GDP++; p.x.O += 2; pl[f].o += 2; out += 2; const sec = near.pos === '유격수' || near.pos === '3루수' ? '2루수' : '유격수'; base[0] = null; if (base[2] && out < 3) { score(base[2], bt, 0); base[2] = null; } if (base[1] && out < 3) adv(1, 2); note({t: 'dp', id: near.o.id, pos: near.pos, sec: g.at[sec].o.id, p: p.id, v: o.id, mine: f === us, inn, full, end: inn >= 9 && out === 3, w: (out === 3 ? 1 : .3) + (full ? 2 : 0) + (late && Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 && out === 3 ? 2 : 0)}); continue; }
+        tag(gb ? 'go' : 'fo', near.pos); out++; p.x.O++; pl[f].o++;
         if (out < 3) { if (!gb && base[2] && r() < .5) { x.AB--; score(base[2], bt, 1); base[2] = null; } else if (gb) { if (base[2] && r() < .42) { score(base[2], bt, 1); base[2] = null; } if (base[1] && !base[2] && r() < .6) adv(1, 2); if (base[0] && !base[1] && r() < .5) adv(0, 1); } }
         else if (late && men && gb && Math.abs(sc[0] - sc[1]) <= 2) note({t: 'go', id: near.o.id, pos: near.pos, p: p.id, v: o.id, mine: f === us, inn, end: inn >= 9, w: 2 + def + (inn >= 9 ? 1.5 : 0)});
-        const c = pl[f]; if (c.r >= 6 && out < 3) change(f, inn);
+        const c = pl[f]; if ((c.r >= 6 || c.bf >= 33) && out < 3) change(f, inn);
       }
-      line[t].push(runs);
+      shut(base, out); line[t].push(runs);
     }
     if (inn >= 9 && sc[0] !== sc[1]) break;
   }
+  // 팔에 쌓인 짐. 하루 지날 때마다 6할이 남는다
+  if (!G.world) { const H = SHP(), cast = {}; pb.forEach((x, i) => { if (x.length < 12 || x[0] === 'sb' || x[0] === 'cs') return; x.n = H.pa(x[0], day * 131 + h, i); cast[x[6]] = (cast[x[6]] || 0) + x.n[2]; });
+    usedP.flat().forEach(p => { p.fl = [Math.round((load(p, day) + (cast[p.id] || 0)) * 10) / 10, day]; }); }
+  if (pb) credit(G, pb, sc);
   // 승패와 세이브
   const wT = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
   [0, 1].forEach(t => { const st = start[t], p = first[t], oo = now[t] === p ? pl[t] : st; if (oo.o >= 18 && oo.r <= 3) p.x.QS++; if (!G.world && now[t] === p && oo.o >= 27 && oo.h === 0) (G.nh = G.nh || []).push([day, t ? h : a, p.id, t ? a : h]); if (t === us || us >= 0) { const g9 = oo.o >= 27 - (inn > 9 ? 0 : 3); if (oo.o >= 18 && oo.r <= 1 || oo.k >= 10) note({t: 'sp', id: p.id, mine: t === us, ip: oo.o, h: oo.h, r: oo.r, k: oo.k, cg: now[t] === p && g9, won: wT === t, w: (oo.o - 15) / 3 + oo.k / 4 - oo.r - oo.h / 4}); } });
@@ -115,7 +140,7 @@ function game(G, h, a, r, opt = {}) {
     T[wT].w++; T[1 - wT].l++; T[wT].f = ((T[wT].f || '') + 'W').slice(-10); T[1 - wT].f = ((T[1 - wT].f || '') + 'L').slice(-10); let W = lead.w || first[wT], Lo = lead.l || first[1 - wT]; if (W === first[wT] && start[wT].o < 15 && usedP[wT].length > 1) W = usedP[wT][1]; W.x.W++; Lo.x.L++; wId = W.id; lId = Lo.id;
     const c = now[wT]; if (c !== W && c !== first[wT] && (svOf && svOf.p === c)) { c.x.SV++; sId = c.id; note({t: 'sv', id: c.id, mine: wT === us, inn, k: pl[wT].k, n: Math.abs(sc[0] - sc[1]), w: 1 + (Math.abs(sc[0] - sc[1]) === 1 ? 1 : 0) + pl[wT].k * .5}); }
   } else { T[0].d++; T[1].d++; T.forEach(t => { t.f = ((t.f || '') + 'D').slice(-10); }); }
-  const res = {h, a, sc, line, gust: blow ? +gust.toFixed(2) : 0, inn: Math.min(inn, last), sp: [first[0].id, first[1].id], W: wId, L: lId, SV: sId}; if (bx) { const dif = (a, b, K) => K.map(k => (a[k] || 0) - (b[k] || 0)); res.box = {b: bx.b.map(a => a.map(([p, pos, o]) => [p.n, pos, ...dif(p.x, o, ['AB', 'R', 'H', 'RBI', 'BB', 'K', 'HR', 'SB']), opt.big ? '' : p.x.AB ? f3(avg(p.x)) : '-', p.x.HR, p.id])), p: bx.p.map(a => a.map(([p, o]) => [p.n, p.id === wId ? '승' : p.id === lId ? '패' : p.id === sId ? '세' : p.x.HD > o.HD ? '홀' : '', ...dif(p.x, o, ['O', 'H', 'R', 'ER', 'BB', 'K']), opt.big ? '' : p.x.O ? era(p.x).toFixed(2) : '-', p.id]))}; } if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; }
+  const res = {h, a, sc, line, gust: blow ? +gust.toFixed(2) : 0, inn: Math.min(inn, last), sp: [first[0].id, first[1].id], W: wId, L: lId, SV: sId}; if (bx) { const dif = (a, b, K) => K.map(k => (a[k] || 0) - (b[k] || 0)); res.box = {b: bx.b.map(a => a.map(([p, pos, o]) => [p.n, pos, ...dif(p.x, o, ['AB', 'R', 'H', 'RBI', 'BB', 'K', 'HR', 'SB']), opt.big ? '' : p.x.AB ? f3(avg(p.x)) : '-', p.x.HR, p.id])), p: bx.p.map(a => a.map(([p, o]) => [p.n, p.id === wId ? '승' : p.id === lId ? '패' : p.id === sId ? '세' : p.x.HD > o.HD ? '홀' : '', ...dif(p.x, o, ['O', 'H', 'R', 'ER', 'BB', 'K']), opt.big ? '' : p.x.O ? era(p.x).toFixed(2) : '-', p.id]))}; } if (us >= 0) { const s = [sc[us], sc[1 - us]]; T[us].log.push([day, us ? a : h, us, s[0], s[1]]); ev.forEach(e => { e.fin = s; if (e.mine === (s[0] > s[1])) e.w += .6; }); res.ev = ev; res.pb = pb; }
   return res;
 }
 // 하루에 여덟 경기. 일정은 봄에 한 번 짠다(league.js)
@@ -133,6 +158,6 @@ const rank = (G, t = 0) => 1 + div(G, t).findIndex(x => x.i === t);
 // 기록
 const f3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-', ip = o => `${Math.floor(o / 3)}${o % 3 ? '.' + o % 3 : ''}`;
 const avg = x => x.H / x.AB, obpOf = x => (x.H + x.BB) / (x.AB + x.BB || 1), slgOf = x => (x.H + x.D + 2 * x.T + 3 * x.HR) / x.AB, ops = x => obpOf(x) + slgOf(x), era = x => x.ER * 27 / x.O, whip = x => (x.H + x.BB) * 3 / x.O;
-return {part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
+return {load, tired, part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 if (typeof module !== 'undefined') module.exports = Sim;

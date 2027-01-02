@@ -173,6 +173,7 @@ const V = {
   },
   told: () => `<p class="say" tabindex="-1">${s.se.told}</p>` + btn('go', s.se.card ? `${s.se.rd}라운드로` : s.se.m < 5 ? Year.MONTH[s.se.m + 1] + '로' : '시즌 끝으로', '', 'main'),
   fall: () => {
+    if (s.ps.watch) return Live.html(s);
     const p = s.ps, q = p.now, L = p.last, me = Sim.rank(s.G), LN = Lg.NAME[Lg.lg(team())], rest = p.hist.filter(h => h[1] !== 0 && h[2] !== 0), other = rest.length ? `<details><summary>다른 대진</summary>${rest.map(h => `<p>${h[3] ? Lg.NAME[h[3]] + ' ' : ''}${h[0]}, <b>${club(h[1])}</b> ${Math.max(...h[4])}-${Math.min(...h[4])} ${club(h[2])}</p>`).join('')}</details>` : '';
     const games = L ? `<div class="paper"><b>${Year.jo(s.G.names[L.op], '과', '와')} ${L.name}, ${L.g.filter(g => g[0] > g[1]).length + (L.adv && L.hi ? 1 : 0)}승 ${L.g.filter(g => g[0] < g[1]).length + (L.adv && !L.hi ? 1 : 0)}패</b><br>${L.adv ? (L.hi ? '1승을 안고 시작했어요. ' : '상대가 1승을 안고 시작했어요. ') : ''}${L.g.map((g, i) => `<span class="nb">${i + 1}차전 ${g[0]}-${g[1]} ${g[0] > g[1] ? '승' : g[0] < g[1] ? '패' : '무'}</span>`).join(', ')}</div>` : '';
     if (!q) return `<h2 tabindex="-1">${p.champ === 0 ? '한국시리즈 우승!' : L ? `${L.name}에서 멈췄어요` : '가을야구는 못 갔어요'}</h2>` + (L && L.scene ? `<div class="night"><p>${L.scene.t}</p></div>` : '') + games + `<p>${p.champ === 0 ? `${club(0)}에 우승 트로피가 왔어요.` : `올해 우승은 ${s.G.names[p.champ]}.`}</p>` + other + btn('end2', '올해를 돌아보기', '', 'main');
@@ -210,7 +211,7 @@ function draw(top, focus) {
   if (pg) draft = '';
   if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar();
   Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && /^box/.test(pg) ? Daily.boxes(+pg.split(':')[1] || 0) : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
-  chart();
+  chart(); Live.sync(s, pg || scr);
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
 }
@@ -264,7 +265,7 @@ function act(a) {
   else if (k === 'say') { s.se.asked.push(v); top = false; tell = Year.answer(s, v).join(', '); }
   else if (k === 'pick') { Office.reset(); s.se.told = Year.decide(s, v); s.step = 'told'; }
   else if (k === 'go') { s.tab = 'now'; if (s.se.card) { s.step = 'card'; s.se.asked = []; } else if (s.se.m < 5) { Year.begin(s); s.step = 'day'; } else { Year.autumn(s); s.step = 'fall'; } }
-  else if (k === 'ps') Year.playoff(s, v);
+  else if (k === 'ps') { Year.playoff(s, v); if (s.ps.today && s.ps.today.pb) s.ps.watch = 1; }
   else if (k === 'end2') { const h = best(); s.f.best = `${h.n} ${Year.line(h)}`; s.fired = Career.finish(s); s.step = 'end'; }
   s.sel = sel; save(); draw(top, true); $('live').textContent = Lg.show(tell);
   if (sure) $('card').lastElementChild.scrollIntoView({block: 'end'});

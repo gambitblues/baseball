@@ -136,3 +136,8 @@ node tests/broadcast.cjs
 - 렌더러와 구장은 다음 장면에 재사용하고 18초간 사용하지 않으면 해제한다. 작은 화면은 해상도와 그림자 비용을 낮추며, 멀리 있는 선수의 세부 파츠를 숨긴다. 120 Hz는 물리 계산 간격이다. 실제 표시 속도는 기기에 따라 다르다.
 
 번들 생성은 기존과 같이 `node parks/buildPlayers.cjs`로 한다. `node tests/broadcast.cjs`와 `node tests/plays.cjs`로 구종별 변화와 좌우 대칭, 폼별 릴리스와 임팩트, 경기 순서를 검사한다. Playwright 설치 환경에서 `CHROMIUM=/usr/bin/chromium node parks/checkReplay.cjs`로 구장 16곳의 동작을 진행하고 대표 화면 여섯 개를 렌더링한다.
+
+## 문자중계와 중계 화면 (개발 쪽에서 넣음)
+- '경기를 본다'를 누르면 문자중계가 돈다(`live.js`, 모양은 `live.css`). 이때 중계는 저절로 나오지 않고 `Broadcast.solo(s, 몇째 장면, 끝나면 부를 함수)`로 한 장면씩만 튼다. 첫 컷은 맞대결부터다.
+- 보는 동안 점수판은 그때의 점수만 보여 준다. 마지막 결과를 미리 보여 주지 않게 해 주세요.
+- 정규시즌은 한 경기에 다섯 장면까지다.

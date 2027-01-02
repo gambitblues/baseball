@@ -42,13 +42,14 @@ function tell(G, e) {
 }
 const known = s => new Set(s.cast.map(p => p.id));
 // Keep only the selected play's broadcast details when the monthly event list is cleared.
-const frame = ({t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w}) =>
-  ({t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w});
-// 한 경기의 결정적 장면 넷에서 여섯(가을야구는 아홉까지). 무게가 큰 것을 고른 뒤 일어난 순서로 늘어놓는다. 같은 종류가 줄줄이 나오지 않게 한다
+const frame = ({i, t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w}) =>
+  ({i, t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w});
+// 한 경기의 결정적 장면 넷이나 다섯(가을야구는 아홉까지). 이길 확률을 크게 바꾼 것일수록 먼저다. 무게가 큰 것을 고른 뒤 일어난 순서로 늘어놓는다. 같은 종류가 줄줄이 나오지 않게 한다
 const SHOWN = new Set(['hr', 'k', 'bk', 'sv', 'sp', 'cs', 'sb', 'e', 'dp', 'go']), CAP = {k: 2, bk: 1, sp: 1, sv: 1, sb: 1, cs: 1, go: 2, dp: 2, e: 2};
-function scenes(ev, max = 6) {
+function scenes(ev, max = 5, pb = []) {
+  const swing = e => { const x = pb[e.i]; if (!x || x.length < 13 || e.t === 'sp' || e.t === 'sv') return 0; let j = e.i - 1; while (j >= 0 && pb[j].length < 13) j--; return Math.abs(x[12] - (j < 0 ? .5 : pb[j][12])); }, big = e => (e.w || 0) + 12 * swing(e);
   const a = ev.map((e, i) => ({e, i, at: e.inn || Math.ceil((e.ip || 27) / 3)})).filter(x => SHOWN.has(x.e.t)), n = {};
-  const top = [...a].sort((x, y) => (y.e.w || 0) - (x.e.w || 0) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6) + (max > 6 ? 1 : 0)).slice(0, max).sort((x, y) => x.at - y.at || x.i - y.i);
+  const top = [...a].sort((x, y) => big(y.e) - big(x.e) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6) + (max > 6 ? 1 : 0)).slice(0, max).sort((x, y) => x.at - y.at || x.i - y.i);
   // 선발 호투는 경기가 끝나고 적히므로 그때 점수 대신 바로 앞 장면의 점수를 쓴다
   let sc = [0, 0]; return top.map(x => { const f = frame(x.e); if (f.t === 'sp') { f.sc = sc; f.inn = x.at; } else sc = f.sc; return f; });
 }
@@ -84,7 +85,7 @@ function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const s
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); if (se.fog) { const p = G.ps[se.fog.id]; if (!p || p.t !== 0) se.fog = null; else if (p.x.GS >= se.fog.gs) { out(G, p.id); p.dl = 1; (G.inj = G.inj || []).push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.hx.out.push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.fog = null; TD().mend(s); } } if ((!s.as || s.as.y !== s.y) && G.day >= DY().brk(s)) allstar(s); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
-  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.plays = scenes(g.ev || []);
+  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.pb = g.pb; se.today.plays = scenes(g.ev || [], 5, g.pb);
   if (G.day >= ENDS[se.m]) finish(s); return se.today;
 }
 function finish(s) {
@@ -98,7 +99,7 @@ const HURT = {bat: ['햄스트링', '발목', '옆구리', '손목', '허리', '
 function injuries(s) {
   const G = s.G, r = rng(s.seed * 11 + s.y * 733 + G.day * 59 | 0), L = G.inj = G.inj || [], back = [], out_ = [], mine = s.org ? Math.max(.5, Math.min(1.6, 1 - CL().z(s, 'trn') * .14 - CL().fac(s, 'med') * .05)) : 1;
   for (const x of L.filter(x => x.d <= G.day)) { const p = G.ps[x.id]; if (p) { delete p.dl; if (p.t === 0) { back.push(p); TD().patch(s, [p.id]); } else if (p.t > 0) Career.relist(s, p.t); } } G.inj = L.filter(x => x.d > G.day && G.ps[x.id]);
-  for (let t = 0; t < NT; t++) { if (r() > (t ? .125 : .125 * mine)) continue; const T = G.teams[t], on = [...Object.values(T.bat), ...T.sp, ...T.rp.slice(0, 4)].map(i => G.ps[i]).filter(p => p && !p.dl && !(s.se.back && s.se.back.id === p.id) && !(t === 0 && s.mk.some(m => m.id === p.id && s.w[p.id] === 1))); if (!on.length) continue; const p = on.map(p => [p, r() * (1 + Math.max(0, p.age - 29) * .12) * SO().risk(p)]).sort((a, b) => b[1] - a[1])[0][0], u = r(), n = Math.round((u < .58 ? 9 + (r() * 9 | 0) : u < .88 ? 22 + (r() * 24 | 0) : 99) * (t || u >= .88 ? 1 : Math.sqrt(mine))), P = 'O' in p.x; out(G, p.id); const x = {id: p.id, t, d: n > 90 ? 999 : G.day + n, n, w: HURT[P ? 'pit' : 'bat'][r() * 6 | 0]}; G.inj.push(x); out_.push(x); }
+  for (let t = 0; t < NT; t++) { if (r() > (t ? .125 : .125 * mine)) continue; const T = G.teams[t], on = [...Object.values(T.bat), ...T.sp, ...T.rp.slice(0, 4)].map(i => G.ps[i]).filter(p => p && !p.dl && !(s.se.back && s.se.back.id === p.id) && !(t === 0 && s.mk.some(m => m.id === p.id && s.w[p.id] === 1))); if (!on.length) continue; const p = on.map(p => [p, r() * (1 + Math.max(0, p.age - 29) * .12) * SO().risk(p) * (1 + .8 * Sim.tired(p, G.day))]).sort((a, b) => b[1] - a[1])[0][0], u = r(), n = Math.round((u < .58 ? 9 + (r() * 9 | 0) : u < .88 ? 22 + (r() * 24 | 0) : 99) * (t || u >= .88 ? 1 : Math.sqrt(mine))), P = 'O' in p.x; out(G, p.id); const x = {id: p.id, t, d: n > 90 ? 999 : G.day + n, n, w: HURT[P ? 'pit' : 'bat'][r() * 6 | 0]}; G.inj.push(x); out_.push(x); }
   TD().mend(s); if (s.org) CL().sweep(s); return {back, out: out_};
 }
 // ── 단장이 정할 일 ── t 상황, q 질문, o 선택지 [열쇠, 말, 덧붙임]
@@ -164,7 +165,7 @@ function tick(s) { const G = s.G, se = s.se; if (se.fout && G.day >= se.fout) { 
 // ── 올스타전 ── 두 리그가 7월에 만난다. 이긴 리그가 한국시리즈의 홈 이점을 가져간다
 function allstar(s) {
   const G = s.G, q = HS().stars(s), side = k => { const a = q[k], pit = p => 'O' in p.x, by = pos => a.find(p => p.pos === pos), bat = {}, use = new Set(); for (const pos of Sim.POS) { const p = by(pos) || a.find(p => !pit(p) && !use.has(p.id)); bat[pos] = p.id; use.add(p.id); } const sp = a.filter(p => p.pos === '선발투수'), rp = a.filter(p => pit(p) && p.pos !== '선발투수'); return {bat, bench: a.filter(p => !pit(p) && !use.has(p.id)).map(p => p.id), sp: [sp[0].id], rp: [...rp, ...sp.slice(1)].map(p => p.id), w: 0, l: 0, d: 0, log: []}; };
-  const ps = {}; for (const p of [...q.C, ...q.S]) ps[p.id] = {...p, x: Sim.zero('O' in p.x), u: undefined, u2: undefined, dl: 0, r: {...p.r, ...(p.pos === '선발투수' ? {st: 6} : {})}}; const home = s.y % 2 ? 'S' : 'C', away = home === 'C' ? 'S' : 'C', g = Sim.game({world: 1, ps, teams: [side(home), side(away)], day: 0, env: G.env, park: [1, 1], names: []}, 0, 1, rng(G.seed + s.y * 997), {last: 40, sp: [0, 0]}), win = g.sc[1] > g.sc[0] ? home : away;
+  const ps = {}; for (const p of [...q.C, ...q.S]) ps[p.id] = {...p, x: Sim.zero('O' in p.x), u: undefined, u2: undefined, fl: undefined, dl: 0, r: {...p.r, ...(p.pos === '선발투수' ? {st: 6} : {})}}; const home = s.y % 2 ? 'S' : 'C', away = home === 'C' ? 'S' : 'C', g = Sim.game({world: 1, ps, teams: [side(home), side(away)], day: 0, env: G.env, park: [1, 1], names: []}, 0, 1, rng(G.seed + s.y * 997), {last: 40, sp: [0, 0]}), win = g.sc[1] > g.sc[0] ? home : away;
   s.as = {y: s.y, win, sc: g.sc, mi: q.mine.map(p => p.id)}; return {...s.as, mine: q.mine};
 }
 // ── 라이벌전 ──
@@ -192,13 +193,13 @@ function series(s, q, salt) { const c = {w: [q.adv, 0], k7: 0, g: [], use: {}}, 
 function autumn(s) { const G = s.G; if (!s.as || s.as.y !== s.y) allstar(s); const t = Sim.table(G).map(x => x.i), L = {}; for (const k of ['C', 'S']) L[k] = t.filter(i => LG().lg(G.names[i]) === k).slice(0, 3); s.ps = {t, L, st: 0, hist: [], win: {}, champ: null}; MD().autumn(s); roll(s); }
 // st: 0·1 두 리그의 플레이오프, 2·3 챔피언십시리즈, 4 한국시리즈
 function match(s) { const p = s.ps, G = s.G, k = p.st % 2 ? 'S' : 'C', L = p.L[k]; if (p.st < 2) return {k, hi: L[1], lo: L[2], n: 5, name: STEP[0], adv: lead3(G, L[1], L[2])}; if (p.st < 4) return {k, hi: L[0], lo: p.win[k], n: 7, name: STEP[1], adv: lead3(G, L[0], L[1])}; const h = s.as.win; return {k: '', hi: p.win[h], lo: p.win[h === 'C' ? 'S' : 'C'], n: 7, name: STEP[2], adv: 0}; }
-const done = (s, q, r) => { const p = s.ps; Object.values(s.G.ps).forEach(z => { if (z.t === q.hi || z.t === q.lo) { delete z.u; delete z.u2; } }); if (q.k) p.win[q.k] = r.win; else p.champ = r.win; p.hist.push([q.name, r.win, r.win === q.hi ? q.lo : q.hi, q.k, r.w]); p.st++; };
+const done = (s, q, r) => { const p = s.ps; Object.values(s.G.ps).forEach(z => { if (z.t === q.hi || z.t === q.lo) { delete z.u; delete z.u2; delete z.fl; } }); if (q.k) p.win[q.k] = r.win; else p.champ = r.win; p.hist.push([q.name, r.win, r.win === q.hi ? q.lo : q.hi, q.k, r.w]); p.st++; };
 // 우리 차례가 올 때까지 다른 팀 경기를 치른다
 function roll(s) { const p = s.ps; while (p.st < 5) { const q = match(s); if (q.hi === 0 || q.lo === 0) { p.now = {...q, op: q.hi === 0 ? q.lo : q.hi}; return; } done(s, q, series(s, q, 0x300 + p.st)); } p.now = null; }
 // 우리 경기는 하루에 하나씩
 function playoff(s, how) {
   const p = s.ps, q = p.now, c = p.live = p.live || {w: [q.adv, 0], k7: 0, g: [], use: {}}, d0 = s.G.day, z = duel(s, q, c, how, rng(s.seed ^ 0x700 + p.st * 13 + c.g.length * 7919)); s.G.day = d0 + 2; const G = s.G, us = z.hm === 0 ? 1 : 0, nm = i => i && G.ps[i] ? G.ps[i].n : ''; s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, z.g.ev)[0];
-  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length, plays: scenes(z.g.ev || [], 9)}; if (z.over < 0) return p.today; G.day = 144;
+  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length, pb: z.g.pb, plays: scenes(z.g.ev || [], 9, z.g.pb)}; if (z.over < 0) return p.today; G.day = 144;
   done(s, q, {win: z.over, w: c.w}); p.last = {name: q.name, op: q.op, win: z.over === 0, g: c.g, scene: sc, plays: p.today.plays, n: q.n, hi: q.hi === 0, adv: q.adv}; p.live = null; roll(s); return p.last;
 }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };

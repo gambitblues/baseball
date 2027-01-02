@@ -221,6 +221,6 @@ function story(s) {
   return {people, traits, top, teams: [...new Set(LG_.map(l => l.team))], champs: LG_.filter(l => l.fall === '우승').length, fall: LG_.filter(l => l.fall).length};
 }
 const depthUs = s => { depth(s, 0, R(s, 50)); const G = s.G; G.ids.fo = G.teams[0].sp.find(i => G.ps[i].fx) || G.teams[0].sp[0]; A().spring(s); Object.values(G.ps).forEach(p => { if (p.t === 0) p.rs = {...p.r}; }); CL().sweep(s); const n = (s.y ? SQ().SIZE : SQ().FIRSTSIZE) - SQ().count(s).all; if (n > 0) CL().stock(s, n); CL().apply(s); CL().farmList(s); };
-return {EV, CARD, tidy, relist: (s, t) => depth(s, t, R(s, 140 + t)), LIMIT, depthUs, make, to, grow, round: s => A().round(s), pick: (s, k) => A().draft(s, k), finish, rollover, settle, event, answer, camp, place, card, decide, hurt, midyear, offers, move, away, story, boss, own, open, take, farmOf, XY, city};
+return {EV, CARD, quit, tidy, relist: (s, t) => depth(s, t, R(s, 140 + t)), LIMIT, depthUs, make, to, grow, round: s => A().round(s), pick: (s, k) => A().draft(s, k), finish, rollover, settle, event, answer, camp, place, card, decide, hurt, midyear, offers, move, away, story, boss, own, open, take, farmOf, XY, city};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, ours, remember, person}, typeof module !== 'undefined' ? require('./sim.js') : Sim, () => typeof module !== 'undefined' ? require('./season.js') : Year, typeof module !== 'undefined' ? require('./lines.js') : LINES);
 if (typeof module !== 'undefined') module.exports = Career;

@@ -7,7 +7,10 @@ const FOCUS = {basic: ['기본기', '던지고 받고 치는 것부터 다시', 
 const room = p => Math.max(.1, Math.min(1, (p.pt - Sim.lvl(p)) * 1.1 + .12));
 // 팀장과 감독이 추천하는 명단
 function suggest(s, k) { const a = ours(s).filter(p => !p.dl), [, , max] = KIND[k]; if (k === 'f') return a.filter(p => p.age <= 29 && !p.fx && !p.aq).sort((x, y) => y.pt * .7 + room(y) - Math.max(0, y.age - 24) * .12 - x.pt * .7 - room(x) + Math.max(0, x.age - 24) * .12).slice(0, max - 2).map(p => p.id); const one = a.filter(p => !p.farm), two = a.filter(p => p.farm).sort((x, y) => y.pt + Sim.lvl(y) * .6 - x.pt - Sim.lvl(x) * .6); return [...one, ...two].slice(0, max - 3).map(p => p.id); }
-function open(s, k) { const [, n] = KIND[k]; s.cw = {k, y: s.y, w: 0, n, in: suggest(s, k), fo: 'basic', star: [], rep: null, all: {}}; }
+// 선수단은 봄에 76명까지. 겨울에 전역, 육성선수, 2차 드래프트가 겹쳐 넘치면 2군 끝자리부터 보낸다
+const FULL = 76;
+function thin(s) { const one = ours(s).filter(p => !p.farm).length, out = Club().trim(s, Math.max(20, FULL - one)); out.forEach(p => Career.quit(s, p, '방출')); return out.map(p => p.n); }
+function open(s, k) { const [, n] = KIND[k], bye = k === 's' && s.y && s.org ? thin(s) : []; s.cw = {k, y: s.y, w: 0, n, in: suggest(s, k), fo: 'basic', star: [], rep: null, all: {}}; if (bye.length) s.cw.bye = bye; }
 const pool = (s, k) => ours(s).filter(p => k === 'f' ? !p.fx && !p.aq : 1);
 const SAY = {
   pu: ['직구가 미트에 박히는 소리가 달라졌어요.', '볼넷이 줄었어요. 포수가 안 움직여요.', '새로 배운 변화구가 이제 떨어져요.', '투구 폼이 작아졌는데 공은 더 빨라요.', '공 오십 개를 던지고도 더 던지겠대요.'],
@@ -35,7 +38,7 @@ function exDay(s) {
 // 시범경기에서 눈에 띈 2군 선수
 function rising(s) { const e = s.ex; return Object.entries(e.st).map(([i, x]) => [s.G.ps[i], x]).filter(([p, x]) => p && p.farm && p.t === 0 && !p.dl && (pit(p) ? x.O >= 9 : x.PA >= 7)).map(([p, x]) => [p, x, pit(p) ? 4.5 - Sim.era(x) : (Sim.ops(x) - .73) * 8]).filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 4); }
 function up(s, id) { const G = s.G, T = G.teams[0], p = G.ps[id]; if (!p || !p.farm) return null; let slot; if (pit(p)) { const i = T.rp.map((q, i) => [Sim.lvl(G.ps[q]), i]).filter(x => x[1] > 2).sort((a, b) => a[0] - b[0])[0][1]; slot = ['rp', i]; } else { const c = p.pos === '포수', a = T.bench.map((q, i) => [G.ps[q], i]).filter(([q]) => (q.pos === '포수') === c).sort((x, y) => Sim.lvl(x[0]) - Sim.lvl(y[0])); if (!a.length) return null; slot = ['bench', a[0][1]]; } const out = G.ps[T[slot[0]][slot[1]]]; Club().place(s, slot, id); return out; }
-return {KIND, FOCUS, suggest, open, pool, week, done, exOpen, exDay, rising, up, room};
+return {KIND, FULL, FOCUS, suggest, open, pool, week, done, exOpen, exDay, rising, up, room};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./soul.js'), require('./world.js'), require('./days.js'), () => require('./club.js'), () => require('./season.js'), () => require('./trade.js')] : [{rng, remember}, Sim, Soul, World, Days, () => globalThis.__club, () => Year, () => globalThis.__trade]));
 globalThis.__camp = Camp;
 if (typeof module !== 'undefined') module.exports = Camp;

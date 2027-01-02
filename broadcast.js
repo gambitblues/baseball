@@ -84,6 +84,9 @@ const Broadcast = (() => {
       throwLeft,batLeft,
       pitcherNo: thrower?.no, batterNo: hitter?.no,
       pitcherName: thrower?.n, batterName: hitter?.n,
+      // Season lines for the name cards, exactly as the record book has them.
+      batterLine: hitter?.x?.PA ? [['타율',Sim.f3(Sim.avg(hitter.x))],['홈런',String(hitter.x.HR)],['타점',String(hitter.x.RBI)]] : [],
+      pitcherLine: thrower?.x?.O ? [['ERA',Sim.era(thrower.x).toFixed(2)],['승',String(thrower.x.W)],['삼진',String(thrower.x.K)]] : [],
       intro: hitter ? [hitter.n,hitter.pos] : [city(offense),'공격'],
       mound: thrower ? thrower.n : city(defense),
       homeKit: !fall && !clash && Number.isInteger(e.d ?? q.d) && ((e.d ?? q.d)+1)%6===0 ? 'alt' : 'home',
@@ -824,7 +827,7 @@ const Broadcast = (() => {
     const weather=m.stadium.includes('-rain')?'rain':m.night&&!m.dome&&m.look!=="science"?'night':'game';
     const key=m.look+weather;
     if(frames?.key===key)return;
-    const pair=frames={key};
+    const pair=frames={key,panorama:pic('parks/skies/'+m.look+'.webp')};
     const api=stadiumEngine();
     const views=['bat','pitch'];
     await Promise.all(views.map(async view=>{
@@ -855,7 +858,7 @@ const Broadcast = (() => {
     let rig;
     try{
       rig=new lib.BroadcastRig(true);
-      rig.loadStadium(m.look,weather);
+      rig.loadStadium(m.look,weather,pair.panorama);
       pair.bat=rig.frame('bat');pair.pitch=rig.frame('pitch');
     }catch{}finally{rig?.dispose()}
   }
@@ -896,7 +899,7 @@ const Broadcast = (() => {
     }
     get('tv').append(bar);
     if(globalThis.Player3D?.ReplayDirector){
-      try{actors=new Player3D.ReplayDirector(m,ART,true,!!seq.repeat)}
+      try{actors=new Player3D.ReplayDirector({...m,panorama:frames?.panorama},ART,true,!!seq.repeat)}
       catch(error){if(error.message!=='No accelerated field')console.warn('3D field unavailable',error)}
     }else if(globalThis.Player3D){
       try{actors=new globalThis.Player3D.ReplayPlayers(m,ART)}

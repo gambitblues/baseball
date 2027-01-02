@@ -9,7 +9,11 @@ export class BroadcastCamera{
     let name,eye,target,fov;
     const shot=(key,pos,aim,angle)=>{name=key;eye=pos;target=aim;fov=angle};
     const above=(x,y)=>x.clone().addScaledVector(up,y);
-    if(t<0){
+    // Half the time the pitch is seen from just behind the hitter.
+    const behind=((m.batSeed||0)+(m.inning||1))%2===0&&!p.touch;
+    if(t>-.35&&h<(d.contactPlay?.3:.55)&&behind){
+      shot('batter',new V(-.62*p.side,1.5-.08*ease(t),4.55-.25*ease(t)),new V(.16*p.side,.98,-14),33);
+    }else if(t<0){
       shot('dugout',new V(-2.9*p.side,1.08- .13*t,-1.55),new V(.45*p.side,.82,.23),31);
     }else if(t>p.end-.68){
       const star=['hr','hit','walk'].includes(m.type)?d.hitter:(m.type==='fly'||m.type==='out')&&p.scoreAt?d.runners[0]?.p||primary:m.type==='sb'?runner:m.type==='cs'?d.pivot:p.pick?primary:d.pitcher;
@@ -20,7 +24,7 @@ export class BroadcastCamera{
       const pos=new V(x,y,z).applyQuaternion(root.quaternion).add(root.position);
       shot('hero',pos,aim,a);
     }else if(t<p.form[4]||(!d.contactPlay&&h<.19)){
-      shot('center',new V(-1.79,1.48,-25.25),new V(-.48,.67,0),22.6-.9*ease(t));
+      shot('center',new V(-1.25*(p.dir>0?1:-1),1.72,-23.1+.35*ease(t)),new V(-.1,.78,0),25.5-1.2*ease(t));
     }else if(h<.26){
       shot(d.repeat?'replay':'plate',new V(1.23*p.side,1.01,d.repeat?3.65:4.36),new V(.32*p.side,.78,-.68),29.5);
     }else if(m.type==='hr'||m.flyError){

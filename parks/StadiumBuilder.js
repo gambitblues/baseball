@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {seatFans,adStrip,bigBoard} from './Crowd.js';
 import {baseline,corner as gap,dirtArc} from './infield.mjs';
 import {STADIUM_CONFIGS} from './stadiumConfigs.js';
 import {paintSky,BACKDROP_MODULES} from './backdrops.js';
@@ -32,8 +33,10 @@ function fieldMaterial(ground,soil,anisotropy){
       if(turfType==='checker')cut=band(u)*band(v);
       if(turfType==='radial')cut=band(hypot(u,v));
     }
-    const t=soil?.14+.12*n:.5+.36*cut;
-    for(let j=0;j<3;j++)img.data[idx*4+j]=dark[j]+(light[j]-dark[j])*t+n*(soil?27:turfType==='artificial'?10:17);
+    // Low frequency variation survives mip mapping at outfield distances.
+    const mottling=sin(u*1.8+sin(v*2.4))*cos(v*1.6)+.5*sin(u*.66-v*.72);
+    const t=soil?.16+.14*n+.055*mottling:.5+.42*cut+.067*mottling;
+    for(let j=0;j<3;j++)img.data[idx*4+j]=dark[j]+(light[j]-dark[j])*t+n*(soil?34:turfType==='artificial'?11:21);
     img.data[idx*4+3]=255;grain[idx]=128+195*n;
   }
   ctx.putImageData(img,0,0);
@@ -72,13 +75,24 @@ export class StadiumBuilder {
     }
     this.skies=new Map();
   }
-  loadStadium(id,weather='game'){
+  loadStadium(id,weather='game',panorama){
     const original=STADIUM_CONFIGS[id];
     if(!original)throw Error('Unknown stadium: '+id);
     if(!EYES.includes(original.palette.batterEyeColor))throw Error('Unsafe batter eye');
     for(const key of original.backdrops)if(!BACKDROP_MODULES[key])throw Error('Unknown backdrop: '+key);
     this.disposeCurrent();
-    const cfg=this.cfg={...original,palette:{...original.palette}};
+    const cfg=this.cfg={...original,id,weather,palette:{...original.palette}};
+    if(panorama?.naturalWidth)cfg.panorama=panorama;
+    else if(panorama){
+      panorama.decode().then(()=>{
+        if(this.cfg!==cfg||!this.root)return;
+        cfg.panorama=panorama;
+        for(const [view,sky] of this.skies){
+          sky.image=paintSky(cfg,this.seed,view==='pitch');
+          sky.needsUpdate=true;
+        }
+      }).catch(()=>{}); // Keep the procedural backdrop on a failed request.
+    }
     const p=cfg.palette;
     if(cfg.type==='outdoor'&&weather==='rain'){
       Object.assign(p,{skyTop:'#48637D',skyHorizon:'#9EADB9',fogColor:'#8899AD',fogDensity:.003,sunIntensity:1.3});
@@ -89,9 +103,11 @@ export class StadiumBuilder {
     this.root=new T.Group();this.root.name='stadium_'+id;
     this.materials=new Map();this.unitBox=new T.BoxGeometry();
     const {sun,hemi}=this.lighting;
-    sun.color.set(p.sunColor);sun.intensity=p.sunIntensity;sun.castShadow=true;
-    sun.position.set(-26,44,25);hemi.color.set(p.skyTop).lerp(new T.Color('white'),.66);
-    hemi.groundColor.set(cfg.ground.dirtBase);hemi.intensity=1.65;
+    sun.color.set(p.sunColor);sun.intensity=p.sunIntensity*1.3;sun.castShadow=true;
+    if(cfg.timeOfDay==='sunset')sun.position.set(-42,23,21);
+    else sun.position.set(-26,44,25);
+    hemi.color.set(p.skyTop).lerp(new T.Color('white'),.66);
+    hemi.groundColor.set(cfg.ground.dirtBase);hemi.intensity=1.12;
     sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-38,right:38,top:40,bottom:-40,near:.5,far:140});
     sun.shadow.camera.updateProjectionMatrix();
@@ -125,6 +141,8 @@ export class StadiumBuilder {
   buildDiamond(){
     const {ground}=this.cfg,white='#fffdf7';
     const grass=fieldMaterial(ground,false,this.anisotropy),soil=fieldMaterial(ground,true,this.anisotropy);
+    // Layers lie millimetres apart. Push the grass back or the dirt blinks out from a low camera.
+    Object.assign(grass,{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:600});Object.assign(soil,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:300});
     const flat=(geo,m,x,y,z)=>{
       const o=this.mesh(geo,m,x,y,z);o.rotation.x=-PI/2;o.receiveShadow=true;return o;
     };
@@ -188,23 +206,25 @@ export class StadiumBuilder {
     for(const a of [anchors[0],anchors[4]])this.box(a.x,10,a.z,.2,20,.2,'#ffc840');
     // Unlit sRGB, no fog, tone mapping, advertisements, particles or bloom in the sightline.
     const eye=new T.MeshBasicMaterial({color:p.batterEyeColor,toneMapped:false,fog:false});
-    const height=Math.max(14,wall+9);
+    const height=Math.max(8,wall+4.5);
+    const ribbon=[],uv=[],index=[],lit=this.cfg.timeOfDay==='night'?.6:.12;
+    points.forEach((q,i)=>{for(const y of [wall*.36,wall*.86]){ribbon.push(q.x*.9965,y,q.z*.9965);uv.push(i/64*3,y<wall*.5?0:1)}if(i)index.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1)});
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ribbon,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();
+    const ads=adStrip(this.seed%8);this.mesh(geo,new T.MeshStandardMaterial({map:ads,roughness:.6,side:T.DoubleSide,emissive:'#fff',emissiveMap:ads,emissiveIntensity:lit}),0,0,0);
+    const back=adStrip((this.seed+3)%8);back.repeat.set(2.7,1);
+    const low=this.mesh(new T.PlaneGeometry(86,1),new T.MeshStandardMaterial({map:back,roughness:.5,emissive:'#fff',emissiveMap:back,emissiveIntensity:lit+.12}),0,1.02,17.5);low.rotation.y=PI;
+    // The big board stands on the batter's eye.
+    this.board=bigBoard();const by=height+5.6;
+    this.box(0,by,-d.center-4,27,12.2,1.2,'#1b2c4b');
+    this.mesh(new T.PlaneGeometry(25,10.9),new T.MeshBasicMaterial({map:this.board,toneMapped:false,fog:false}),0,by,-d.center-3.35);
     // Behind the fence. In front of it, a centre fielder going back would run through it.
     this.box(0,height/2,-d.center-1.1,29,height,.48,eye).name='batters-eye';
     this.box(0,2.9,18,10,5.8,.3,eye).name='backstop';
   }
   buildStands(){
-    const {dimensions:d,palette:p,sponsorPalette:colors}=this.cfg;
+    const {dimensions:d,palette:p}=this.cfg;
     const led=new T.MeshBasicMaterial({color:'#fffbdb',toneMapped:false});
-    const shell=new T.MeshStandardMaterial({color:'#2b486a',roughness:.79});
-    const count=2*2*105*9;
-    const caps=new T.InstancedMesh(new T.SphereGeometry(.49,7,5),shell,count);
-    const faces=new T.InstancedMesh(new T.SphereGeometry(.44,7,5),new T.MeshStandardMaterial({color:"#efbf91"}),count);
-    const tops=new T.InstancedMesh(new T.BoxGeometry(.92,.73,.68),shell,count);
-    shell.color.set('#ffffff');
-    const matrix=new T.Matrix4(),tint=new T.Color();
-    let seed=this.seed,j=0;
-    const sample=()=>[...colors,'#ffbf4a','#faf3e1','#e44436','#468ec5'][(seed=seed*16807%2147483647)%7];
+    const places=[];
     for(const rear of [false,true]){
       const z=rear?21:-d.center-5,dir=rear?1:-1,s=rear?.38:1.04;
       const h=rear?2.5:d.wallHeight;
@@ -216,13 +236,12 @@ export class StadiumBuilder {
           for(let k=0;k<105;k++){
             const x=sign*(13+k*1.04)*s;
             if(k%22<2)continue;
-            matrix.makeScale(s,s,s).setPosition(x,y,Z);
-            tops.setMatrixAt(j,matrix);tops.setColorAt(j,tint.set(sample()));
-            matrix.setPosition(x,y+.48*s,Z-dir*s*.13);faces.setMatrixAt(j,matrix);
-            matrix.setPosition(x,y+.77*s,Z);caps.setMatrixAt(j,matrix);caps.setColorAt(j,tint.set(sample()));j++;
+places.push(new T.Matrix4().makeScale(1.02*s,.98*s,s).setPosition(x,y+.38*s,Z-dir*s*.1));
           }
         }
-        const X=sign*72*s,Z=z+dir*18*s;
+        // Keep the gate, observation deck, whale and setting sun clear of the truss.
+        const span={gate:[56,72],science:[57,83],whale:[72,56],islands:[58,72]}[this.cfg.id];
+        const X=sign*(span?.[sign*dir>0?0:1]??72)*s,Z=z+dir*18*s;
         if(this.cfg.type!=='dome'){
           for(const dx of [-1,1]){
             this.box(X+dx*s,20*s,Z,s*.38,40*s,s*.42,'#62758b');
@@ -234,7 +253,7 @@ export class StadiumBuilder {
         }
       }
     }
-    caps.count=tops.count=faces.count=j;this.root.add(caps,tops,faces);
+    this.root.add(seatFans(places,this.seed));
   }
   disposeCurrent(){
     if(!this.root)return;
@@ -257,7 +276,7 @@ export class BroadcastRig {
     this.builder=new StadiumBuilder(this.scene,{sun,hemi},this.renderer);
     this.camera=new T.PerspectiveCamera(360*Math.atan(270/764)/PI,960/540,.15,420);
   }
-  loadStadium(id,weather){return this.builder.loadStadium(id,weather)}
+  loadStadium(id,weather,panorama){return this.builder.loadStadium(id,weather,panorama)}
   frame(view){
     const pitch=view==='pitch',cam=this.camera;
     this.builder.setView(view);

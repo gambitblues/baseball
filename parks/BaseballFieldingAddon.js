@@ -103,8 +103,10 @@ export function attachFieldingActions(juice){
       const push=wall?smooth(clamp((t-start)/.064))*(1-smooth(clamp((t-.30)/.14))):0;
       const step=wall?.48*smooth(clamp((t-start)/.16))*(1-k):0;
       const lift=step+reach*(height-(wall?.24:0));
-      const load=clamp(t/start)**2*(1-clamp((t-start)/.08));
+      const load=clamp(t/start)**2*(1-smooth(clamp((t-start)/.17)));
       const squash=sin(PI*clamp((t-land)/(1-land)));
+      // The arm starts up with the knees, so the glove is there when the ball is.
+      const arm=.992*smooth(clamp((t+.06)/(at+.04)))*smooth(clamp(t/.1))*(1-smooth(clamp((t-at-.06)/(land-at))));
       const drop=.15*load+(wall?.18:.12)*squash;
       const recoil=t>at&&success?.16*clamp(1-(t-at)*6):0;
       const lean=wall?z*(.48*push+.75*reach):0;
@@ -112,8 +114,8 @@ export function attachFieldingActions(juice){
       body.rotation.set(drop*1.3-.14*reach,.52*d*push,.2*d*reach);
       head.position.set(0,1.12+lift-drop,.04*load+lean);
       head.rotation.set(-.28*load-.4*reach,.2*d*push,0);
-      glove.position.set(-d*(.34-.18*reach),.6+lift-drop+1.05*reach-recoil+(wall&&success?.38*squash:0),
-        mix(.12,wall?z:.36,reach));
+      glove.position.set(-d*(.34-.18*arm),.6+lift-drop+1.05*arm-recoil+(wall&&success?.38*squash:0),
+        mix(.12,wall?z:.36,arm));
       hand.position.set(.34*d,.6+lift-drop-.13*reach,mix(.12,z,push));
       pivot.position.set(.18*d,.035+lift+.19*push,mix(.04,z,push));
       lead.position.set(-.18*d,.035+lift*.91,.04-.12*reach);

@@ -1,0 +1,23 @@
+/* 단장실 */
+@media(max-width:859px){body[data-page=home][data-art=desk] #park{height:min(46vw,24svh)}}
+@media(max-width:859px) and (max-height:700px){body[data-page=home][data-art=desk] #park{height:16svh;min-height:0}}
+.hm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+.hm .go{margin:0;justify-content:center;text-align:center;padding-left:0;padding-right:0}
+@media(max-width:374px){.hm .go:not(.main),.cps button,.cps div{font-size:var(--t1)}}
+.hm .go.main{grid-column:1/-1;order:-1}
+.cps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0 8px}
+.cps button,.cps div{min-height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;padding:0}
+.cps button{background:#e4f2ff;color:#0b3266;border:1px solid var(--edge);cursor:pointer}
+.cps button:active{transform:scale(.97)}
+.cps .u{grid-area:1/2}.cps .l{grid-area:2/1}.cps .c{grid-area:2/2;background:#092755;color:#fff;border-color:#092755}.cps .r{grid-area:2/3}.cps .d{grid-area:3/2}.cps .z{grid-area:3/3;background:#fff}
+.cps svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.cps .l svg{transform:rotate(-90deg)}.cps .r svg{transform:rotate(90deg)}.cps .d svg{transform:rotate(180deg)}
+/* 넘어가는 종이 */
+#sheet{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden;perspective:1400px;--p:0}
+#sheet::before{content:"";position:absolute;inset:0;background:#051a3a;opacity:calc(.38*(1 - var(--p)))}
+#sheet .leaf{position:absolute;inset:0;background:#f4f9ff;overflow:hidden;will-change:transform;backface-visibility:hidden;box-shadow:0 0 32px #0007}
+#sheet .leaf>i{position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,#0000 30%,#fff8 62%,#0b32664d 100%)}
+#sheet[data-w=r] .leaf>i{background:linear-gradient(270deg,#0000 30%,#fff8 62%,#0b32664d 100%)}
+#sheet[data-w=u] .leaf>i{background:linear-gradient(180deg,#0000 30%,#fff8 62%,#0b32664d 100%)}
+#sheet[data-w=d] .leaf>i{background:linear-gradient(0deg,#0000 30%,#fff8 62%,#0b32664d 100%)}
+html,body{overscroll-behavior-y:none}

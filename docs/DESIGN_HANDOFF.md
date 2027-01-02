@@ -146,3 +146,11 @@ node tests/broadcast.cjs
 - `parks/infield.mjs`에서 홈 기준 좌우·깊이를 미터로 계산한다. 투구판 중심 반경 28.96m의 흙 경계가 1·3루에서 약 11.47m 더 나간 곳에서 파울선과 만난다. 전경은 돔·야외별 기존 베이스 좌표에 투영한다.
 - 전경 43장은 저장소 루트에서 Playwright와 sharp로 `CHROMIUM=/usr/bin/chromium node parks/renderOverview.cjs`를 실행해 만든다. 뒤에 `tower river`처럼 구장 키를 지정하면 일부만 그린다.
 - 공통 경계가 바뀌면 `buildStadium.cjs`와 `buildPlayers.cjs`를 모두 실행하고 위 구장 렌더링 절차로 타석·투수 배경도 갱신한다.
+
+## 단장실과 종이 넘기기 (개발 쪽에서 넣음)
+- 메인 화면은 `data-page="home"`, 그림은 `desk`. 모양은 `home.css`. 휴대폰 한 화면에 들어와야 하므로 그림을 조금 낮췄다.
+- 넘어가는 종이는 `#sheet .leaf`이고 지금 화면을 그대로 베껴 쓴다(`turn.js`). `#art`의 그림과 위치는 베낄 때 값을 적어 두므로 새 방 그림을 넣어도 된다.
+
+## 던지는 손과 치는 쪽
+- 선수마다 `Sim.hands(선수)`가 `RR` `RL` `LL` `RS`를 준다(앞이 던지는 손, 뒤가 치는 쪽, S는 양쪽). 카드와 드래프트에는 '좌투좌타'처럼 적는다.
+- 3D 중계는 아직 모두 오른손으로 움직인다. 왼손 투수와 좌타자 동작이 생기면 이 값으로 나누면 된다.

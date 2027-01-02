@@ -1,0 +1,44 @@
+// 단장실에서 밀어서 옆방으로. 손가락을 따라 종이가 넘어가고, 덜 밀면 되돌아온다. 게임 규칙은 모른다
+const Turn = (() => {
+  const WAY = {l: 'roster:1', r: 'fin', u: 'sched', d: 'org'}, BACK = {l: 'r', r: 'l', u: 'd', d: 'u'}, NAME = {l: '선수단', r: '재정', u: '일정', d: '조직도'};
+  // 종이가 붙어 있는 변과 도는 쪽
+  const EDGE = {l: ['left center', 'Y', -1], r: ['right center', 'Y', 1], u: ['center top', 'X', 1], d: ['center bottom', 'X', -1]};
+  const $ = id => document.getElementById(id), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const side = pg => Object.keys(WAY).find(k => WAY[k].split(':')[0] === pg.split(':')[0]);
+  // 지금 화면에서 그쪽으로 밀면 어디로 가나
+  const dest = (pg, w) => { if (pg === 'home') return WAY[w]; if (pg === '') return w === 'l' || w === 'r' ? WAY[w] : null; const k = side(pg); return k && BACK[k] === w ? 'home' : null; };
+  let go = null, sheet = null, G = null;
+  const drop = () => { if (sheet) sheet.remove(); sheet = null; };
+  // 지금 화면을 한 장 베껴서 위에 덮는다
+  function lift(w) {
+    drop(); const main = document.querySelector('main'), box = main.getBoundingClientRect(), c = main.cloneNode(true), art = $('art'), ca = c.querySelector('#art'), st = getComputedStyle(art), park = $('park').getBoundingClientRect(), desk = $('desk');
+    Object.assign(ca.style, {backgroundImage: st.backgroundImage, backgroundPosition: st.backgroundPosition, display: st.display, zIndex: st.zIndex}); c.querySelector('#park').style.height = park.height + 'px';
+    c.inert = true; Object.assign(c.style, {position: 'absolute', left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', margin: 0, height: Math.max(box.height, innerHeight - box.top) + 'px'});
+    sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.setAttribute('aria-hidden', 'true'); sheet.dataset.w = w; const leaf = document.createElement('div'); leaf.className = 'leaf'; leaf.style.transformOrigin = EDGE[w][0]; leaf.append(c); const sh = document.createElement('i'); leaf.append(sh); sheet.append(leaf); document.body.append(sheet); c.querySelector('#desk').scrollTop = desk.scrollTop; return leaf;
+  }
+  const pose = (leaf, w, p) => { const [, ax, sg] = EDGE[w]; leaf.style.transform = `rotate${ax}(${(sg * p * 100).toFixed(2)}deg)${ax === 'Y' ? ` skewY(${(-sg * Math.sin(p * Math.PI) * 2.5).toFixed(2)}deg)` : ''}`; leaf.style.opacity = p > .85 ? (1 - p) / .15 : 1; leaf.lastChild.style.opacity = Math.min(1, p * 1.3); sheet.style.setProperty('--p', p); };
+  function glide(leaf, w, from, to, done) { const t0 = performance.now(), ms = Math.max(140, 460 * Math.abs(to - from)), mine = sheet; const f = t => { if (sheet !== mine) return; const u = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - u, 2.4); pose(leaf, w, from + (to - from) * e); if (u < 1) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); }
+  // 단추로 넘길 때
+  function play(w, to) { if (!go) return; if (calm()) return go.to(to, true); const leaf = lift(w); pose(leaf, w, 0); go.to(to, true); glide(leaf, w, 0, 1, drop); }
+  // ── 손가락 ──
+  const atTop = () => scrollY <= 1 && $('desk').scrollTop <= 1, atEnd = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2 && $('desk').scrollTop + $('desk').clientHeight >= $('desk').scrollHeight - 2;
+  const slides = e => { for (let n = e; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
+  function down(e) { G = null; if (!go || sheet || e.touches.length > 1 || !go.ok() || e.target.closest('#run,input,textarea')) return; const t = e.touches[0]; G = {x: t.clientX, y: t.clientY, el: e.target, top: atTop(), end: atEnd(), side: t.clientX < 24 || t.clientX > innerWidth - 24, t: e.timeStamp};
+    // 넘기는 동안 눌린 자리가 새로 그려지면 창까지 소식이 안 온다. 눌린 것에 직접 건다
+    const q = e.target, off = () => { q.removeEventListener('touchmove', drag); q.removeEventListener('touchend', off); q.removeEventListener('touchcancel', off); up(); }; q.addEventListener('touchmove', drag, {passive: false}); q.addEventListener('touchend', off); q.addEventListener('touchcancel', off); }
+  function drag(e) {
+    if (!G) return; const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
+    if (!G.w) { if (Math.hypot(dx, dy) < 12) return; const flat = Math.abs(dx) > Math.abs(dy) * 1.4, tall = Math.abs(dy) > Math.abs(dx) * 1.4, w = flat ? dx < 0 ? 'l' : 'r' : tall ? dy < 0 ? 'u' : 'd' : '', to = w && dest(go.at(), w);
+      if (!to || flat && (G.side || slides(G.el)) || w === 'u' && !G.end || w === 'd' && !G.top || e.touches.length > 1) { G = null; return; }
+      G.w = w; G.from = go.at(); G.to = to; G.scroll = [scrollY, $('desk').scrollTop]; if (!calm()) { G.leaf = lift(w); pose(G.leaf, w, 0); go.to(to); } }
+    if (e.cancelable) e.preventDefault(); const d = {l: -dx, r: dx, u: -dy, d: dy}[G.w], span = (G.w === 'l' || G.w === 'r' ? innerWidth : innerHeight * .6) * .8; G.p = Math.max(0, Math.min(1, (d - 12) / span)); if (G.leaf) pose(G.leaf, G.w, G.p); G.v = (d - (G.d || 0)) / Math.max(1, e.timeStamp - (G.last || G.t)); G.d = d; G.last = e.timeStamp;
+  }
+  function up() {
+    const g = G; G = null; if (!g || !g.w) return; const yes = g.p > .3 || g.v > .45 && g.p > .04;
+    if (!g.leaf) { if (yes) go.to(g.to, true); return; }
+    if (yes) { go.say(); glide(g.leaf, g.w, g.p, 1, drop); } else glide(g.leaf, g.w, g.p, 0, () => { go.to(g.from); scrollTo(0, g.scroll[0]); $('desk').scrollTop = g.scroll[1]; drop(); });
+  }
+  function init(o) { go = o; addEventListener('touchstart', down, {passive: true}); }
+  return {init, play, dest, side, WAY, BACK, NAME};
+})();
+if (typeof module !== 'undefined') module.exports = Turn;

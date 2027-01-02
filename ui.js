@@ -10,6 +10,8 @@ function save() {
 const btn = (a, t, r = '', c = '', d = '') => `<button class="go ${c}" data-a="${a}" ${d}><span>${t}</span>${r ? `<small>${r}</small>` : ''}</button>`;
 const srcName = (p, k) => k === 'say' ? p.by : s.org ? `${k === 'num' ? '전력분석팀장' : '스카우트팀장'} ${Club.nm(s, k === 'num' ? 'ana' : 'sct')}` : SRC[k].who;
 let pg = '';
+// 메인 화면인 단장실에 있을 수 있는 때
+const canHome = () => !!(s && s.G && s.org && !s.fd && !s.ho && !(s.rf && s.step !== 'card') && !['title', 'offers', 'found', 'imports', 'event', 'fired', 'off', 'final', 'heir', 'cent'].includes(s.step));
 // ── 이어하기, 새로 하기, 저장 칸 ── kept: 처음 화면에서 기다리는 하던 판. scr: new 새로 하기 전에, load 불러오기, put:칸·get:칸 확인
 let kept = null, scr = '', said = '', out = '', got = null;
 // 예전 판에 남은 옛 연고지 이름을 지금 이름으로
@@ -29,7 +31,7 @@ function shelf() {
   if (k === 'load') return H('불러오기') + no + slots('get') + (Move.ok() ? btn('mvtake', '다른 기기에서 가져오기') : '') + btn('back', '돌아가기', '', 'main');
   return H('저장과 불러오기') + (said ? `<p class="note" role="status">${said}</p>` : '') + '<p>하는 판은 누를 때마다 저절로 저장돼요. 칸에 따로 남겨 두면 나중에 그때로 돌아갈 수 있어요.</p>' + (no || '<h3>저장하기</h3>' + slots('put') + '<h3>불러오기</h3>' + slots('get')) + (Move.ok() ? '<h3>다른 기기</h3>' + btn('mvsend', '다른 기기로 옮기기') + btn('mvtake', '다른 기기에서 가져오기') : '') + btn('home', '처음 화면으로') + btn('pg:menu', '돌아가기', '', 'main');
 }
-const enter = q => { s = q; kept = null; scr = pg = said = ''; sel = s.sel || null; fresh1 = null; sure = false; at = 143; touched = false; onair(1); save(); draw(true, true); };
+const enter = q => { s = q; kept = null; scr = pg = said = ''; sel = s.sel || null; fresh1 = null; sure = false; at = 143; touched = false; onair(1); if (canHome()) pg = 'home'; save(); draw(true, true); };
 const fail = () => { scr = ''; said = '저장 칸을 쓰지 못했어요. 브라우저의 저장 공간을 확인해 주세요.'; draw(true, true); };
 const take = t => Move.unpack(t).then(q => JSON.parse(renamed(JSON.stringify(q)))).then(q => { if (!V[q.step] || !q.mk) throw 0; got = q; scr = 'got'; draw(true, true); }).catch(() => { said = '이 게임에서 내보낸 판이 아니거나, 글자가 중간에 잘렸어요.'; draw(); });
 // 판을 다루는 단추면 여기서 끝낸다
@@ -80,9 +82,11 @@ const best = () => { const v = p => 'O' in p.x ? p.x.O / 27 * (5.3 - Sim.era(p.x
 const head = (k, t, d, h = 'h2', mood = '') => `<div class="who">${face(k, mood)}<div><${h} tabindex="-1">${t}</${h}><p class="dim">${d}</p></div></div>`;
 
 let spent = null;
+// 위쪽 단추: 단장실에서는 구단의 방으로, 다른 화면에서는 단장실로
+const clubTo = () => canHome() ? pg === 'home' ? ['menu', '구단'] : ['home', '단장실'] : [pg ? '' : 'menu', '구단'];
 function bar() {
   const when = !s || ['final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '' : s.step === 'offers' ? `${Y0 - 1}년 11월` : `${Days.year(s)}년 ${Days.label(s)}`;
-  $('bar').innerHTML = Lg.show(s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">${Days.label(s)}</span><span class="rt"><b>${s.cash}억</b><button data-club>구단</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '백 번의 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? '<button data-club>구단</button>' : ''}</span>`);
+  $('bar').innerHTML = Lg.show(s && s.step === 'market' ? `<span><img class="b ${spent !== null && spent > s.act ? 'roll' : ''}" src="ball.webp" alt="">${Days.label(s)}</span><span class="rt"><b>${s.cash}억</b><button data-club>${clubTo()[1]}</button></span>` : `<span>${s && s.step === 'offers' ? '어느 팀으로' : s ? team() : '백 번의 겨울'}</span><span class="rt">${when}${s && s.org && !['offers', 'final', 'fired', 'off', 'heir', 'cent'].includes(s.step) ? `<button data-club>${clubTo()[1]}</button>` : ''}</span>`);
   // 겨울에는 빈 구장, 경기 날에는 관중이 찬 구장, 7월에는 비. 지붕이 있으면 비가 와도 그대로다. 가을야구는 그 경기가 열리는 곳
   const night = !!s && ['month', 'day', 'fall'].includes(s.step), q = s && s.step === 'fall' && s.ps.now, home = s?.step === 'day' && s.se.today ? s.G.names[s.se.today.h] : q ? s.G.names[q.hi] : team() || '잠실', P = Lg.of(home), wet = night && (s.step === 'month' && s.se.m === 3) && !P.dome, day = !s || night || ['offers', 'end', 'fired', 'off', 'final', 'heir', 'cent'].includes(s.step) || s.se ? 'game' : 'clear', src = `parks/${P.look}-${wet ? 'rain' : day}.webp`;
   Broadcast.show(s, pg);
@@ -194,7 +198,7 @@ const V = {
   }
 };
 const Daily = makeDaily({s: () => s, btn, head, face, cells, tableOf, rows, off: (t, r) => `<button class="go" disabled><span>${t}</span><small>${r}</small></button>`}); Object.assign(V, Daily.V);
-Office = makeOffice({s: () => s, btn, head, face, cells, tableOf, rows, Year, standing, roster, leaders, world});
+Office = makeOffice({s: () => s, btn, head, face, cells, tableOf, rows, Year, standing, roster, leaders, world, today: () => Daily.today(), home: () => canHome()});
 let at = 143, touched = false;
 function chart() {
   const g = $('run'); if (!g) return;
@@ -209,7 +213,7 @@ const point = e => { const g = e.target.closest('#run'); if (!g) return; const r
 let draft = '';
 function draw(top, focus) {
   if (pg) draft = '';
-  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (!pg) Office.leave(); bar();
+  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (pg === 'home' && !canHome()) pg = ''; if (!pg) Office.leave(); bar();
   Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && /^box/.test(pg) ? Daily.boxes(+pg.split(':')[1] || 0) : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
   chart(); Live.sync(s, pg || scr);
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
@@ -233,7 +237,7 @@ function act(a) {
     a = 'offer:' + draft;
     draft = '';
   }
-  const [k, v] = a.split(':'); let top = true, tell = ''; sure = k === 'sure'; if (s && !['end', 'sure', 'stay'].includes(k)) s.news = [];
+  if (pg === 'home' && !a.startsWith('pg:')) pg = ''; const [k, v] = a.split(':'); let top = true, tell = ''; sure = k === 'sure'; if (s && !['end', 'sure', 'stay'].includes(k)) s.news = [];
   if (k === 'new') { s = globalThis.fresh(Math.random() * 2 ** 31 | 0); s.of = Career.open(s); s.step = 'offers'; sel = null; at = 143; touched = false; }
   else if (k === 'sure' || k === 'stay') top = false;
   else if (k === 'goal') { s.f.goal = v; s.step = 'office'; sel = s.mk[0] ? s.mk[0].id : null; }
@@ -267,18 +271,22 @@ function act(a) {
   else if (k === 'go') { s.tab = 'now'; if (s.se.card) { s.step = 'card'; s.se.asked = []; } else if (s.se.m < 5) { Year.begin(s); s.step = 'day'; } else { Year.autumn(s); s.step = 'fall'; } }
   else if (k === 'ps') { Year.playoff(s, v); if (s.ps.today && s.ps.today.pb) s.ps.watch = 1; }
   else if (k === 'end2') { const h = best(); s.f.best = `${h.n} ${Year.line(h)}`; s.fired = Career.finish(s); s.step = 'end'; }
+  if (s.step === 'day' && (k === 'go' || k === 'ex') && !s.se.watch) pg = 'home';      // 달이 시작될 때는 단장실에서
   s.sel = sel; save(); draw(top, true); $('live').textContent = Lg.show(tell);
   if (sure) $('card').lastElementChild.scrollIntoView({block: 'end'});
   if (k === 'look' || k === 'say' || k === 'im') { const n = document.querySelector('.said .new'); if (n) n.scrollIntoView({block: 'nearest'}); }
 }
+// 밀어서 옆방으로
+Turn.init({at: () => pg, ok: () => canHome() && !scr && !(s.step === 'day' && s.se.watch && !pg) && !(s.step === 'fall' && s.ps && s.ps.watch && !pg), to: (p, done) => { if (p && p !== 'home') Office.via(); pg = p; draw(true, !!done); if (done) say5(); }, say: () => { const h = document.querySelector('#card h2'); if (h) h.focus({preventScroll: true}); say5(); }});
+function say5() { const h = document.querySelector('#card h2'); $('live').textContent = h ? h.textContent : ''; }
 $('again').addEventListener('click', Broadcast.replay);
 // 두 번 눌린 것은 막고, 다른 단추를 빨리 누른 것은 받는다
-$('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < (Math.hypot(e.clientX - lastA[0], e.clientY - lastA[1]) < 24 || b.dataset.a === lastA[2] ? GAP : Math.min(GAP, 60))) return; last = now; lastA = [e.clientX, e.clientY, b.dataset.a]; if (!keep(b.dataset.a)) act(b.dataset.a); });
+$('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < (Math.hypot(e.clientX - lastA[0], e.clientY - lastA[1]) < 24 || b.dataset.a === lastA[2] ? GAP : Math.min(GAP, 60))) return; last = now; lastA = [e.clientX, e.clientY, b.dataset.a]; if (b.dataset.w) return Turn.play(b.dataset.w, b.dataset.a.slice(3)); if (b.dataset.a === 'pg:home' && Turn.side(pg)) return Turn.play(Turn.BACK[Turn.side(pg)], 'home'); if (!keep(b.dataset.a)) act(b.dataset.a); });
 $('card').addEventListener('change', e => { const f = e.target.id === 'mvf' && e.target.files[0]; if (f) f.text().then(take); });
 $('card').addEventListener('pointerdown', point);
 $('card').addEventListener('pointermove', point);
 $('card').addEventListener('keydown', e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12, Home: -999, End: 999}[e.key]; if (d && e.target.id === 'run') { e.preventDefault(); move(at + d); } });
-$('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') || !s) return; scr = ''; pg = pg ? '' : 'menu'; draw(true, true); });
+$('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') || !s) return; scr = ''; const to = clubTo()[0], w = to === 'home' && Turn.side(pg); if (w && Turn.dest(pg, Turn.BACK[w])) return Turn.play(Turn.BACK[w], 'home'); pg = to; draw(true, true); });
 $('spots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && s && s.step === 'market' && !s.ring) { draft = ''; if (b.dataset.p !== sel) s.f.tour = 1; sel = b.dataset.p; s.sel = sel; s.news = []; fresh1 = null; sure = false; save(); draw(); $('desk').scrollTop = 0; const again = document.querySelector(`[data-p="${sel}"]`); if (again) again.focus({preventScroll: true}); $('live').textContent = `${person(s, sel).pos} ${person(s, sel).n}`; } });
 addEventListener('keydown', e => { if (draft && e.key === 'Escape') act('cancel'); });
 addEventListener('resize', chart);

@@ -20,12 +20,14 @@
 | `broadcast.js`, `panels.js`, `reactions.js` | 경기 중계 컷, 방 배경, 표정 (디자인 쪽) |
 | `app.js` `app.css` `sw.js` `app.webmanifest` `icons/` | 휴대폰에서 앱처럼: 홈 화면 아이콘, 뒤로 가기, 인터넷 없이 열기 |
 | `move.js` | 저장을 파일이나 글자로 바꿔 다른 기기로 옮기기 |
+| `turn.js` `home.css` | 단장실에서 밀어서 옆방으로, 종이 넘기기 |
 | `live.js` `live.css` | 문자중계, 이길 확률의 흐름 |
 | `we.js` `shape.js` | 이길 확률 표, 볼카운트와 투구 수 |
 | `stats.js` `stats.css` | 기록 화면의 그림: 최근 열 경기, 가을야구 선, 순위 막대, 이달 요약, 리그 안 자리 |
 | `saves.js` | 저장 칸 셋. 이어하기와 새로 하기는 `ui.js`의 `keep` |
 | `nod.js` | 60억 이상 계약의 구단주 재가 (`docs/MONEY.md`) |
 | `gen.js`, `texts.js` | 다섯 세대를 잇는 규칙, 더한 글 (`docs/GENERATION.md`) |
+| `resume.js` | 코치와 직원의 이력 (`docs/PEOPLE.md`) |
 | `folk.js` | 등번호, 영구결번, 감독 경력, 기자, 구단 직원 (`docs/PEOPLE.md`) |
 | `style.js`, `history.js`, `face.js` | 팀의 색깔, 구단 역사, 얼굴과 옷 (`docs/STYLE.md`, `docs/HISTORY.md`) |
 | `ui.js`, `office.js`, `index.html` | 화면 |
@@ -50,6 +52,10 @@ node tests/wind.cjs      # 바람이 센 구장
 node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯
 node tests/pitch.cjs     # 투수마다 정해진 구종
 node tests/we.cjs        # 이길 확률과 WPA. --write면 표를 새로 만든다
+node tests/resume.cjs    # 이력이 나이와 시대에 맞는지, 추천 후보의 지금 자리
+node tests/aging.cjs     # 언제 꺾이는지, 늦게 꽃핀 선수
+node tests/hands.cjs     # 던지는 손, 좌우 상성, 드래프트의 한 줄 설명
+node tests/turn.cjs      # 단장실과 밀기
 node tests/live.cjs      # 문자중계
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지

@@ -53,6 +53,7 @@ node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯
 node tests/pitch.cjs     # 투수마다 정해진 구종
 node tests/we.cjs        # 이길 확률과 WPA. --write면 표를 새로 만든다
 node tests/resume.cjs    # 이력이 나이와 시대에 맞는지, 추천 후보의 지금 자리
+node tests/draft.cjs     # 추천, 예상 성적이 실제와 맞는지
 node tests/aging.cjs     # 언제 꺾이는지, 늦게 꽃핀 선수
 node tests/hands.cjs     # 던지는 손, 좌우 상성, 드래프트의 한 줄 설명
 node tests/turn.cjs      # 단장실과 밀기

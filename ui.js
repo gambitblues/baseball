@@ -282,7 +282,7 @@ function say5() { const h = document.querySelector('#card h2'); $('live').textCo
 $('again').addEventListener('click', Broadcast.replay);
 // 두 번 눌린 것은 막고, 다른 단추를 빨리 누른 것은 받는다
 $('card').addEventListener('click', e => { const b = e.target.closest('[data-a]'); const now = Date.now(); if (!b || b.disabled || now - last < (Math.hypot(e.clientX - lastA[0], e.clientY - lastA[1]) < 24 || b.dataset.a === lastA[2] ? GAP : Math.min(GAP, 60))) return; last = now; lastA = [e.clientX, e.clientY, b.dataset.a]; if (b.dataset.w) return Turn.play(b.dataset.w, b.dataset.a.slice(3)); if (b.dataset.a === 'pg:home' && Turn.side(pg)) return Turn.play(Turn.BACK[Turn.side(pg)], 'home'); if (!keep(b.dataset.a)) act(b.dataset.a); });
-$('card').addEventListener('change', e => { const f = e.target.id === 'mvf' && e.target.files[0]; if (f) f.text().then(take); });
+$('card').addEventListener('change', e => { const q = e.target.dataset.pick; if (q) { act(q + ':' + e.target.value); const n = document.querySelector(`[data-pick="${q}"]`); if (n) n.focus({preventScroll: true}); return; } const f = e.target.id === 'mvf' && e.target.files[0]; if (f) f.text().then(take); });
 $('card').addEventListener('pointerdown', point);
 $('card').addEventListener('pointermove', point);
 $('card').addEventListener('keydown', e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12, Home: -999, End: 999}[e.key]; if (d && e.target.id === 'run') { e.preventDefault(); move(at + d); } });

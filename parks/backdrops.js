@@ -114,6 +114,23 @@ export const BACKDROP_MODULES={
   },
   ribbon_led_board({rect},cfg){rect(0,228,960,16,cfg.palette.wallColor);for(let j=0;j<960;j+=6)rect(j,231,4,10,cfg.sponsorPalette[j%5%3])}
 };
+// A dome is shut: an upper deck all the way round, a lit ring and the roof over it. No view of the town.
+function closedDome({c,rect,gradient,random,glow,line,path},cfg,pitch){
+  c.setTransform(1.5,0,0,1.5,0,0);
+  const top=pitch?40:84,deck=pitch?70:150,base=pitch?134:301;
+  rect(0,0,960,540,gradient(0,deck,'#16263c','#3b526c'));
+  // Ribs run to a point high above the picture, cross beams follow the curve.
+  for(let x=-900;x<=1860;x+=92){line(x,deck,480+(x-480)*.16,-60,'#0f1c2e',7);line(x,deck,480+(x-480)*.16,-60,'#7288a1',1.6)}
+  for(let k=0;k<5;k++){const y=deck*(.12+k*.2);path(`M0 ${y+deck*.16}Q480 ${y-deck*.12} 960 ${y+deck*.16}`,null,'#8ca2ba',1.5)}
+  for(let x=60;x<960;x+=120){const y=top+((x-480)/480)**2*deck*.2;rect(x-20,y-3,40,6,'#f4fbff');glow(x,y,pitch?30:62,'#dcefff66')}
+  rect(0,deck,960,540,'#22354c');
+  for(let y=deck+8,r=0;y<base;y+=7,r++)for(let x=(r%2)*3.5;x<960;x+=7){
+    if(Math.floor((x+r*.4)/88)!==Math.floor((x+7+r*.4)/88))continue;
+    const q=random();c.fillStyle=['#e9e4da','#b8453f','#3f62a3','#d9b13f','#5b6a78','#2e3b4b','#d8d8dc'][Math.floor(q*7)];c.fillRect(x+1,y+2.4,4.6,4);c.fillStyle=q>.5?'#d9a883':'#c48f6b';c.fillRect(x+1.8,y,3,2.8);
+  }
+  rect(0,deck-3,960,9,cfg.palette.wallColor);rect(0,deck-4,960,1.5,'#dbe8f4');
+  const shade=c.createLinearGradient(0,deck,0,base);shade.addColorStop(0,'#0b162688');shade.addColorStop(1,'#0b162622');rect(0,deck+6,960,base-deck,shade);
+}
 export function paintSky(cfg,seed,pitch){
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=810;
   const c=canvas.getContext('2d'),{palette:p}=cfg;
@@ -129,6 +146,7 @@ export function paintSky(cfg,seed,pitch){
     glow(x,y,r,t){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,t);g.addColorStop(1,'#fff0');rect(x-r,y-r,r*2,r*2,g)}
   };
   rect(0,0,960,1000,gradient(0,242,p.skyTop,p.skyHorizon));
+  if(cfg.type==='dome'){closedDome(kit,cfg,pitch);return canvas}
   if(cfg.panorama){
     const photo=cfg.panorama;
     const height=960*photo.height/photo.width;

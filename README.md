@@ -56,6 +56,7 @@ sh tests/pages.sh        # 공개 주소에 올리기
 node tests/press16.cjs   # 어느 팀을 맡아도 기자 질문이 나오는지
 node tests/wind.cjs      # 바람이 센 구장
 node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯, 점수 난 장면이 빠지지 않는지
+node parks/checkSmooth.cjs  # 동작이 바뀔 때 몸이 튀지 않는지
 node parks/checkWall.cjs    # 외야수가 펜스를 뚫지 않는지
 node parks/checkFacing.cjs  # 던지고 받는 선수가 공 쪽을 보는지
 node tests/pitch.cjs     # 투수마다 정해진 구종

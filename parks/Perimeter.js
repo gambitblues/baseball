@@ -1,10 +1,11 @@
 import * as T from 'three';
+import {seatFans} from './Crowd.js';
 
 // Continue the existing outfield and backstop stands into foul ground for
 // oblique cameras. One instanced crowd and one material for all side sections.
 export function closeBowl(builder){
-  const {root,cfg}=builder,mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});
-  const blocks=[],colors=[],fans=[],palette=[...cfg.sponsorPalette,'#fde5bb','#ef5152','#3474ad','#e5eff5'];
+  const {root,cfg}=builder;
+  const blocks=[],colors=[],fans=[];
   const dummy=new T.Object3D();
   for(const side of [-1,1]){
     const pole=(side<0?cfg.dimensions.left:cfg.dimensions.right)/Math.SQRT2;
@@ -26,20 +27,13 @@ export function closeBowl(builder){
         const v=1+row*.88,y=3+row*.45;
         block(y-.36,v,.71,'#254263',.98);
         for(let j=.4;j<length;j+=.69)if(Math.floor(j)%13!==0){
-          fans.push(place(j,y+.26,v,.53,.65,.5));
+          fans.push(place(j,y+.34,v,.66,.64,1));
         }
       }
     }
   }
   const seats=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),blocks.length);
   blocks.forEach((matrix,i)=>{seats.setMatrixAt(i,matrix);seats.setColorAt(i,new T.Color(colors[i]))});
-  const geo=new T.SphereGeometry(.5,6,5),shades=[];
-  for(let i=0;i<geo.attributes.position.count;i++){
-    const y=geo.attributes.position.getY(i);
-    shades.push(...new T.Color(y>.19?'#ffffff':y>-.09?'#ffdbad':'#c7d5dd').toArray());
-  }
-  geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));
-  const crowd=new T.InstancedMesh(geo,mat,fans.length);
-  fans.forEach((matrix,i)=>{crowd.setMatrixAt(i,matrix);crowd.setColorAt(i,new T.Color(palette[(i*31+Math.floor(i/7))%palette.length]))});
+  const crowd=seatFans(fans,77);
   root.add(seats,crowd);
 }

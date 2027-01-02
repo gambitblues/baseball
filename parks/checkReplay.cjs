@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
         if(held!==d.contactPlay||zoomed!==d.contactPlay)throw Error('Wrong impact '+type);
         if(d.time<p.end)throw Error('Replay did not finish '+type);
         d.dispose();stats.clips++;
-        if(d.scene.children.length!==3||before<=3)throw Error('Scene leak '+type+' '+d.scene.children.length);
+        if(d.scene.children.length!==4||before<=4)throw Error('Scene leak '+type+' '+d.scene.children.length);
       }
       return {...stats,shots:[...stats.shots]};
     },skies);

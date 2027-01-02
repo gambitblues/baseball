@@ -84,6 +84,9 @@ const Broadcast = (() => {
       throwLeft,batLeft,
       pitcherNo: thrower?.no, batterNo: hitter?.no,
       pitcherName: thrower?.n, batterName: hitter?.n,
+      // Season lines for the name cards, exactly as the record book has them.
+      batterLine: hitter?.x?.PA ? [['타율',Sim.f3(Sim.avg(hitter.x))],['홈런',String(hitter.x.HR)],['타점',String(hitter.x.RBI)]] : [],
+      pitcherLine: thrower?.x?.O ? [['ERA',Sim.era(thrower.x).toFixed(2)],['승',String(thrower.x.W)],['삼진',String(thrower.x.K)]] : [],
       intro: hitter ? [hitter.n,hitter.pos] : [city(offense),'공격'],
       mound: thrower ? thrower.n : city(defense),
       homeKit: !fall && !clash && Number.isInteger(e.d ?? q.d) && ((e.d ?? q.d)+1)%6===0 ? 'alt' : 'home',

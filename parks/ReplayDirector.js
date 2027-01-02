@@ -11,7 +11,10 @@ import {planPlay,fenceAt,bases,B,defense,dt,sample,ease,clamp} from './ReplayPhy
 import {windup,swingPose,slideRoute,runThrough,reach,hand,mitt,world,look,gait,chase} from './DiamondMotion.js';
 import {leadAndReturn,takeBase,supportAssignments,supportMotion} from './TeamMovement.js';
 import {BroadcastCamera} from './BroadcastCamera.js';
-const V=T.Vector3;
+import {Inertia} from './Inertia.js';
+import {nameCard,pitchTag,call} from './Graphics.js';
+import {studioLight,finish,softBackground,grade} from './Look.js';
+const V=T.Vector3,SOFT=['hero','dugout'];
 const labels={fourSeam:'포심',twoSeam:'투심',slider:'슬라이더',change:'체인지업',splitter:'스플리터',curve:'커브',cutter:'커터',sweeper:'스위퍼',fork:'포크',sinker:'싱커',knuckle:'너클'};
 const breaking=['slider','curve','sweeper','cutter'];
 const ground=(v,y=0)=>v.clone().setY(y);
@@ -32,7 +35,9 @@ function batch(root){
     mesh.castShadow=items.some(o=>o.castShadow);root.add(mesh);
   }
 }
-let cached,expiry;
+// 2 everything, 1 no soft background, 0 no shadows and a smaller picture. Drops when frames run late
+// and stays down for the rest of the visit.
+let cached,expiry,quality=2;
 function teardown(){
   if(!cached)return;
   const {builder,renderer,sun}=cached;
@@ -43,13 +48,13 @@ function venue(m,hardwareOnly){
   if(cached?.renderer.getContext().isContextLost())teardown();
   if(!cached){
     const canvas=document.createElement('canvas');
-    const context=canvas.getContext('webgl2',{antialias:true,failIfMajorPerformanceCaveat:hardwareOnly});
+    const context=canvas.getContext('webgl2',{alpha:true,antialias:true,failIfMajorPerformanceCaveat:hardwareOnly});
     if(!context)throw Error('No accelerated field');
-    const renderer=new T.WebGLRenderer({canvas,context,antialias:true});
+    const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
     const scene=new T.Scene(),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight();
-    scene.add(sun,hemi);
+    scene.add(sun,hemi,sun.target);
     const builder=new StadiumBuilder(scene,{sun,hemi},renderer);
-    cached={renderer,scene,sun,builder};
+    cached={renderer,scene,sun,builder,env:studioLight(renderer)};
   }
   const {builder,renderer}=cached;
   const weather=m.stadium?.includes('-rain')?'rain':m.night&&!m.dome?'night':'game';
@@ -60,8 +65,8 @@ function venue(m,hardwareOnly){
     cached.key=m.look+weather;
   }
   const small=innerWidth<700||navigator.hardwareConcurrency<=4;
-  renderer.setSize(small?768:960,small?432:540,false);
-  renderer.shadowMap.enabled=!small;
+  renderer.setSize(...(quality<1?[640,360]:small?[768,432]:[960,540]),false);
+  renderer.shadowMap.enabled=quality>0;
   return cached;
 }
 function shadow(){
@@ -92,6 +97,7 @@ function detail(player){
     const g=o.geometry;
     if(g.type==='ConeGeometry'||g.type==='BoxGeometry'&&g.parameters.height<.075)small.push(o);
     else if(g.type==='SphereGeometry'||g.type==='CapsuleGeometry')o.castShadow=true;
+    o.receiveShadow=true;
   });
   player.small=small;
   player.shadow=shadow();
@@ -102,7 +108,7 @@ export class ReplayDirector{
     this.m=m;this.repeat=repeat;this.plan=planPlay(m,STADIUM_CONFIGS[m.look]);
     const {scene,builder,renderer}=venue(m,hardwareOnly);
     this.scene=scene;this.builder=builder;this.renderer=renderer;
-    this.camera=new T.PerspectiveCamera(32,16/9,.045,490);
+    this.camera=new T.PerspectiveCamera(32,16/9,.12,490);
     this.rig=new BroadcastCamera(this.camera);
     this.players=[];this.field={};this.runners=[];
     this.juice=attachFieldingActions(new BaseballJuiceSystem(scene));
@@ -110,10 +116,14 @@ export class ReplayDirector{
     try{
       const add=(role,offense,pos,person={},left=false)=>{
         const team=offense?m.bat:m.field,kit=art.kit(team,team===m.host?m.homeKit:'road');
-        const p=createChibiPlayer({role,kit,seed:offense?m.batSeed:m.fieldSeed,handedness:left?'L':'R',
+        // The same person always looks the same: everything here comes from the name.
+        let h=2166136261;for(const ch of String(person.name||role+pos.x))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+        const look={skinHex:['#f4caa3','#eebb90','#f7d4b2','#e0a77b','#d1936a'][h%5],hairHex:['#2a1c17','#1b181c','#3d281d','#5a3a25'][(h>>>4)%4],brow:(h>>>7)%3};
+        const p=createChibiPlayer({...look,role,kit,seed:offense?m.batSeed:m.fieldSeed,handedness:left?'L':'R',
           teamPrimary:kit.body,teamSecondary:kit.ink,teamAccent:kit.cuff,monogram:art.monograms[team],
           helmetHex:kit.base,chestText:kit.name,pinstripe:!!kit.spacing,playerName:person.name||'',number:person.no??''});
-        this.players.push(p);detail(p);p.root.position.copy(pos);scene.add(p.root,p.shadow);return p;
+        {const w=.96+((h>>>10)%9)*.01,tall=.965+((h>>>14)%8)*.01;p.root.scale.set(w,tall,w)}
+        this.players.push(p);detail(p);finish(p.root,cached.env);p.root.position.copy(pos);scene.add(p.root,p.shadow);return p;
       };
       this.pitcher=add('pitcher',false,new V(0,0,-18.44),{name:m.pitcherName,no:m.pitcherNo},m.throwLeft);
       this.hitter=add('batter',true,new V(.96*this.plan.side,0,0),{name:m.batterName,no:m.batterNo},m.batLeft);
@@ -135,7 +145,7 @@ export class ReplayDirector{
         const on=(m.onBase||[]).filter(b=>b>0&&b<4).sort((a,b)=>b-a),score=m.runCount||0;
         on.forEach((base,i)=>this.runners.push({base,scores:i<score&&base>1,p:add('runner',true,bases[base],i?{}:m.runPlayer)}));
       }else for(let base=this.runner?2:1;base<=occupied;base++)this.runners.push({base,p:add('runner',true,bases[base])});
-      this.time=-1.12;this.acc=0;this.slow=0;this.shake={x:0,y:0,roll:0};
+      this.inertia=new Inertia();this.builder.board?.userData.write(m);this.frameSun(new V(0,0,-9),24);this.time=-1.12;this.acc=0;this.slow=0;this.shake={x:0,y:0,roll:0};
       this.duration=this.plan.end+1.12+.14+(repeat?.57:0);
       this.position(this.time,this.time);
     }catch(e){this.dispose();throw e}
@@ -307,7 +317,7 @@ export class ReplayDirector{
     const goal=ground(target);
     const jump=hr||m.flyError;
     if(hr)goal.multiplyScalar(1-1.05/goal.length());else goal.z-=.34;
-    const lead=hr?.557:m.flyError?.337:m.type==='go'?.264:.08;
+    const lead=hr?(p.near?.775:.557):m.flyError?.337:m.type==='go'?.264:.08;
     const elapsed=h-p.reaction,runTime=at-lead-p.reaction;
     const side=target.x<defense[p.pos].x?-1:1;
     const start=goal.clone();
@@ -319,7 +329,7 @@ export class ReplayDirector{
       if(cross(arrive-lead)){
         f.root.position.copy(start);f.root.rotation.y=hr?Math.atan2(-goal.x,-goal.z):0;f.resetPose();
         if(hr&&!p.near){}
-        else if(hr)j.triggerWallJumpCatch(f,{jumpHeight:clamp(this.builder.cfg.dimensions.wallHeight-1.3,1.38,2.4),catchSuccess:false});
+        else if(hr)j.triggerWallJumpCatch(f,{jumpHeight:clamp(this.builder.cfg.dimensions.wallHeight-1.3,1.1,1.75),catchSuccess:false,duration:1.6});
         else if(jump)j.triggerJumpCatch(f,{catchSuccess:false});
         else if(m.type==='go')j.triggerDiveCatch(f,{duration:.87,side:target.x<defense[p.pos].x?'left':'right'});
       }
@@ -427,6 +437,7 @@ export class ReplayDirector{
   }
   advance(){
     const last=this.time;
+    this.inertia.restore(this.players);
     const {simDt,shake}=this.juice.step(dt,this.camera,this.ball.visible?this.ball.position:null);
     this.shake=shake;
     if(simDt){
@@ -437,7 +448,8 @@ export class ReplayDirector{
       this.position(this.time,last);
       if(impact)this.juice.hitstopTimer-=last+simDt-hit;
       this.juice.hand=hand(this.hitter);
-    }
+      this.inertia.apply(this.players,simDt);
+    }else this.inertia.hold(this.players);
   }
   step(seconds){
     const rate=this.repeat&&Math.abs(this.time-this.plan.hit)<.24?.5:1;
@@ -454,15 +466,19 @@ export class ReplayDirector{
     // Tight shots show only the upper 150 px above the seats. Use the shallow skyline.
     const tight=this.builder.cfg.panorama&&['plate','replay'].includes(rig.name);
     this.builder.setView(pitch||tight?'pitch':'bat');
+    if(rig.name==='hero'&&rig.subject)this.frameSun(rig.subject.root.position,4);
+    else if(['batter','center','plate','replay','dugout','catcher'].includes(rig.name))this.frameSun(new V(0,0,rig.name==='center'?-10:-3),rig.name==='batter'||rig.name==='center'?15:6);
+    else this.frameSun(rig.focus,18);
     const sky=this.scene.background;
     sky.repeat.y=rig.name==='tracking'?.54:tight?.85:1;
-    sky.offset.y=1-sky.repeat.y;
+    // From behind the hitter the stands reach high, so lift the skyline over them.
+    sky.offset.y=1-sky.repeat.y-(rig.name==='batter'&&this.builder.cfg.panorama&&this.builder.cfg.type!=='dome'?.1:0);
     const near=this.ball.position.distanceTo(camera.position);
     this.ball.scale.setScalar(clamp(near/12,1,2.55));
     for(const p of this.players){
       const dist=camera.position.distanceTo(p.root.position);
       // Camera-side occluders are outside the active broadcast shot.
-      const plate=rig.name==='plate'||rig.name==='replay';
+      const plate=['plate','replay','batter'].includes(rig.name);
       p.root.visible=!(plate&&p===this.catcher)&&!(rig.name==='hero'&&p!==rig.subject&&dist<5);
       p.shadow.visible=p.root.visible;
       for(const mesh of p.small)mesh.visible=dist<9;
@@ -472,16 +488,48 @@ export class ReplayDirector{
     renderer.render(this.scene,camera);
     if(renderer.getContext().isContextLost())throw Error('Field context lost');
     c.drawImage(renderer.domElement,0,0,960,540);
+    if(quality>1&&SOFT.includes(rig.name))this.closeUp(c);
+    grade(c);this.graphics(c);
     if(['center','plate','replay'].includes(rig.name))drawAmbient(c,this.m.look,this.time+2,pitch);
-    // No label when the pitcher is unknown (saves from before pitchers were recorded).
-    if(this.plan.known&&this.time>=this.plan.form[4]&&this.time<this.plan.hit+.27){
-      c.save();c.fillStyle='#091e3ad9';c.beginPath();c.roundRect(370,465,220,38,10);c.fill();
-      c.font='bold 20px sans-serif';c.textAlign='center';c.fillStyle='#fff';
-      c.fillText(labels[this.plan.kind]+'   '+Math.round(this.plan.speed)+' km/h',480,491);c.restore();
+    if(old===rig.name&&this.delta>.034&&this.delta<.4){
+      if(++this.slow>8&&quality>0){this.slow=0;quality--;if(!quality){renderer.shadowMap.enabled=false;renderer.setSize(640,360,false)}}
+    }else this.slow=Math.max(0,this.slow-.25);
+  }
+  // A tight shadow frame around what the camera looks at keeps the cap's shadow crisp on the face.
+  frameSun(at,half){
+    const sun=cached.sun,s=sun.shadow.camera;
+    sun.target.position.copy(at).setY(0);sun.position.set(at.x-20,44,at.z+22);sun.target.updateMatrixWorld();
+    if(this.sunHalf!==half){this.sunHalf=half;Object.assign(s,{left:-half,right:half,top:half,bottom:-half,near:.5,far:110});s.updateProjectionMatrix()}
+  }
+  graphics(c){
+    const {m,plan:p,rig,time:t}=this,rel=p.form[4];
+    if(['batter','center'].includes(rig.name)){
+      const avg=m.batterLine,era=m.pitcherLine;
+      // Stack the cards on the side the near player leaves free.
+      const near=rig.name==='batter'?this.hitter:this.pitcher,sx=near.root.position.clone().setY(.8).project(this.camera).x>0?18:656;
+      nameCard(c,sx,366,{role:'P',tone:'#d8453e',no:m.pitcherNo,name:m.pitcherName,rows:era||[]});
+      nameCard(c,sx,446,{role:'B',tone:'#e08a1a',no:m.batterNo,name:m.batterName,rows:avg||[]});
     }
-    if(old===rig.name&&this.delta>.032&&renderer.domElement.width>640&&++this.slow>5){
-      renderer.shadowMap.enabled=false;renderer.setSize(640,360,false);
-    }
+    if(p.known&&t>=rel&&t<p.hit+.5)pitchTag(c,labels[p.kind],Math.round(p.speed),(t-rel)/.5);
+    const word={k:m.looking?'스트라이크 아웃':'헛스윙 삼진',bk:'헛스윙 삼진',hr:'홈런',walk:'볼넷',sb:'세이프',cs:'아웃'}[m.type],from=m.type==='hr'?p.hit+(p.batted?.fence?.time||1)+.1:p.touch?p.touch+.15:p.hit+.12;
+    if(word)call(c,word,(t-from)/1.05);
+  }
+  // The park once without the players, softened, then the players alone on top.
+  closeUp(c){
+    const {camera,renderer,scene}=this,root=this.builder.root,sky=scene.background,seen=this.players.map(p=>p.root.visible),on=renderer.shadowMap.enabled;
+    const near=this.players.filter(p=>p.root.visible&&p.root.position.distanceTo(camera.position)<9);
+    if(!near.length)return;
+    const shown=this.ball.visible;this.ball.visible=false;
+    for(const p of near)p.root.visible=false;
+    renderer.render(scene,camera);this.ball.visible=shown;
+    const d=camera.getWorldDirection(new V()),v=new V(camera.position.x+d.x*400,0,camera.position.z+d.z*400).project(camera);
+    softBackground(c,renderer.domElement,(1-v.y)/2);
+    this.players.forEach((p,i)=>{p.root.visible=seen[i]&&near.includes(p)});
+    const blobs=this.players.map(p=>p.shadow?.visible);this.players.forEach(p=>{if(p.shadow)p.shadow.visible=false});
+    root.visible=false;scene.background=null;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);
+    renderer.render(scene,camera);c.drawImage(renderer.domElement,0,0,960,540);
+    root.visible=true;scene.background=sky;renderer.shadowMap.autoUpdate=true;renderer.shadowMap.enabled=on;
+    this.players.forEach((p,i)=>{p.root.visible=seen[i];if(p.shadow)p.shadow.visible=blobs[i]});
   }
   dispose(){
     this.juice.dispose();

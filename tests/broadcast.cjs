@@ -199,7 +199,7 @@ console.log('16 stadium profiles, two broadcast angles per park passed');
 
 // Check the shipped offline player bundle without requiring GPU access in league CI.
 const fakeContext=new Proxy({}, {get(o,k){
-  if(k==='createLinearGradient')return ()=>({addColorStop(){}});
+  if(k==='createLinearGradient'||k==='createRadialGradient')return ()=>({addColorStop(){}});
   return ()=>{};
 }});
 const suite=vm.runInNewContext(fs.readFileSync(__dirname+'/../parks/players.min.js','utf8')+'\nPlayer3D',{
@@ -356,7 +356,7 @@ for(const throwLeft of [true,false])for(const batLeft of [true,false]){
     suite.swingPose(batter,plan.hit,plan,'hr');
     assert.equal(Math.sign(batter.root.position.x),batLeft?1:-1);
     assert.ok(suite.world(front).z<suite.world(back).z);
-    const sweetSpot=suite.hand(batter).localToWorld(new Vec(0,.61,0));
+    const sweetSpot=suite.hand(batter).localToWorld(new Vec(0,.61*suite.BAT,0));
     assert.ok(sweetSpot.distanceTo(plan.contact)<1e-5);
   }
   pitcher.dispose();batter.dispose();

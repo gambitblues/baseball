@@ -1,4 +1,5 @@
 import {Vector3 as V,Quaternion} from 'three';
+import {BAT} from './BaseballPlayerSuite.js';
 import {clamp,ease,mix,bases,B} from './ReplayPhysics.js';
 const {PI,sin,cos}=Math,up=new V(0,1,0);
 export const world=part=>part.getWorldPosition(new V());
@@ -18,19 +19,23 @@ export function windup(p,t,plan){
   const {form:[height,lateral,lift,stride,tempo],dir:d,release}=plan;
   const {torsoGroup:body,headGroup:head,leftFoot,rightFoot}=p.parts;
   const foot=d>0?rightFoot:leftFoot,pivot=d>0?leftFoot:rightFoot;
-  const u=t/tempo,k=ease((u-.07)/.4),step=ease((u-.43)/.43),turn=ease((u-.64)/.35);
-  const shoulders=ease((u-.76)/.24),follow=ease((t-tempo)/.24),recover=ease((t-tempo-.24)/.49);
+  // Gather slowly, hang at the top of the leg lift, then let it all go at once.
+  const u=t/tempo,k=ease((u-.03)/.4),step=ease((u-.5)/.34)**1.35,turn=ease((u-.66)/.33)**1.5;
+  const shoulders=ease((u-.78)/.22)**1.3,follow=1-(1-clamp((t-tempo)/.26))**2.6,recover=ease((t-tempo-.42)/.55);
   const drive=(1-recover)*step,load=k*(1-step),bend=follow*(1-recover);
   p.root.position.set(0,0,-18.44+stride*.73*drive);
-  body.position.set(d*(.13*load-.09*drive),.56+.05*load-.1*drive,0);
-  body.rotation.set(.16*drive+.59*bend,d*(.85*k-1.46*turn)*(1-recover),d*((1.36-height)*.58*drive+.12*bend));
-  head.position.set(body.position.x,1.12+.05*load-.1*drive-.15*bend,.16*drive+.22*bend);
-  head.rotation.set(-.04-.18*bend,-.06*d*load,0);
+  body.position.set(d*(.2*load-.12*drive),.56+.1*load-.15*drive,-.1*load+.1*drive+.12*bend);
+  // No elbows or knees to bend, so the torso stretches on the way up and squashes into the landing.
+  const tall=1+.09*load-.1*drive*(1-follow)+.05*bend;body.scale.set(1/Math.sqrt(tall),tall,1/Math.sqrt(tall));
+  body.rotation.set(-.13*load+.2*drive+.72*bend,d*(1.02*k-1.86*turn-.22*follow)*(1-recover),d*(-.2*load+(1.36-height)*.58*drive+.2*bend));
+  head.position.set(body.position.x*.8,1.12+.12*load-.16*drive-.17*bend,-.07*load+.22*drive+.27*bend);
+  // The eyes stay on the plate while the body coils away from it.
+  head.rotation.set(-.04-.3*bend+.07*load,d*(-.06*load+.2*turn*(1-follow)),d*.1*drive*(1-recover));
   // Keep the back cleat planted until the front foot takes the weight.
-  foot.position.set(-.18*d,.035+lift*load,.04+stride*.27*drive+.19*load);
+  foot.position.set(-.18*d,.035+(lift*1.3+.1)*load,.04+stride*.27*drive+.19*load);
   foot.rotation.set(-.52*load,-.29*d*step,0);
-  pivot.position.set(.18*d+.12*d*bend,.035+.28*bend,.04-stride*.73*drive+.47*bend);
-  pivot.rotation.set(.83*bend,d*.45*drive,0);
+  pivot.position.set(.18*d+.16*d*bend,.035+.5*bend,.04-stride*.73*drive+.47*bend);
+  pivot.rotation.set(1.15*bend,d*.45*drive,0);
   mitt(p).position.set(-d*(.15+.23*step),.65+.18*load-.19*turn,.29+.26*step-.43*turn);
   const h=hand(p);
   h.position.set(d*(.19+.37*step),.65+.25*k+.17*step,.26-.59*step);
@@ -46,18 +51,20 @@ export function swingPose(p,t,plan,type,looking){
   const swings=['hr','hit','fly','out','go','dp','e','k','bk'].includes(type)&&!looking;
   const miss=type==='k'||type==='bk',time=t-hit-(miss?.068:0);
   const {torsoGroup:body,headGroup:head,leftFoot,rightFoot}=p.parts;
-  const ready=ease((time+.49)/.25),plant=ease((time+.25)/.14);
-  const hips=swings?ease((time+.19)/.28):0,cut=swings?ease((time+.13)/.26):0;
-  const finish=swings?ease((time-.06)/.29):0,leg=ready*(1-plant);
+  const ready=ease((time+.56)/.3),plant=ease((time+.25)/.13);
+  // Hips go first. The barrel lags, then is quickest exactly at the ball (cut is .5 there).
+  const hips=swings?ease((time+.22)/.27):0,cut=!swings?0:time<0?.5*clamp((time+.15)/.15)**2.1:1-.5*(1-clamp(time/.17))**2.4;
+  const finish=swings?1-(1-clamp((time-.07)/.34))**2.2:0,leg=ready*(1-plant);
   p.root.position.set(.96*side,0,.02);p.root.rotation.y=d*PI/2;
   const front=d>0?leftFoot:rightFoot,back=d>0?rightFoot:leftFoot;
-  front.position.set(d*(spread+.095*plant),.035+lift*leg,d*yaw*.4);
+  front.position.set(d*(spread+.095*plant),.035+(lift*1.45+.05)*leg,d*yaw*.4);
   front.rotation.y=.45*d*plant;
   back.position.set(-d*spread,.035+.033*hips,-d*yaw*.4);back.rotation.y=.92*d*hips;
-  body.position.set(d*(-.08*leg+.105*hips),.55-.055*plant,.036);
-  body.rotation.set(.11+(.73-contact.y)*.28, d*(yaw-load*ready+1.18*hips),-.15*d*finish);
-  head.position.set(body.position.x,1.1-.06*plant,.096);
-  head.rotation.y=d*(1.05-.55*finish);head.rotation.x=.08*plant;
+  body.position.set(d*(-.2*leg+.16*hips),.55+.03*leg-.085*plant+.05*finish,.036);
+  const tall=1+.05*leg-.08*plant*(1-finish)+.05*finish;body.scale.set(1/Math.sqrt(tall),tall,1/Math.sqrt(tall));
+  body.rotation.set(.11+(.73-contact.y)*.28, d*(yaw-load*1.22*ready+1.18*hips+.42*finish),d*(.1*leg-.24*finish));
+  head.position.set(body.position.x*(1-.35*finish),1.1+.03*leg-.09*plant+.06*finish,.096);
+  head.rotation.y=d*(1.05-.55*finish);head.rotation.x=.13*plant*(1-finish)-.22*finish;head.rotation.z=d*(.08*leg-.13*finish);
   // Solve the knob and both grips from the barrel axis, using the mesh's sweet spot.
   const h=hand(p),g=mitt(p);
   const sweep=(cut-.5)*2.9;
@@ -66,12 +73,12 @@ export function swingPose(p,t,plan,type,looking){
   const active=swings?ease((time+.16)/.145):0;
   stand.lerp(axis,active).lerp(new V(.61*d,.75,-.43),finish).normalize();
   const aim=p.root.worldToLocal(contact.clone());aim.y+=miss?.24:0;
-  const grip=aim.addScaledVector(stand,-.61);
+  const grip=aim.addScaledVector(stand,-.61*BAT);
   // Follow a circular hand path, pinning the barrel exactly at impact.
   h.position.set(-.36*d,.75+.08*ready,.39);
   const arc=new V(.33*d*sin(sweep),contact.y+(miss?.24:0)+.14*finish,.36*cos(sweep)+.06);
   h.position.lerp(arc,active).lerp(grip,active*(1-ease(Math.abs(time)/.064)));
-  h.position.lerp(new V(.38*d,.91,.18),finish);
+  h.position.lerp(new V(.42*d,1.06,.1),finish);
   h.quaternion.setFromUnitVectors(up,stand);
   g.position.copy(h.position).addScaledVector(stand,-.16);
 }

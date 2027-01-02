@@ -66,7 +66,7 @@ const alien = (c, n, L, k) => { const A = c.k === 'A', key = pitOf(c) ? c.grid[1
 const pitOf = c => c.grid[0][0] === '승-패';
 // ── 출범 드래프트 ──
 let pos = 'all';
-const abil5 = p => bars(Found.seen(s, p, Found.err(s))) + `<p class="dim">코치진이 매긴 점수예요. 세로 선이 리그 평균인 50.</p>` + (pit(p) ? `<p>최고 ${Found.topVelo(p)}km</p>` : `<p>수비를 나눠 보면 ${Found.glove(s, p, Found.err(s)).map(x => `${x[0]} ${x[1]}`).join(', ')}.</p>`);
+const abil5 = p => bars(Found.seen(s, p, Found.err(s))) + `<p class="dim">코치진이 매긴 점수예요. 세로 선이 리그 평균인 50.</p>` + (pit(p) ? `<p>최고 <b>${Found.topVelo(p)}km</b></p>` + tableOf(['던지는 공', '비중', '평균 구속'], Found.pitches(p, Y0 + s.y).map(x => rows([x.n, x.w + '%', x.v + 'km'])), 'pt') : `<p>수비를 나눠 보면 ${Found.glove(s, p, Found.err(s)).map(x => `${x[0]} ${x[1]}`).join(', ')}.</p>`);
 const proj = p => { const e = Found.project(s, p, Found.err(s)), m = e.main; return `${cells([[`예상 ${m[0]}`, m[1]], ['안 풀리면', m[2]], ['잘 풀리면', m[3]], ...e.sub])}<p>${pit(p) ? (p.pos === '선발투수' ? '선발투수' : '불펜투수') : '타자'} 가운데 백분위 ${Found.tier(s, p)}. 예상은 빗나갈 수도 있어요.</p>`; };
 const found = () => { const F = s.fd, n = F.pk.length, M = Found.mine(s), cnt = k => M.filter(Found.GROUP[k][1]).length, tab = ([k, [t]]) => `<button data-a="fd:f:${k}" aria-pressed="${pos === k}">${t}${k === 'all' ? '' : ' ' + cnt(k)}</button>`;
   if (Found.over(s)) return `<h2 tabindex="-1">지명이 끝났어요</h2><p>스물여덟 명을 뽑았어요. 이제 이름이 불리지 않은 ${Found.left(s).length}명을 추첨으로 나눠요. 팀마다 60명이 돼요.</p>` + tableOf(['라운드', '선수', '자리'], M.map(p => rows([p.fr, `${p.n}<small>${p.age}세</small>`, p.pos]))) + btn('fd:end', '추첨을 지켜본다', '', 'main');

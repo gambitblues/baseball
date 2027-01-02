@@ -58,6 +58,7 @@ const Broadcast = (() => {
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
       topSpeed:thrower?.r && globalThis.__found ? globalThis.__found.topVelo(thrower) : undefined,
+      pitchKind:thrower?.r && globalThis.__found ? globalThis.__found.thrown(thrower,Y0+s.y,[s.y,list?e.d??q.d:q?.d,at,type,batter??e.id].join(':'),type==='k') : undefined,
       gust:day?.gust,runCount:e.n,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
       defender:e.pos?person(defender):undefined,
       skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,

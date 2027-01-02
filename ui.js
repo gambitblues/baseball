@@ -115,7 +115,7 @@ const V = {
     }
     let h = s.news.map(i => `<div class="paper"><b>${person(s, i).n}, ${person(s, i).club}로</b><br>기다리다 다른 팀과 계약했어요.</div>`).join('') + head(p.id, p.n, `${p.pos}, ${p.age}세`, 'h2', ours(d) ? 'joy' : d === 'no' ? 'anger' : '');
     const done = {L: `계약했어요! ${p.tL}.`, M: `계약했어요! ${p.tM}.`, no: `“그 조건이면 다른 팀에 갈게요.” ${p.club}로 갔어요.`, gone: `${p.club}로 갔어요.`}[d];
-    if (!s.ring && !d) h += stats(p) + `<p>${p.why}</p>` + (s.act && left ? `<p class="note">${Math.ceil(left / 2)}주쯤 뒤에는 다른 팀으로 가요.</p>` : '');
+    if (!s.ring && !d) h += stats(p) + (q => q && 'O' in q.x ? `<p class="dim">던지는 공은 ${Found.pitches(q, year()).map(x => x.n).join(', ')}. 최고 ${Found.topVelo(q)}km.</p>` : '')(s.G.ps[p.id]) + `<p>${p.why}</p>` + (s.act && left ? `<p class="note">${Math.ceil(left / 2)}주쯤 뒤에는 다른 팀으로 가요.</p>` : '');
     h += heard(p, 1);
     if (d && !(d === 'gone' && s.news.includes(sel))) h += `<p class="note">${done}</p>`;
     const said = ['L', 'M'].map(k => [k, Nod.got(s, sel, k)]).filter(x => x[1]); if (said.length) { const O = Career.own(s); h += said.map(([, e]) => head(O.f, '구단주 ' + O.n, '', 'h3') + `<p>“${e.t}”</p>` + (e.st === 'no' && !d ? '<p class="dim">총액 60억 아래는 단장이 혼자 정할 수 있어요.</p>' : '')).join(''); }

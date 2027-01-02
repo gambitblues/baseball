@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {baseline,corner as gap,dirtArc} from './infield.mjs';
 import {STADIUM_CONFIGS} from './stadiumConfigs.js';
 import {paintSky,BACKDROP_MODULES} from './backdrops.js';
 export {STADIUM_CONFIGS,BACKDROP_MODULES};
@@ -129,16 +130,25 @@ export class StadiumBuilder {
     };
     flat(new T.PlaneGeometry(320,320),grass,0,0,-60);
     const disk=(x,z,r,y=.006)=>flat(new T.CircleGeometry(r,64),soil,x,y,z);
-    const gap=27.432/Math.SQRT2;
+    // One continuous skin between the outfield arc and the grass diamond.
+    // Offset the outer cut into foul territory perpendicular to the chalk.
+    const [x,y]=dirtArc[dirtArc.length-1],lip=1.35/Math.SQRT2;
+    const cut=new T.Shape(dirtArc.map(([x,y])=>new T.Vector2(x,y)));
+    for(const [u,v] of [[x+lip,y-lip],[gap+lip,gap-lip],[gap-3,gap],
+      [0,2*gap-3.5],[3-gap,gap],[-gap-lip,gap-lip],[-x-lip,y-lip]])cut.lineTo(u,v);
+    cut.closePath();
+    const skin=new T.ShapeGeometry(cut);
+    // ShapeGeometry emits metre coordinates. Match the soil grain on the bags.
+    const uv=skin.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/6,uv.getY(i)/6);
+    flat(skin,soil,0,.005,0);
     for(const [x,z] of [[gap,-gap],[0,-2*gap],[-gap,-gap]]){
       disk(x,z,2.7);
       const base=this.box(x,.07,z,.457,.12,.457,white);base.rotation.y=PI/4;base.castShadow=true;
     }
     for(const d of [-1,1]){
-      const lane=flat(new T.PlaneGeometry(1.6,27.432),soil,d*gap/2,.004,-gap/2);
+      const lane=flat(new T.PlaneGeometry(1.6,baseline),soil,d*gap/2,.004,-gap/2);
       lane.rotation.order='YXZ';lane.rotation.y=-d*PI/4;
-      const path=flat(new T.PlaneGeometry(5,27.432),soil,d*gap/2,.005,-gap*1.5);
-      path.rotation.order='YXZ';path.rotation.y=d*PI/4;
       const chalk=this.box(d*36,.017,-36,.085,.012,102,white);
       chalk.rotation.y=-d*PI/4;
       for(const side of [-1,1]){

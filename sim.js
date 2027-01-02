@@ -37,6 +37,8 @@ function lineup(G, T, r) {
   const s = [...L].sort((a, b) => slg(b.o) + obp(b.o) * .6 - slg(a.o) - obp(a.o) * .6), core = s.slice(0, 3), rest = s.slice(3).sort((a, b) => obp(b.o) - obp(a.o));
   return {all: L, seq: [rest[0], rest[1], core[1], core[0], core[2], ...rest.slice(2)], at: Object.fromEntries(L.map(x => [x.pos, x]))};
 }
+// 쉬는 사람이 없을 때의 타순. 경기에서 쓰는 것과 같은 규칙이다
+const batting = (G, t) => lineup(G, G.teams[t], () => 1).seq.map(x => ({p: x.o, pos: x.pos}));
 // 한 경기. h 홈, a 원정. 우리 경기면 기억할 만한 순간을 적는다
 // 안타에 주자가 한 베이스 더 가는 비율: 단타에 1루에서 3루, 단타에 2루에서 홈, 2루타에 1루에서 홈. 2사면 공이 맞자마자 뛴다
 const MORE = (n, i, out) => n === 1 ? i === 0 ? .27 : out === 2 ? .82 : .5 : out === 2 ? .53 : .34;
@@ -166,6 +168,6 @@ const rank = (G, t = 0) => 1 + div(G, t).findIndex(x => x.i === t);
 // 기록
 const f3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-', ip = o => `${Math.floor(o / 3)}${o % 3 ? '.' + o % 3 : ''}`;
 const avg = x => x.H / x.AB, obpOf = x => (x.H + x.BB) / (x.AB + x.BB || 1), slgOf = x => (x.H + x.D + 2 * x.T + 3 * x.HR) / x.AB, ops = x => obpOf(x) + slgOf(x), era = x => x.ER * 27 / x.O, whip = x => (x.H + x.BB) * 3 / x.O;
-return {hands, HAND, side, stam, load, tired, part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
+return {batting, hands, HAND, side, stam, load, tired, part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 if (typeof module !== 'undefined') module.exports = Sim;

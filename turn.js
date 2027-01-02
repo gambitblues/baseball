@@ -20,6 +20,10 @@ const Turn = (() => {
   function glide(leaf, w, from, to, done) { const t0 = performance.now(), ms = Math.max(140, 460 * Math.abs(to - from)), mine = sheet; const f = t => { if (sheet !== mine) return; const u = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - u, 2.4); pose(leaf, w, from + (to - from) * e); if (u < 1) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); }
   // 단추로 넘길 때
   function play(w, to) { if (!go) return; if (calm()) return go.to(to, true); const leaf = lift(w); pose(leaf, w, 0); go.to(to, true); glide(leaf, w, 0, 1, drop); }
+  // ── 전 단계로 ── 종이를 넘기지 않고 지금 화면만 손가락을 따라 밀린다. 손을 뗄 때까지 화면을 새로 그리지 않아서 긴 화면도 깨지지 않는다
+  const body5 = () => [$('park'), $('desk')], isRoom = (pg, w) => { const k = /^roster:p/.test(pg) ? null : side(pg); return pg === 'home' || pg === '' || !!k && BACK[k] === w; };
+  const push = x => { document.documentElement.classList.toggle('sliding', x !== null); body5().forEach(e => { e.style.transform = x === null ? '' : `translateX(${x.toFixed(1)}px)`; e.style.opacity = x === null ? '' : Math.max(.6, 1 - Math.abs(x) / innerWidth); }); };
+  const ease5 = (from, o, done) => { const a = body5().map(e => e.animate([{transform: `translateX(${from}px)`, opacity: o}, {transform: 'none', opacity: 1}], {duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)'})); document.documentElement.classList.add('sliding'); a[0].onfinish = a[0].oncancel = () => { document.documentElement.classList.remove('sliding'); if (done) done(); }; };
   // ── 손가락 ──
   const atTop = () => scrollY <= 1 && $('desk').scrollTop <= 1, atEnd = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2 && $('desk').scrollTop + $('desk').clientHeight >= $('desk').scrollHeight - 2;
   // 옆으로 넘겨 보는 표 위에서는 표가 먼저 움직인다. 표가 맨 왼쪽이면 오른쪽으로 미는 것은 돌아가기다
@@ -32,11 +36,12 @@ const Turn = (() => {
     if (!G) return; const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
     if (!G.w) { if (Math.hypot(dx, dy) < 12) return; const flat = Math.abs(dx) > Math.abs(dy) * 1.4, tall = Math.abs(dy) > Math.abs(dx) * 1.4, w = flat ? dx < 0 ? 'l' : 'r' : tall ? dy < 0 ? 'u' : 'd' : '', to = w && dest(go.at(), w);
       if (to === null || flat && (G.side && !alone() || slides(G.el, w)) || w === 'u' && !G.end || w === 'd' && !G.top || e.touches.length > 1) { G = null; return; }
-      G.w = w; G.from = go.at(); G.to = to; G.scroll = [scrollY, $('desk').scrollTop]; if (!calm()) { G.leaf = lift(w); pose(G.leaf, w, 0); go.to(to); } }
-    if (e.cancelable) e.preventDefault(); const d = {l: -dx, r: dx, u: -dy, d: dy}[G.w], span = (G.w === 'l' || G.w === 'r' ? innerWidth : innerHeight * .6) * .8; G.p = Math.max(0, Math.min(1, (d - 12) / span)); if (G.leaf) pose(G.leaf, G.w, G.p); G.v = (d - (G.d || 0)) / Math.max(1, e.timeStamp - (G.last || G.t)); G.d = d; G.last = e.timeStamp;
+      G.w = w; G.from = go.at(); G.to = to; G.scroll = [scrollY, $('desk').scrollTop]; G.slide = !isRoom(G.from, w); if (G.slide); else if (!calm()) { G.leaf = lift(w); pose(G.leaf, w, 0); go.to(to); } }
+    if (e.cancelable) e.preventDefault(); const d = {l: -dx, r: dx, u: -dy, d: dy}[G.w], span = (G.w === 'l' || G.w === 'r' ? innerWidth : innerHeight * .6) * .8; G.p = Math.max(0, Math.min(1, (d - 12) / span)); if (G.leaf) pose(G.leaf, G.w, G.p); if (G.slide && !calm()) push((G.w === 'l' ? -1 : 1) * Math.max(0, d - 12) * .5); G.v = (d - (G.d || 0)) / Math.max(1, e.timeStamp - (G.last || G.t)); G.d = d; G.last = e.timeStamp;
   }
   function up() {
     const g = G; G = null; if (!g || !g.w) return; const yes = g.p > .3 || g.v > .45 && g.p > .04;
+    if (g.slide) { const x = (g.w === 'l' ? -1 : 1) * Math.max(0, g.d - 12) * .5; push(null); if (yes) go.to(g.to, true); if (!calm()) ease5(yes ? (g.w === 'l' ? 1 : -1) * 56 : x, yes ? .2 : .6); return; }
     if (!g.leaf) { if (yes) go.to(g.to, true); return; }
     if (yes) { go.say(); glide(g.leaf, g.w, g.p, 1, drop); } else glide(g.leaf, g.w, g.p, 0, () => { go.to(g.from); scrollTo(0, g.scroll[0]); $('desk').scrollTop = g.scroll[1]; drop(); });
   }

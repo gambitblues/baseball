@@ -29,6 +29,7 @@ async function build(){
       for(const [view,data] of Object.entries(output)){
         const file='parks/'+venue.look+'-'+view+'.webp'
         let frame=sharp(Buffer.from(data,'base64'))
+        if(view==='turf'&&process.env.OVERVIEW_ONLY==='1')continue
         if(view==='turf'){
           // Keep the existing player's silhouette and the foreground chalk mask.
           const old=await sharp(file).ensureAlpha().raw().toBuffer()

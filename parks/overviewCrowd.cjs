@@ -67,7 +67,7 @@ async function render(){
  const colors=['eee9d6','fffefd','4fa6d0','183461','f1be4b','c73836','f9e4c9','2a6994','233659','f9fcfc','154462','448da4','eee8e1']
  const pick=()=>colors[Math.floor(rnd()*colors.length)].match(/../g).map(x=>parseInt(x,16)/255)
  const images=[]
- for(const [r,c,rev] of [[24,124,0],[9,44,0],[7,31,1]]){
+ for(const [r,c,rev] of [[24,124,0],[9,44,0],[7,31,1],[30,182,0]]){
   const data=[],s=1200/c
   for(let i=0;i<r;i++)for(let j=0;j<c;j++)data.push((j+.25+i%2*.46)*s,(i+.16+rnd()*.22)*300/r,s*(.716+rnd()*.11),rev*Math.PI+(rnd()-.5)*1.25,...pick(),...pick())
   attrs(data,[4,3,3],3,1)

@@ -1,3 +1,4 @@
+import {ceiling} from './Roof.js';
 import * as T from 'three';
 import {seatFans} from './Crowd.js';
 
@@ -74,11 +75,14 @@ export function surround(builder){
     }
     const people=seatFans(fans,31);people.material.color.set('#a9b4c6');group.add(people);
     const top=R0+17,edge=24.5,rise=34;ring(top,13,top,edge+1,basic({color:'#1a2b44'}));
-    // The roof: ribs to the crown, hoops, and a circle of lamps.
-    const cv=document.createElement('canvas');cv.width=2048;cv.height=512;const c=cv.getContext('2d'),g=c.createLinearGradient(0,0,0,512);g.addColorStop(0,'#22344e');g.addColorStop(.55,'#2f4664');g.addColorStop(1,'#41597a');c.fillStyle=g;c.fillRect(0,0,2048,512);
-    for(let i=0;i<=48;i++){const x=i*2048/48;c.fillStyle='#14233a';c.fillRect(x-7,0,14,512);c.fillStyle='#8299b4';c.fillRect(x-2,0,4,512)}
-    for(let i=1;i<7;i++){const y=512-i*i*9-i*16;c.fillStyle='#8fa5bd';c.fillRect(0,y,2048,4)}
-    for(let i=0;i<24;i++){const x=(i+.5)*2048/24,y=404,q=c.createRadialGradient(x,y,2,x,y,46);q.addColorStop(0,'#eef7ffb0');q.addColorStop(1,'#cfe4ff00');c.fillStyle=q;c.fillRect(x-46,y-46,92,92);c.fillStyle='#fbfeff';c.fillRect(x-15,y-5,30,10)}
+    // Wrap four spans around the existing rotating roof. UV v=0 meets the stands.
+    const cv=document.createElement('canvas');cv.width=2048;cv.height=512;
+    const c=cv.getContext('2d');
+    c.scale(512/960,1);
+    for(let i=0;i<4;i++){
+      c.save();c.translate((i+i%2)*960,0);if(i%2)c.scale(-1,1);
+      ceiling(c,cfg.id,512);c.restore();
+    }
     const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
     const pos=[],uv=[],ix=[],A=72,B=14;for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const t=j/B*Math.PI/2,a=i/A*Math.PI*2,r=top*Math.cos(t);pos.push(Math.sin(a)*r,edge+rise*Math.sin(t),cz-Math.cos(a)*r);uv.push(i/A,j/B);if(i&&j){const q=j*(A+1)+i;ix.push(q-A-2,q-1,q-A-1,q-A-1,q-1,q)}}
     const roof=new T.BufferGeometry();roof.setAttribute('position',new T.Float32BufferAttribute(pos,3));roof.setAttribute('uv',new T.Float32BufferAttribute(uv,2));roof.setIndex(ix);group.add(new T.Mesh(roof,basic({map})));

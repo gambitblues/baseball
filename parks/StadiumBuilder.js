@@ -1,3 +1,4 @@
+import {install} from './Finish.js';
 import * as T from 'three';
 import {seatFans,adStrip,bigBoard} from './Crowd.js';
 import {baseline,corner as gap,dirtArc} from './infield.mjs';
@@ -120,7 +121,7 @@ export class StadiumBuilder {
     sun.shadow.bias=-.0004;sun.shadow.normalBias=.008;
     this.scene.fog=new T.FogExp2(p.fogColor,p.fogDensity);
     try{
-      this.buildDiamond();this.buildWall();this.buildStands();this.scene.add(this.root);
+      this.buildDiamond();this.buildWall();this.buildStands();install(this);this.scene.add(this.root);
       this.setView('bat');
     }catch(e){this.disposeCurrent();throw e}
     return cfg;
@@ -205,7 +206,7 @@ export class StadiumBuilder {
     const points=curve.getPoints(64);
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i];
-      const panel=segment(a,b,wall/2,wall,.33,p.wallColor);panel.castShadow=true;
+      const panel=segment(a,b,wall/2,wall,.33,p.wallColor);panel.name='outfield-pad';panel.castShadow=true;
       segment(a,b,wall,.16,.38,'#ebae4b');
       segment(a.clone().multiplyScalar(.98),b.clone().multiplyScalar(.98),.003,.004,5,ground.warningTrack);
     }
@@ -256,7 +257,7 @@ places.push(new T.Matrix4().makeScale(1.02*s,.98*s,s).setPosition(x,y+.38*s,Z-di
           }
           this.box(X,41*s,Z,13*s,7*s,s,'#294357');
           for(let row=0;row<4;row++)for(let col=-4;col<=4;col++)
-            this.box(X+col*1.35*s,(39+row*1.35)*s,Z-dir*s,s,s,s,led);
+            this.box(X+col*1.35*s,(39+row*1.35)*s,Z-dir*s,s,s,s,led).name='floodlamp';
         }
       }
     }

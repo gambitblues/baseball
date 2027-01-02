@@ -1,3 +1,4 @@
+import {ceiling} from './Roof.js';
 // Distant scenery is drawn on the sky layer so it costs no draws during a pitch.
 // The near bowl, wall, light towers and field use world coordinates in metres.
 const {sin,cos,PI}=Math;
@@ -119,10 +120,7 @@ function closedDome({c,rect,gradient,random,glow,line,path},cfg,pitch){
   c.setTransform(1.5,0,0,1.5,0,0);
   const top=pitch?40:84,deck=pitch?70:150,base=pitch?134:301;
   rect(0,0,960,540,gradient(0,deck,'#16263c','#3b526c'));
-  // Ribs run to a point high above the picture, cross beams follow the curve.
-  for(let x=-900;x<=1860;x+=92){line(x,deck,480+(x-480)*.16,-60,'#0f1c2e',7);line(x,deck,480+(x-480)*.16,-60,'#7288a1',1.6)}
-  for(let k=0;k<5;k++){const y=deck*(.12+k*.2);path(`M0 ${y+deck*.16}Q480 ${y-deck*.12} 960 ${y+deck*.16}`,null,'#8ca2ba',1.5)}
-  for(let x=60;x<960;x+=120){const y=top+((x-480)/480)**2*deck*.2;rect(x-20,y-3,40,6,'#f4fbff');glow(x,y,pitch?30:62,'#dcefff66')}
+  ceiling(c,cfg.id,deck);
   rect(0,deck,960,540,'#22354c');
   for(let y=deck+8,r=0;y<base;y+=7,r++)for(let x=(r%2)*3.5;x<960;x+=7){
     if(Math.floor((x+r*.4)/88)!==Math.floor((x+7+r*.4)/88))continue;

@@ -37,16 +37,21 @@ export function finish(root,env){
 }
 // Close shots: the park goes soft behind the player. Shrinking and enlarging works in every browser.
 const small=()=>{const c=document.createElement('canvas');c.width=160;c.height=90;return c};
-let soft,keep;
+let soft,keep,mid;
 export function softBackground(out,source,horizon){
   soft??=small();keep??=Object.assign(document.createElement('canvas'),{width:960,height:540});
   const s=soft.getContext('2d'),k=keep.getContext('2d');
-  s.imageSmoothingQuality='high';s.drawImage(source,0,0,160,90);
+  // Two low-pass steps suppress shimmer in the moving crowd. Players and the
+  // ball are drawn separately at full resolution by ReplayDirector.closeUp.
+  mid??=Object.assign(document.createElement('canvas'),{width:320,height:180});
+  const m=mid.getContext('2d');
+  m.clearRect(0,0,320,180);m.imageSmoothingQuality='high';m.drawImage(source,0,0,320,180);
+  s.clearRect(0,0,160,90);s.imageSmoothingQuality='high';s.drawImage(mid,0,0,160,90);
   out.drawImage(source,0,0,960,540);
   k.globalCompositeOperation='source-over';k.clearRect(0,0,960,540);k.imageSmoothingQuality='high';k.drawImage(soft,0,0,960,540);
   // Sharp again on the ground near the feet.
   const y=Math.max(.15,Math.min(.95,horizon)),g=k.createLinearGradient(0,540*y,0,540*Math.min(1,y+.3));
-  g.addColorStop(0,'#000');g.addColorStop(1,'#0000');k.globalCompositeOperation='destination-in';k.fillStyle=g;k.fillRect(0,0,960,540);
+  g.addColorStop(0,'#000');g.addColorStop(.35,'#000c');g.addColorStop(.75,'#0003');g.addColorStop(1,'#0000');k.globalCompositeOperation='destination-in';k.fillStyle=g;k.fillRect(0,0,960,540);
   out.drawImage(keep,0,0);
 }
 export function grade(c){

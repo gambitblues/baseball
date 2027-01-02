@@ -38,7 +38,7 @@ function upperDeck(clear){
  g.save()
  g.clip(new Path2D(arc(top,bend)+'V340H0Z'))
  rect(0,top,900,164,'#295277')
- if(!clear)g.drawImage(fans[0],0,top-12,900,176)
+ if(!clear)g.drawImage(fans[3],0,top-12,900,156)
  else for(let j=0;j<19;j++)rail(top+j*7,bend+j*.9,'#81a8c3',2)
  for(let x=0;x<900;x+=108){
   const X=x+(450-x)*.07
@@ -50,11 +50,30 @@ function upperDeck(clear){
   }
  }
  rect(0,top,900,142,grad(top,142,'#06162df5','#10244182','#132d4930','#06162d77'))
- rail(233,22,'#081c34',17);rail(232,22,base,10);rail(228,22,accent,2)
- for(let x=0;x<900;x+=45)rect(x,253-22*((x-450)/450)**2,34,2,'#cff6ff')
+ // Distant seating falls into the shadow of the roof.
+ rect(0,top,900,144,'#06142653')
  g.restore()
  rail(top,bend,'#111e2d',8);rail(top,bend,'#8daabd',2)
- rail(290,29.5,'#102338',32)
+ suites(265,28,57)
+}
+// Follow the curvature of the stands with glass boxes and a narrow LED fascia.
+function suites(y,b,h){
+ const at=x=>y+b*(1-((x-450)/450)**2)
+ for(let x=0;x<900;x+=45){
+  g.save();g.translate(x,at(x));g.transform(1,(at(x+45)-at(x))/45,0,1,0,0)
+  rect(0,-3,46,h+5,'#101e31')
+  const glass=h-19
+  for(let j=0;j<4;j++){
+   const X=3+j*10,warm=((x/45+i)*7+j)%9<2
+   rect(X,2,9,glass,grad(2,glass,warm?'#ffd68f':'#74abc5',warm?'#86624b':'#244867','#132436'))
+   rect(X,2,9,1,warm?'#fff4ca':'#cef6ff')
+   line(X+2,glass,X+7,3,'#deffff33',2)
+  }
+  rect(0,h-15,46,11,'#102a46')
+  for(let j=0;j<3;j++)path('M'+(6+j*11)+' '+(h-13)+'h6l5 6h-6Z',j===2?'#c6f6ff':accent)
+  rect(0,h-3,46,2,'#7ce2ff')
+  g.restore()
+ }
 }
 function sky(clear){
  // Keep the original projection. Hide excess sky above the bowl.
@@ -63,11 +82,21 @@ function sky(clear){
   g.save();g.scale(1,.74)
   rect(0,0,900,400,'#1d34610d')
   path('M0 0H900V190Q450 86 0 190Z',grad(0,195,'#233b5b','#435b7b','#223954'))
-  for(let j=0;j<=4;j++)path('M0 '+(190-j*36)+'q450 -104 900 0',null,'#93b6d5',3)
-  for(let x=0;x<950;x+=[56,0,84,0,104,0,68,0,0,0,0,96][i]){
-   const y=138+52*((x-450)/450)**2
-   line(x,y,x+(450-x)*({0:.47,2:.14,4:.68,6:.35,11:.06}[i]),0,'#172b43',9);line(x,y,x+(450-x)*({0:.47,2:.14,4:.68,6:.35,11:.06}[i]),0,'#8caec4',3)
-   line(x,y,x+56,y-35,'#b0cbdd',2)
+  g.clip(new Path2D('M0 0H900V190Q450 86 0 190Z'))
+  const style=venue.look,steel=style==='rail'?'#d0ad80':style==='harbor'?'#74c8cd':'#a0b8d8'
+  for(let x=0;x<=900;x+=45){
+   const end=style==='tower'?450+(x-450)*.48:style==='harbor'?x-170:x+24
+   line(x,196,end,0,'#12213b',7);line(x,196,end,0,steel,1.8)
+   if(style==='harbor')line(x-180,196,x-10,0,steel,2)
+  }
+  for(let j=0;j<5;j++){
+   let beam=''
+   for(let x=0;x<=900;x+=5){
+    const u=(x-450)/450
+    const y=135-j*39+({tower:52*u*u,rail:-68*(1-u*u),harbor:0,peak:abs(x%180-90)*.62,bridge:20*cos(x*PI/180)})[style]
+    beam+=(x?'L':'M')+x+' '+y
+   }
+   path(beam,null,'#0c1d34',9);path(beam,null,steel,2)
   }
   g.restore()
  }else{
@@ -161,21 +190,39 @@ function grounds(clear){
   line(X,top,X+(450-X)*.1,mid+90,'#284765',15)
   line(X,top,X+(450-X)*.1,mid+90,'#c5cbd3',9)
  }
- if(dome)path('M0 370Q450 437 900 370',null,'#304768',11)
+ // Stair treads and recessed entrances break up the lower seating blocks.
+ for(let x=38;x<900;x+=118){
+  const xx=y=>x+(450-x)*.1*(y-top)/(mid+90-top)
+  for(let y=top;y<mid+80;y+=5)line(xx(y)-4,y,xx(y)+4,y,'#41546a',1.6)
+  const y=top+57+16*((x-450)/450)**2
+  rect(xx(y)-13,y,26,17,'#162c43');rect(xx(y)-10,y+3,20,14,'#091726')
+  rect(xx(y)-4,y+2,8,2,'#9cffe8')
+ }
+ rect(0,top,900,65,grad(top,65,'#071f3daa','#152e4800'))
  g.restore()
- path(curve,null,'#173954',11);path(curve,null,'#64c2e9',3)
- if(dome){
-   path('M0 291Q450 350 900 291',null,base,27)
-   for(let x of [140,746])ink(club[0].toUpperCase()+'   •   BASEBALL',x,313,13,'#e9f5ff')
-  }
+ path(curve,null,'#173954',9);path(curve,null,'#64c2e9',2)
+ if(!dome)suites(top-10,31.5,28)
+ rect(380,mid-75,140,94,'#183254')
  board(dome?369:244)
  const fence=w*7
  under(edge(-fence),base)
  path(edge(-fence),null,'#ffce5b',3)
  for(let j=0;j<180;j+=8){
   const x=j*5,y=wall[j];line(x,y-fence+2,x,y,'#ffffff30',1)
-  if(j%24===8)ink((j===80?d[2]+' M':club[0].toUpperCase()),x+22,y-5,min(fence*.45,12),'#fff9e4')
  }
+ // Leave the central sightline clear. Fit signs to the local slope of the wall.
+ const signs=[['NOVA','#13538a'],['FIELD 9','#903541'],['ORBIT','#155848'],['ACE','#24345c'],['RALLY','#83441b'],['K-ZONE','#126277']]
+ for(const [k,j] of [16,44,69,111,136,164].entries()){
+  const [label,color]=signs[(k+i)%signs.length]
+  const slope=(wall[j+7]-wall[j-7])/70
+  g.save();g.translate(j*5,wall[j]-fence/2);g.transform(1,slope,0,1,0,0)
+  const h=min(19,fence-6)
+  rect(-42,-h/2,84,h,color);rect(-42,-h/2,3,h,'#ffe391')
+  ink(label,0,h*.28,min(12,h*.78),'#ffffff')
+  g.restore()
+ }
+ rect(414,wall[90]-fence+2,72,fence-2,'#183254')
+ ink(d[2]+' M',450,wall[90]-fence*.5+5,min(fence*.59,14),'#f8ecd0')
  under(edge(0),'#88492f');under(edge(10),grass)
  for(const x of [7,893])rect(x-2,top-38,4,wall[x<450?1:179]-top+39,'#ffcf4b')
  const Y=dome?836:799,dy=dome?232:300,dx=dome?220:246

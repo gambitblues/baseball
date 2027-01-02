@@ -73,8 +73,8 @@ function game(G, h, a, r, opt = {}) {
         const bt = L[t].seq[idx[t]++ % 9], o = bt.o, p = now[f], R = o.r, Q = p.r, x = o.x, full = base.every(Boolean), men = base.filter(Boolean).length, late = inn >= 7, before = [...sc];
         // 도루
         if (base[0] && !base[1] && r() < (.05 + Math.max(0, base[0].o.r.s) * .138) * ((T[t].tc || TC).steal)) {
-          const run = base[0], C = g.at.포수.o; if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
-          else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
+          const run = base[0], C = g.at.포수.o; if (r() < .71 + (T[t].co || NO).run + run.o.r.s * .05 - C.r.d * .1) { run.o.x.SB++; base[1] = run; base[0] = null; note({t: 'sb', id: run.o.id, c: C.id, p: p.id, mine: t === us, inn, out, w: late ? 2 : .5}); }
+          else { run.o.x.CS++; C.x.cs = (C.x.cs || 0) + 1; base[0] = null; out++; pl[f].o++; p.x.O++; note({t: 'cs', id: run.o.id, c: C.id, p: p.id, mine: f === us, inn, out, end: out === 3, w: late ? 3 : 1}); if (out === 3) { idx[t]--; break; } }
           if (base[1] === run) C.x.sba = (C.x.sba || 0) + 1; else C.x.sba = (C.x.sba || 0) + 1;
         }
         x.PA++; pl[f].bf++; const tire = pl[f].o > Math.max(Q.st, 9) ? -.25 : 0, z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .13 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h] * gust;
@@ -96,12 +96,12 @@ function game(G, h, a, r, opt = {}) {
         }
         oa(e0);
         if (r() < (gb ? .03 : .008) * Math.exp(-.32 * def) * (near.o.r.err || 1)) {
-          near.o.x.E++; const sc0 = sc[t]; for (let i = 2; i >= 0; i--) if (base[i]) { base[i].e = base[i].e || out === 2; if (i === 2) { score(base[2], bt, 0); base[2] = null; } else if (!base[i + 1]) adv(i, i + 1); } if (!base[0]) base[0] = {...bt, p, e: true}; note({t: 'e', id: near.o.id, pos: near.pos, mine: f === us, inn, n: sc[t] - sc0, off: walkoff, w: (sc[t] > sc0 ? 2.5 : .6) + (late ? 1.5 : 0) + (walkoff ? 4 : 0), th: gb}); continue;
+          near.o.x.E++; const sc0 = sc[t]; for (let i = 2; i >= 0; i--) if (base[i]) { base[i].e = base[i].e || out === 2; if (i === 2) { score(base[2], bt, 0); base[2] = null; } else if (!base[i + 1]) adv(i, i + 1); } if (!base[0]) base[0] = {...bt, p, e: true}; note({t: 'e', id: near.o.id, pos: near.pos, p: p.id, mine: f === us, inn, n: sc[t] - sc0, off: walkoff, w: (sc[t] > sc0 ? 2.5 : .6) + (late ? 1.5 : 0) + (walkoff ? 4 : 0), th: gb}); continue;
         }
         if (gb && base[0] && out < 2 && r() < .4 - R.s * .06 - cb.tac) { x.GDP++; p.x.O += 2; pl[f].o += 2; out += 2; const sec = near.pos === '유격수' || near.pos === '3루수' ? '2루수' : '유격수'; base[0] = null; if (base[2] && out < 3) { score(base[2], bt, 0); base[2] = null; } if (base[1] && out < 3) adv(1, 2); note({t: 'dp', id: near.o.id, pos: near.pos, sec: g.at[sec].o.id, p: p.id, v: o.id, mine: f === us, inn, full, end: inn >= 9 && out === 3, w: (out === 3 ? 1 : .3) + (full ? 2 : 0) + (late && Math.abs(sc[0] - sc[1]) <= 2 ? 2 : 0) + (inn >= 9 && out === 3 ? 2 : 0)}); continue; }
         out++; p.x.O++; pl[f].o++;
         if (out < 3) { if (!gb && base[2] && r() < .5) { x.AB--; score(base[2], bt, 1); base[2] = null; } else if (gb) { if (base[2] && r() < .42) { score(base[2], bt, 1); base[2] = null; } if (base[1] && !base[2] && r() < .6) adv(1, 2); if (base[0] && !base[1] && r() < .5) adv(0, 1); } }
-        else if (late && men && gb && Math.abs(sc[0] - sc[1]) <= 2) note({t: 'go', id: near.o.id, pos: near.pos, v: o.id, mine: f === us, inn, end: inn >= 9, w: 2 + def + (inn >= 9 ? 1.5 : 0)});
+        else if (late && men && gb && Math.abs(sc[0] - sc[1]) <= 2) note({t: 'go', id: near.o.id, pos: near.pos, p: p.id, v: o.id, mine: f === us, inn, end: inn >= 9, w: 2 + def + (inn >= 9 ? 1.5 : 0)});
         const c = pl[f]; if (c.r >= 6 && out < 3) change(f, inn);
       }
       line[t].push(runs);

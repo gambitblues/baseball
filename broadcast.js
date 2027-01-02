@@ -45,7 +45,7 @@ const Broadcast = (() => {
     const close = Math.abs(score[0] - score[1]) <= 1;
     const tense = !!(prefix || e.full || e.n === 4 && type === 'hr' || close && (fall || e.inn >= 7 || type === 'sv'));
     const venue = Lg.of(s.G.names[home ? 0 : op]);
-    const pitcher = type==='dp' ? e.p : type==='hr' ? e.v : ['k','bk','sp','sv'].includes(type) ? e.id : null;
+    const pitcher = ['dp','go','e','sb','cs'].includes(type) ? e.p : type==='hr' ? e.v : ['k','bk','sp','sv'].includes(type) ? e.id : null;
     const batter = type==='hr' ? e.id : ['k','bk','go','dp'].includes(type) ? e.v : null;
     const hitter = s.G.ps[batter], thrower = s.G.ps[pitcher];
     const defender=s.G.ps[runner?e.c:e.id],baseRunner=runner?s.G.ps[e.id]:null;
@@ -57,6 +57,7 @@ const Broadcast = (() => {
     const clash=Math.hypot(...[1,3,5].map(i=>channel(alt,i)-channel(road,i)))<115;
     const weather = !fall && s.se.m === 3 && !venue.dome ? 'rain' : 'game';
     return {
+      topSpeed:thrower?.r && globalThis.__found ? globalThis.__found.topVelo(thrower) : undefined,
       gust:day?.gust,runCount:e.n,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
       defender:e.pos?person(defender):undefined,
       skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,

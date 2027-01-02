@@ -6,10 +6,12 @@
   root.classList.toggle('app', app);
   // 뒤로 가기: 화면 끝에서 밀거나 뒤로 단추를 누르면 전 단계로 간다. 갈 곳이 없으면 한 번 더 눌러야 나간다.
   // 브라우저에서 열었을 때도 켠다. 꺼 두면 게임 밖 빈 화면으로 나가 버린다
-  if (top) {
+  // 홈 화면에 넣은 아이폰에서는 켜지 않는다. 아이폰은 기록을 쌓는 순간의 화면을 찍어 두었다가 밀 때 그 사진을 보여 준다.
+  // 그래서 밀면 빈 화면이 떴다. 기록이 없으면 아이폰이 끼어들지 않고 turn.js의 밀기만 남는다
+  if (top && navigator.standalone !== true) {
     const guard = () => { try { if (!history.state || history.state.g !== 1) history.pushState({g: 1}, ''); } catch (e) {} };
     let bye = 0;
-    if (app) guard(); addEventListener('pointerup', () => { if (!bye) guard(); }); addEventListener('keydown', () => { if (!bye) guard(); });
+    addEventListener('pointerup', () => { if (!bye) guard(); }); addEventListener('keydown', () => { if (!bye) guard(); });
     addEventListener('popstate', e => {
       if (e.state && e.state.g === 1) return;
       const b = [...document.querySelectorAll('#card .go[data-a="back"],#card .go[data-a="cancel"]')].at(-1);

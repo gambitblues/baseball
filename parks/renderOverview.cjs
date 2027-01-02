@@ -24,9 +24,19 @@ async function build(){
       if(keys.length&&!keys.includes(venue.look))continue
       const team=Object.keys(art.clubs)[i],club=art.clubs[team]
       const mark='data:image/svg+xml;base64,'+fs.readFileSync('photos/mark-'+team+'.svg','base64')
-      const output=await page.evaluate(opts=>bake(opts),{arc:overviewArc(venue.dome),i,venue,team,club,mark})
+      const landscape='data:image/webp;base64,'+fs.readFileSync('parks/skies/'+venue.look+'.webp','base64')
+      const output=await page.evaluate(opts=>bake(opts),{arc:overviewArc(venue.dome),i,venue,team,club,mark,landscape})
       for(const [view,data] of Object.entries(output)){
-        await sharp(Buffer.from(data,'base64')).webp({quality:85}).toFile('parks/'+venue.look+'-'+view+'.webp')
+        const file='parks/'+venue.look+'-'+view+'.webp'
+        let frame=sharp(Buffer.from(data,'base64'))
+        if(view==='turf'){
+          // Keep the existing player's silhouette and the foreground chalk mask.
+          const old=await sharp(file).ensureAlpha().raw().toBuffer()
+          const sky=await frame.ensureAlpha().raw().toBuffer()
+          for(let j=0;j<1000*320*4;j+=4)sky.copy(old,j,j,j+3)
+          frame=sharp(old,{raw:{width:1000,height:563,channels:4}})
+        }
+        await frame.webp({quality:90}).toFile(file)
       }
       console.log(venue.look)
     }

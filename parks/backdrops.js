@@ -129,6 +129,26 @@ export function paintSky(cfg,seed,pitch){
     glow(x,y,r,t){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,t);g.addColorStop(1,'#fff0');rect(x-r,y-r,r*2,r*2,g)}
   };
   rect(0,0,960,1000,gradient(0,242,p.skyTop,p.skyHorizon));
+  if(cfg.panorama){
+    const photo=cfg.panorama;
+    const height=960*photo.height/photo.width;
+    // The pitching camera sees a shallow sliver of sky behind home.
+    // Keep the landmarks above the top row on each camera.
+    const bottom=pitch?134:301;
+    c.save();
+    if(pitch)c.setTransform(1.5,0,0,1.5,0,0);
+    const depth=pitch?height*.67:height;
+    c.drawImage(photo,0,bottom-depth,960,depth);
+    rect(0,bottom,960,540,p.wallColor);
+    if(cfg.weather==='rain')rect(0,0,960,bottom,'#394e6585');
+    else if(cfg.weather==='night'&&cfg.id!=='science')rect(0,0,960,bottom,'#0a173891');
+    if(cfg.type==='dome'){
+      c.scale(1,pitch?.25:.68);
+      BACKDROP_MODULES.dome_truss_roof(kit,cfg);
+    }
+    c.restore();
+    return canvas;
+  }
   if(!kit.night){
     kit.glow(291,103,206,'#ffebce94');
     if(cfg.timeOfDay==='sunset')kit.oval(284,137,30,30,'#ffebac');

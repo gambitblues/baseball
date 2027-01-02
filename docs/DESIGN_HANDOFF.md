@@ -171,3 +171,9 @@ node tests/broadcast.cjs
 - 안타는 직선타, 땅볼, 빗맞은 안타, 강한 땅볼, 담장 맞는 2루타로 갈리고 뜬공은 보통, 담장 앞, 달려가며, 다이빙으로 갈린다(`plan.look`). 지켜본 삼진은 `m.looking`. 마지막 컷은 각도가 셋이다.
 - 홈런은 타구 크기가 셋이다. 담장을 살짝 넘을 때만 뛰어오르고(`plan.near`), 크게 넘어가면 서서 바라본다.
 - 타자 시야 판(`batters-eye`)을 담장 뒤로 옮겼다. 담장 앞에 있어서 중견수가 통과했다. 야수는 담장 1m 앞에서 멈춘다(`fenceIn`). `node parks/checkWall.cjs`로 잰다.
+
+### 16개 구장 원경과 조명
+- `parks/skies/<look>.webp`는 구장 구조물과 간판을 제외한 1904×816(21:9) 원경이다. 구장 순서 대신 리그의 `look`을 쓴다. 대전 science는 야경, 전주 hanok과 제주 islands는 노을, 나머지는 주간이다.
+- `prepareStadium`이 현재 구장의 그림 한 장을 미리 읽는다. 실시간 중계와 날씨용 렌더러는 이 그림을 공유한다. 로딩 중에는 기존 배경을 쓰고, 디코딩이 끝나면 해당 구장의 하늘 텍스처만 갱신한다. 다른 구장으로 바뀌었거나 그림을 불러오지 못하면 갱신하지 않는다.
+- 전경·빈 관중석·우천·타석 합성용 그림은 `CHROMIUM=/usr/bin/chromium node parks/renderOverview.cjs`로 만든다. 타석 합성용 그림은 기존 `-turf.webp`의 투명 영역과 하단 그라운드를 보존하므로 원본을 지우지 않는다. 타석과 투수 시점은 구장 번들을 빌드한 뒤 `CHROMIUM=/usr/bin/chromium node parks/renderStadium.cjs`로 만든다. 두 명령 모두 끝에 구장 키를 붙여 일부만 만들 수 있다.
+- `node tests/broadcast.cjs`는 원경 16장의 규격과 중복을 확인한다. `parks/checkReplay.cjs`는 미리 디코딩한 경우와 구장 생성 후 디코딩이 끝나는 경우를 번갈아 검사한다.

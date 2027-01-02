@@ -32,8 +32,10 @@ function fieldMaterial(ground,soil,anisotropy){
       if(turfType==='checker')cut=band(u)*band(v);
       if(turfType==='radial')cut=band(hypot(u,v));
     }
-    const t=soil?.14+.12*n:.5+.36*cut;
-    for(let j=0;j<3;j++)img.data[idx*4+j]=dark[j]+(light[j]-dark[j])*t+n*(soil?27:turfType==='artificial'?10:17);
+    // Low frequency variation survives mip mapping at outfield distances.
+    const mottling=sin(u*1.8+sin(v*2.4))*cos(v*1.6)+.5*sin(u*.66-v*.72);
+    const t=soil?.16+.14*n+.055*mottling:.5+.42*cut+.067*mottling;
+    for(let j=0;j<3;j++)img.data[idx*4+j]=dark[j]+(light[j]-dark[j])*t+n*(soil?34:turfType==='artificial'?11:21);
     img.data[idx*4+3]=255;grain[idx]=128+195*n;
   }
   ctx.putImageData(img,0,0);
@@ -72,13 +74,24 @@ export class StadiumBuilder {
     }
     this.skies=new Map();
   }
-  loadStadium(id,weather='game'){
+  loadStadium(id,weather='game',panorama){
     const original=STADIUM_CONFIGS[id];
     if(!original)throw Error('Unknown stadium: '+id);
     if(!EYES.includes(original.palette.batterEyeColor))throw Error('Unsafe batter eye');
     for(const key of original.backdrops)if(!BACKDROP_MODULES[key])throw Error('Unknown backdrop: '+key);
     this.disposeCurrent();
-    const cfg=this.cfg={...original,palette:{...original.palette}};
+    const cfg=this.cfg={...original,id,weather,palette:{...original.palette}};
+    if(panorama?.naturalWidth)cfg.panorama=panorama;
+    else if(panorama){
+      panorama.decode().then(()=>{
+        if(this.cfg!==cfg||!this.root)return;
+        cfg.panorama=panorama;
+        for(const [view,sky] of this.skies){
+          sky.image=paintSky(cfg,this.seed,view==='pitch');
+          sky.needsUpdate=true;
+        }
+      }).catch(()=>{}); // Keep the procedural backdrop on a failed request.
+    }
     const p=cfg.palette;
     if(cfg.type==='outdoor'&&weather==='rain'){
       Object.assign(p,{skyTop:'#48637D',skyHorizon:'#9EADB9',fogColor:'#8899AD',fogDensity:.003,sunIntensity:1.3});
@@ -90,7 +103,9 @@ export class StadiumBuilder {
     this.materials=new Map();this.unitBox=new T.BoxGeometry();
     const {sun,hemi}=this.lighting;
     sun.color.set(p.sunColor);sun.intensity=p.sunIntensity;sun.castShadow=true;
-    sun.position.set(-26,44,25);hemi.color.set(p.skyTop).lerp(new T.Color('white'),.66);
+    if(cfg.timeOfDay==='sunset')sun.position.set(-42,23,21);
+    else sun.position.set(-26,44,25);
+    hemi.color.set(p.skyTop).lerp(new T.Color('white'),.66);
     hemi.groundColor.set(cfg.ground.dirtBase);hemi.intensity=1.65;
     sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-38,right:38,top:40,bottom:-40,near:.5,far:140});
@@ -222,7 +237,9 @@ export class StadiumBuilder {
             matrix.setPosition(x,y+.77*s,Z);caps.setMatrixAt(j,matrix);caps.setColorAt(j,tint.set(sample()));j++;
           }
         }
-        const X=sign*72*s,Z=z+dir*18*s;
+        // Keep the gate, observation deck, whale and setting sun clear of the truss.
+        const span={gate:[56,72],science:[57,83],whale:[72,56],islands:[58,72]}[this.cfg.id];
+        const X=sign*(span?.[sign*dir>0?0:1]??72)*s,Z=z+dir*18*s;
         if(this.cfg.type!=='dome'){
           for(const dx of [-1,1]){
             this.box(X+dx*s,20*s,Z,s*.38,40*s,s*.42,'#62758b');
@@ -257,7 +274,7 @@ export class BroadcastRig {
     this.builder=new StadiumBuilder(this.scene,{sun,hemi},this.renderer);
     this.camera=new T.PerspectiveCamera(360*Math.atan(270/764)/PI,960/540,.15,420);
   }
-  loadStadium(id,weather){return this.builder.loadStadium(id,weather)}
+  loadStadium(id,weather,panorama){return this.builder.loadStadium(id,weather,panorama)}
   frame(view){
     const pitch=view==='pitch',cam=this.camera;
     this.builder.setView(view);

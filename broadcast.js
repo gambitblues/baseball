@@ -11,6 +11,9 @@ const Broadcast = (() => {
   // Regular-season days carry four to six plays in order (season.js scenes). `at` picks one of them.
   // The postseason carries up to nine; after skipping several days the plays come from all of them (a reel).
   const sequence = s => { if (!s || (s.tab || 'now') !== 'now') return null; const a = s.step === 'day' ? s.se.today?.plays : s.step === 'fall' ? (s.ps.live ? s.ps.today : s.ps.last)?.plays : null; return a?.length ? a : null; };
+  // While the text relay runs, nothing plays by itself: live.js asks for one scene at a time.
+  let solo = null, seenAll = false;
+  const watching = s => !!s && !!(s.step === 'day' ? s.se?.watch : s.step === 'fall' ? s.ps?.watch : 0);
   function match(s, page, at) {
     if (!s || page || (s.tab || 'now') !== 'now') return;
     const fall = s.step === 'fall', ps = s.ps;
@@ -23,9 +26,9 @@ const Broadcast = (() => {
     const e = list?.[at] || q?.play || (!fall && s.se.evs?.find(x => x.d === q.d && Year.CLIP(x) === q.clip)) || {};
     const op = e.op ?? (day ? day.h || day.a : fall ? ps.last.op : row?.[1]);
     const home = e.home ?? (day ? day.h === 0 : row?.[2]);
-    const more = !!list && at < list.length - 1;
+    const relay = watching(s), more = !relay && !!list && at < list.length - 1;
     // The board shows a running score until the last play of the game on screen.
-    const live = !!list && (more || !fall && e.d != null && e.d !== q.d);
+    const live = !!list && (relay ? !['sp','sv'].includes(e.t) : more || !fall && e.d != null && e.d !== q.d);
     const final = live && e.sc || e.fin || (row && row.slice(3,5));
     const score = final ? (home ? [final[1],final[0]] : final) : day?.sc;
     if (!op || !score) return;
@@ -942,6 +945,7 @@ const Broadcast = (() => {
     button.textContent = index === 3 && !current.more ? '다시 보기' : manual() ? '다음 장면' : '건너뛰기';
     // More plays from the same game follow after a short hold on the result.
     if (index === 3 && current.more && !manual()) timer = setTimeout(advance, 1500);
+    if (index === 3 && solo) { button.textContent = '계속'; timer = setTimeout(endSolo, 1400); return; }
     if (index === 3 && !current.more) seq.done = true;
     if (index < 3 && !manual()) {
       const times = current.tense ? [1250,1750,750] : [950,1400,520];
@@ -967,8 +971,22 @@ const Broadcast = (() => {
   function advance() {
     if (current?.more) restage(seq.i + 1);
   }
+  function endSolo() {
+    clearTimeout(timer);
+    const done = solo?.done; solo = null;
+    if (held) show(...held);
+    done?.();
+  }
+  // Show one scene, then hide and call back. null cancels without calling back.
+  function playOne(s, i, done) {
+    if (!s) { clearTimeout(timer); solo = null; if (held) show(...held); return false; }
+    solo = {i, done}; current = null; seq = {key:'', i:0}; show(s, '');
+    if (!current) { solo = null; return false; }
+    return true;
+  }
   function replay() {
     if (!current) return;
+    if (solo) return frame < 3 ? cut(3) : endSolo();
     if (frame < 3 && manual()) return cut(frame + 1);
     if (frame === 3 && current.more) return advance();
     // The button restarts a finished game, or jumps from any earlier cut to the final result.
@@ -982,13 +1000,15 @@ const Broadcast = (() => {
   };
   const game = (kit, view) => pic('photos/game/' + kit + '-' + view + '.webp');
   function show(s, page) {
-    const list = !page && sequence(s), key = !list ? '' : s.step === 'fall' ? 'f' + s.y + ':' + s.ps.st + ':' + (s.ps.live ? s.ps.today.i : 'end') : s.y + ':' + s.se.today.d + (s.se.today.reel ? 'r' : '');
+    const relay = watching(s), list = !page && (!relay || solo) && sequence(s), key = !list ? '' : s.step === 'fall' ? 'f' + s.y + ':' + s.ps.st + ':' + (s.ps.live ? s.ps.today.i : 'end') : s.y + ':' + s.se.today.d + (s.se.today.reel ? 'r' : '');
     // Opening another page and coming back keeps the place; a finished game stays on its last result.
     if (s && !list && !page && (s.tab || "now")==="now" && seq.key)seq={key,i:0};
-    if (key && key !== seq.key) seq = {key, i: 0};
+    if (key && key !== seq.key) seq = {key, i: seenAll && !relay ? 99 : 0, done: seenAll && !relay};
+    if (!relay) seenAll = false;
     held = [s, page];
-    const first = list && seq.i ? 2 : 0;
-    const m = list ? match(s, page, Math.min(seq.i, list.length - 1)) : match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
+    if (list && !relay) seq.i = Math.min(seq.i, list.length - 1);
+    const first = list && (relay || seq.i) ? 2 : 0;
+    const m = relay ? list && match(s, page, Math.min(solo.i, list.length - 1)) : list ? match(s, page, seq.i) : match(s, page), tv = get('tv'), clip = get('clip'), board = get('score');
     tv.hidden = board.hidden = !m;
     if (!m) {
       clearTimeout(timer);
@@ -1063,5 +1083,5 @@ const Broadcast = (() => {
       }).catch(() => { if (current === m && frame === first) cut(3); });
     }
   }
-  return {match, show, replay};
+  return {match, show, replay, solo: playOne, seen: () => { seenAll = true; }};
 })();

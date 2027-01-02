@@ -1,0 +1,29 @@
+/* 문자중계 */
+.lvh{margin-bottom:8px}
+.lv{position:sticky;top:0;z-index:1;background:#092755;color:#fff;border-radius:12px;padding:8px 16px;margin-bottom:16px;font-variant-numeric:tabular-nums}
+.lvb{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:8px;text-align:center;font-weight:700}
+.lvb>b{font-size:var(--t5);line-height:1.2;min-width:1.2em}
+#lvi{font-size:var(--t1);color:#ffe28a}
+.lvs{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:var(--t1)}
+.lvs svg path{fill:none;stroke:#9cc3ea;stroke-width:1.5}
+.lvs svg path.on{fill:#ffd259;stroke:#ffd259}
+#lvo,#lvw{min-width:7.5em}#lvw{text-align:right}
+#lvf{list-style:none;margin:16px 0 0;padding:0}
+#lvf li{padding:8px 0;border-bottom:1px solid var(--line)}
+#lvf li>span{display:block}
+#lvf em{display:block;font-style:normal;color:var(--muted)}
+#lvf .hd{background:#e4f2ff;color:#0b3266;padding:8px 16px;border-radius:8px;border:0;margin-top:8px}
+#lvf .hd em{color:#0b3266}
+#lvf .chg{color:var(--muted)}
+#lvf .up,#lvf .dn{font-weight:700;padding-left:8px;border-left:4px solid #0b56b6}
+#lvf .dn{border-left-color:var(--red)}
+#lvf .s{display:inline-block;background:#092755;color:#fff;border-radius:4px;padding:0 8px;margin-left:8px}
+.wp{margin:8px 0}.wp svg{display:block;width:100%;height:auto}
+.wp polyline{fill:none;stroke:var(--color-primary);stroke-width:2.5;stroke-linejoin:round}
+.wp .mid{stroke:var(--edge);stroke-dasharray:4 4}
+.wp .inn{position:relative;height:1.6em;font-size:var(--t1);color:var(--muted)}.wp .inn span{position:absolute;white-space:nowrap}
+.wp .inn{overflow:hidden}.lvb .lt{word-break:keep-all;overflow-wrap:anywhere;min-width:0}@media(max-width:359px){.lv{padding:8px}.lvb .lt{font-size:var(--t1)}}
+@media(max-width:859px){.lv{top:calc(64px + env(safe-area-inset-top,0px))}}
+@media(prefers-reduced-motion:no-preference){#lvf li:first-child{animation:lvin .2s ease-out}@keyframes lvin{from{opacity:0;transform:translateY(-8px)}}}
+#lvp,#lvr{text-align:center;font-size:var(--t1);color:#cfe3f7;min-height:1.6em}
+.st.two{grid-template-columns:1fr 1fr}

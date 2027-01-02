@@ -19,7 +19,13 @@ const Stats = (() => {
       memo = {G, d: G.day, b: all.filter(q => !('O' in q.x) && q.x.PA >= G.day * 3.1).sort((x, y) => Sim.ops(y.x) - Sim.ops(x.x)), p: all.filter(q => 'O' in q.x && q.x.O >= G.day * 3).sort((x, y) => Sim.era(x.x) - Sim.era(y.x))}; }
     const P = 'O' in p.x, a = P ? memo.p : memo.b, i = a.indexOf(p); if (i < 0) return P ? '' : p.x.PA >= 40 ? '<p class="dim">규정타석에 못 미쳐요.</p>' : '';
     return `<p class="dim">${P ? '규정이닝' : '규정타석'}을 채운 ${a.length}명 가운데 ${P ? '평균자책' : 'OPS'} <b>${i + 1}위</b></p>`; };
+  // 그해의 값어치: WAR와 WPA
+  let worth = null;
+  const value = (G, p) => { if (!G.day || p.t < 0 || !(p.x.PA > 40 || p.x.O > 30)) return ''; const H = globalThis.__hist; if (!H) return ''; if (!worth || worth.G !== G || worth.d !== G.day) worth = {G, d: G.day, L: H.rate({G}).L}; const s1 = (v, n) => (v < 0 ? '-' : '') + Math.abs(v).toFixed(n), w = H.war(p, worth.L);
+    return `<dl class="st two"><div><dt>WAR</dt><dd>${s1(w, 1)}</dd></div><div><dt>WPA</dt><dd>${p.x.WPA === undefined ? '-' : s1(p.x.WPA, 2)}</dd></div></dl>`; };
+  // 불펜의 팔 상태
+  const arm = (p, day) => { const t = Sim.tired(p, day), yes = p.u >= day - 1; return p.dl ? '부상' : t >= .45 ? '쉬어야 해요' : t >= .15 ? '무거워요' : yes ? '어제 던졌어요' : '쌩쌩해요'; };
   // 같은 값은 같은 순위
   const order = a => { let r = 0; return a.map((x, i) => (r = i && a[i - 1].v === x.v ? r : i + 1)); };
-  return {form, rank, month, place, order};
+  return {form, rank, month, place, order, value, arm};
 })();

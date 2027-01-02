@@ -23,3 +23,5 @@ body:not([data-page=title]) #install{display:none}
 #mvt{display:block;width:100%;margin:0 0 16px;padding:8px 16px;border:1px solid var(--edge);border-radius:8px;background:#fff;color:var(--text);font:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
 /* 처음 화면의 버전 */
 .ver{margin:8px 0 0;text-align:center;font-size:var(--t1);color:var(--muted);font-variant-numeric:tabular-nums}
+/* 던지는 공 */
+.pt{margin-bottom:0}.pt th:first-child{text-align:left}

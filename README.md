@@ -46,6 +46,7 @@ sh tests/pages.sh        # 공개 주소에 올리기
 node tests/press16.cjs   # 어느 팀을 맡아도 기자 질문이 나오는지
 node tests/wind.cjs      # 바람이 센 구장
 node tests/plays.cjs     # 한 경기의 장면 넷에서 여섯
+node tests/pitch.cjs     # 투수마다 정해진 구종
 node tests/saves.cjs     # 이어하기, 새로 하기, 저장 칸
 node tests/fixed.cjs     # 전체 검수에서 고친 문제가 다시 생기지 않는지
 node tests/nod.cjs       # 구단주 재가: 종류와 믿음에 따라 답이 다른지

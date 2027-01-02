@@ -8,6 +8,24 @@ const GROUP = {all: ['전체', () => 1], sp: ['선발', p => p.pos === '선발�
 const trait = (p, k) => { const r = rng(H(41, k, p.n.charCodeAt(0), p.n.charCodeAt(1), p.n.charCodeAt(2) || 7, Math.round((p.z || [0])[0] * 50))); return g(r); };
 // 카드에 적는 최고 구속. 중계 화면의 구속도 이것을 넘지 않는다(broadcast.js)
 const topVelo = p => Math.round(velo(p) + 3.5);
+// ── 구종 ── 투수마다 서너 개. 처음 볼 때 정해서 선수에 적어 두고(p.pk) 평생 간다. [열쇠, 비중%]
+// 열쇠와 속도 차이(직구 150km 기준)는 중계의 parks/ReplayPhysics.js와 같아야 한다(tests/pitch.cjs)
+const PITCH = {fourSeam: ['포심', 0], twoSeam: ['투심', -4], sinker: ['싱커', -6], cutter: ['커터', -7], slider: ['슬라이더', -15], sweeper: ['스위퍼', -22], curve: ['커브', -31], change: ['체인지업', -19], splitter: ['스플리터', -11], fork: ['포크', -16], knuckle: ['너클', -40]};
+const arsenal = (p, year) => {
+  if (!pit(p)) return []; if (p.pk) return p.pk;
+  const r = rng(H(77, p.n.charCodeAt(0), p.n.charCodeAt(1), p.n.charCodeAt(2) || 7, Math.round((p.z || [0])[0] * 50), Math.round((p.z || [0, 0])[1] * 50))), pick = a => { let x = r() * a.reduce((t, q) => t + q[1], 0); for (const [k, w] of a) if ((x -= w) < 0) return k; return a[0][0]; };
+  const TWIN = [['twoSeam', 'sinker'], ['splitter', 'fork'], ['slider', 'sweeper']], n = r() < (p.pos === '선발투수' ? .75 : .25) ? 4 : 3, out = [], can = k => !out.includes(k) && !TWIN.some(t => t.includes(k) && t.some(q => out.includes(q))), add = a => { a = a.filter(q => q[1] && can(q[0])); if (a.length) out.push(pick(a)); };
+  // 스위퍼는 그 공을 배우며 자란 세대부터
+  const young = (year || 2010) - (p.age || 25) >= 1998, bend = [['slider', 48], ['curve', 27], ['cutter', 10], ['sweeper', young ? 15 : 0]], off = [['change', 46], ['splitter', 26], ['fork', 22], ['knuckle', .4]], fast = [['twoSeam', 30], ['sinker', 22], ['cutter', 20]];
+  out.push(pick([['fourSeam', 84], ['twoSeam', 9], ['sinker', 7]])); add(bend); add(off); if (n > 3) add([...fast, ...bend, ...off.slice(0, 1)]);
+  // 직구를 가장 많이, 나머지는 뒤로 갈수록 적게. 둘째와 셋째는 사람마다 순서가 다르다
+  if (r() < .45) [out[1], out[2]] = [out[2], out[1]];
+  const w = out.map((k, i) => i ? Math.round(([0, 22, 13, 6][i] + r() * 6) * (k === 'knuckle' ? .3 : 1)) : 0); w[0] = 100 - w.reduce((a, b) => a + b, 0); return p.pk = out.map((k, i) => [k, w[i]]);
+};
+// 카드에 적는 표: 이름, 비중, 평균 구속
+const pitches = (p, year) => arsenal(p, year).map(([k, w]) => ({k, n: PITCH[k][0], w, v: Math.round(topVelo(p) - 3.5 + PITCH[k][1])}));
+// 중계에서 던지는 공. 비중대로 고르되 삼진을 잡는 공은 변화구가 더 많다. 같은 장면은 늘 같은 공이다
+const thrown = (p, year, key, strike) => { const a = arsenal(p, year).map(([k, w]) => [k, strike && PITCH[k][1] < -6 ? w * 2 : w]); if (!a.length) return; let x = rng(H(78, ...[...(p.n + key)].map(c => c.charCodeAt(0))))() * a.reduce((t, q) => t + q[1], 0); for (const [k, w] of a) if ((x -= w) < 0) return k; return a[0][0]; };
 const sense = p => p.sn ?? (p.sn = r2(trait(p, 1) * .6 + p.r.b * .35)), velo = p => Math.round((146.5 + p.r.k * 2.6 + (p.z || [0])[0] * 1.5 + trait(p, 2) * 1.6 - Math.max(0, (p.age || 25) - 31) * .35) * 10) / 10;
 const range = p => p.r.s * .45 + p.r.d * .5 + trait(p, 3) * .3, arm = p => p.r.d * .35 + trait(p, 4) * .75 + (p.pos === '우익수' || p.pos === '3루수' || p.pos === '포수' ? .3 : 0), hands = p => p.r.d * .6 + trait(p, 5) * .45;
 function raw(p) { const z = p.z || [0, 0, 0]; return pit(p) ? [['컨트롤', p.r.b - .5 * z[1]], ['커맨드', p.r.p * .55 + p.r.b * .35 + p.r.h * .3], ['구위', p.r.k + .4 * z[0]], ['구속', (velo(p) - 146) / 3.2], ['변화구', p.r.h * .5 + p.r.k * .35 + trait(p, 6) * .5]] : [['컨택', p.r.h * .55 + p.r.k * .6 - .45 * z[0]], ['파워', p.r.p * .7 + z[0] * .75], ['주루', p.r.s], ['수비', p.r.d * 1.25], ['야구센스', sense(p)]]; }
@@ -72,7 +90,7 @@ function convert(s, id, b) { const q = s.cv = s.cv && s.cv.y === s.y ? s.cv : {y
 // 낯선 자리에 서면 수비가 나빠진다. 익힌 만큼 덜하다
 function cost(p, pos) { if (pos === '지명타자' || !p.np || pit(p)) return 0; const k = p.mp && p.mp[pos] || (p.np === pos ? 1 : KIN(p.np, pos) * .62 + clamp(sense(p), -1, 1.5) * .05); return k >= .97 ? 0 : (1 - k) * 1.9; }
 const tier = (s, p) => { const a = (s.fd ? Object.values(s.G.ps) : Object.values(s.G.ps).filter(q => q.t >= 0 && !q.farm)).filter(q => pit(q) === pit(p) && (!pit(p) || (q.pos === '선발투수') === (p.pos === '선발투수'))), v = q => (pit(q) ? Sim.lvl(q) : bat(q)) + g(hx(s, q, 12)) * err(s) * .03, me = v(p); return Math.round(a.filter(q => v(q) < me).length / (a.length || 1) * 100); };   // 백분위
-return {topVelo, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, tier, velo, sense, taste};
+return {topVelo, PITCH, arsenal, pitches, thrown, air, ROUNDS, CLUB, MIX, GROUP, NEED, raw, seen, glove, project, worth, bat, pool, create, turnOf, left, mine, over, err, ranks, roll, pick, auto, lottery, ai, KIN, SPOT, home, odds, word, convert, cost, tier, velo, sense, taste};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./world.js'), () => require('./club.js'), () => require('./style.js'), () => require('./career.js'), () => require('./squad.js'), () => require('./abroad.js'), () => require('./season.js')] : [{rng, D}, Sim, World, () => globalThis.__club, () => globalThis.__style, () => Career, () => globalThis.__squad, () => Abroad, () => Year]));
 globalThis.__found = Found;
 if (typeof module !== 'undefined') module.exports = Found;

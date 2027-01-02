@@ -14,7 +14,7 @@ const Panels = (() => {
     sct:'scout', dev:'training', pr:'press', adm:'finance'
   };
   const pages = {
-    menu:'lobby', sv:'lobby', org:'lobby', role:'lobby', find:'lobby', rep:'lobby',
+    home:'desk', fin:'finance', menu:'lobby', sv:'lobby', org:'lobby', role:'lobby', find:'lobby', rep:'lobby',
     office:'desk', winter:'desk', event:'desk', card:'desk', off:'desk', conv:'desk',
     dep:'manager', slot:'manager', style:'manager', roster:'manager',
     ana:'analysis', now:'analysis', trade:'operations', td:'operations',

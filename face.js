@@ -25,7 +25,7 @@ function svg(key, kind = 'plain', o = {}) {
 const LETTER = {라이온스: 'L', 돌핀스: 'D', 베어스: 'B', 이글스: 'E', 자이언츠: 'G', 타이거즈: 'T', 트윈스: 'W', 히어로즈: 'H', 엘리펀트: 'P', 스왈로즈: 'S', 팔콘스: 'F', 팬서스: 'N', 오르카스: 'O', 라이노스: 'R', 스탤리언스: 'A', 시호크스: 'K'}, letter = name => LETTER[String(name || '').split(/\s/)[1]] || '';
 // 사진이 없는 사람. 구단에 속하지 않은 선수, 직원, 학생, 아직 계약하지 않은 외국인
 const blank = () => `<svg viewBox="0 0 80 80" aria-hidden="true" class="nop"><rect width="80" height="80" fill="#e2e1dd"/><circle cx="40" cy="32" r="13" fill="#c9c7c0"/><path d="M14 80q2-28 26-28t26 28z" fill="#c9c7c0"/></svg>`;
-const OWN = {ow: 62, o1: 41, o2: 58, o3: 60, o4: 63, o5: 36, o6: 64, o7: 52, o8: 66, o9: 48, oa: 46, ob: 66, oc: 59, od: 44, oe: 63, of: 67}, LADY = ['o1', 'o4', 'o7', 'ob', 'od', 'oe'];
+const OWN = {ow: 62, o1: 47, o2: 58, o3: 60, o4: 63, o5: 54, o6: 64, o7: 52, o8: 66, o9: 55, oa: 52, ob: 66, oc: 59, od: 49, oe: 63, of: 67}, LADY = ['o1', 'o4', 'o7', 'ob', 'od', 'oe'];
 // 구단에서 일하는 사람. 선수였던 사람은 선수 때 얼굴 그대로다
 const person = (w, field, l) => svg(w.pid ? w.n + w.pid : w.n + w.id, field ? 'train' : 'office', {age: w.age, letter: field ? l : '', fem: w.fem});
 // 누구인지 보고 옷을 고른다. 사진은 열여섯 구단의 선수와 코치, 프런트, 기자에게만 있다(docs/PEOPLE.md)

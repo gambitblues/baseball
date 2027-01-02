@@ -15,7 +15,9 @@
     guard();
     addEventListener('popstate', () => {
       const b = [...document.querySelectorAll('#card .go.main[data-a^="pg:"],#card .go[data-a="back"],#card .go[data-a="cancel"]')].at(-1);
-      if (b) { b.click(); return guard(); }
+      const at = document.body.dataset.page, club = document.querySelector('#bar [data-club]');
+      if (at !== 'home' && b) { b.click(); return guard(); }
+      if (at !== 'home' && club && club.textContent === '단장실') { club.click(); return guard(); }
       const t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.textContent = '한 번 더 누르면 나가요'; document.body.append(t);
       clearTimeout(bye); bye = setTimeout(() => { t.remove(); guard(); }, 2000);
     });

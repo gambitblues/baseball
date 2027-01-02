@@ -18,11 +18,14 @@ const windOf = q => q.gust > 1.12 ? ' 바람이 외야 쪽으로 불어 타구�
 const tiredLine = s => { const G = s.G, a = G.teams[0].rp.map(i => G.ps[i]).filter(p => p && !p.dl && Sim.tired(p, G.day) >= .3); return a.length ? `<p>불펜에서 ${a.map(p => p.n).join(', ')}, 팔이 무거워요.</p>` : ''; };
 const span = n => n > 90 ? '올해는 어려워요' : n > 24 ? '두 달쯤 걸려요' : n > 14 ? '3주쯤 걸려요' : '2주쯤 걸려요';
 // ── 정규시즌의 하루 ──
-const day = () => {
+// 단장실에 놓는 오늘 할 일
+const today = () => S().step === 'day' && !S().se.watch ? day(1) : '';
+const day = (only) => {
   if (S().se.watch) return Live.html(S());
   const s = S(), se = s.se, G = s.G, q = se.today, d = G.day, T = G.teams[0], next = d < 144 ? Lg.today(G.cal || (G.cal = Lg.plan(G.names, G.ord, G.seed * 7 + (G.salt || 0) | 0)), d).find(x => x.includes(0)) : null, op = next && (next[0] === 0 ? next[1] : next[0]), sp = t => { const a = G.teams[t].sp; return G.ps[a[d % a.length]]; }, riv = next && Lg.rival(G.names[0], G.names[op]), era = p => p.x.O ? ` (${Sim.era(p.x).toFixed(2)})` : '';
   let h = ''; if (q) { const me = q.sc[q.us], it = q.sc[1 - q.us], o = q.us ? q.a : q.h; h += `<h2 tabindex="-1">${ct(o)}에 ${me}-${it} ${res(me, it)}</h2><p>${Days.say(Days.game(s, q.d))}, ${q.us ? '홈' : Lg.of(G.names[o]).park}.${windOf(q)} ${Lg.NAME[Lg.lg(G.names[0])]} ${Sim.rank(G)}위, ${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}</p>${board(q)}<p class="dim">${wl(q)}</p>${fold(q)}${Live.flow(s, q)}` + (q.t.length ? `<div class="night"><p>${(q.t.join('').length > 105 ? q.t.slice(0, 1) : q.t).map(t => t.replace(/ \d+-\d+ (승리|패배|무승부)\.$/, '').replace(/^\S+전 /, '')).join('<br>')}</p></div>` : '') + q.hurt.map(x => `<p class="note">${x[1]}, ${x[2]} 부상. ${span(x[3])}.</p>`).join('') + (q.back.length ? `<p class="note">${q.back.join(', ')}, 부상에서 돌아왔어요.</p>` : ''); }
   else h += `<h2 tabindex="-1">${se.m === 0 ? '내일 개막해요' : Year.MONTH[se.m] + '이 시작돼요'}</h2><p>${Lg.NAME[Lg.lg(G.names[0])]} ${d ? Sim.rank(G) + '위, ' : ''}${T.w}승 ${T.l}패.</p>`;
+  if (only) return next ? `<div class="paper"><b>다음 경기 ${Days.say(Days.game(s, d))}</b><br>${ct(op)}, ${next[0] === 0 ? '홈' : '원정'}. 선발 ${sp(0).n} 대 ${sp(op).n}</div><div class="hm">${btn('dy:1', '하루를 보낸다', '', 'main')}${btn('dy:l', '경기를 본다')}${btn('dy:w', '이번 주')}${btn('dy:m', '이달 말까지')}</div>` : '';
   const to = s.to && Trade.open(s) ? s.to.a.length : Trade.open(s) ? Trade.offers(s).length : 0;
   return h + (next ? `<div class="paper"><b>다음 경기 ${Days.say(Days.game(s, d))}</b><br>${ct(op)}, ${next[0] === 0 ? '홈' : '원정'}${riv ? `. ${riv.n}` : ''}<br>선발 ${sp(0).n}${era(sp(0))} 대 ${sp(op).n}${era(sp(op))}</div>` : '') + tiredLine(s) + (next ? btn('dy:l', '경기를 본다', '문자중계') : '') + btn('dy:1', '하루를 보낸다', '', 'main') + btn('dy:w', '이번 주를 보낸다') + btn('dy:m', '이달 말까지 보낸다') + ((se.bx || []).length > 1 ? btn('pg:box:1', '지난 경기 박스스코어', `${se.bx.length - 1}경기`) : '') + (to ? btn('pg:trade', '트레이드 제안', to + '건') : '') + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '');
 };
@@ -53,5 +56,5 @@ function act(k, a) { const s = S(), [, b, c] = a.split(':'), C = s.cw;
     // 여러 날을 넘겼으면 그동안의 장면을 모아서 보여 준다
     if (g > 1) { s.se.today.plays = Year.reel(all); s.se.today.reel = 1; } return 'top'; } }
 const V = {fcamp: () => { const c = S().cw; return c.end ? campEnd() : c.set ? camp() : roster(); }, roster: () => roster(), camp: () => S().cw.end ? campEnd() : camp(), exh, day};
-return {boxes, V, act, fallDay, ACTS: ['cm', 'ex', 'exu', 'dy']};
+return {today, boxes, V, act, fallDay, ACTS: ['cm', 'ex', 'exu', 'dy']};
 };

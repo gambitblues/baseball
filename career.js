@@ -24,7 +24,9 @@ function make(s, r, t, pos, age, q, pt) {
 function grow(G, p, r, coach, old) {
   p.age++; const a = p.age, l = Sim.lvl(p), gap = p.pt - l, play = p.farm ? .6 : clamp(pit(p) ? p.x.O / 330 : p.x.PA / 420, 0, 1), K = keys(p), g = () => Sim.gauss(r), was = l; let step = 0;
   if (a <= 28 && gap > .05) { step = gap * (.14 + r() * .24) * (.45 + .75 * play) * (coach || 1) * SO().grow(p, 1); if (!p.farm && play > .45 && l < -.75 && r() < .42) { step = -.12; p.pt -= .35; p.cold = 1; } }
-  const ag = a - SO().young(p); if (ag >= 32) step = -(.05 + .045 * (ag - 31)) * (.5 + r() * 1.1) * (old || 1) * SO().grow(p, -1); const bu = SO().burst(p, r); if (bu) { step += bu; p.pt += bu; } K.forEach(k => p.r[k] += step + g() * .1 - (k === 's' && a > 29 ? .09 : 0)); if (pit(p) && a >= 33) p.r.st -= .3;
+  // 꺾이는 나이는 사람마다 다르고, 늦게 꽃피는 선수는 서른 안팎에 더 좋아진다(soul.js)
+  const late = SO().late(p), ag = a - SO().turn(p) + 32; if (ag >= 32) step = -(.05 + .045 * (ag - 31)) * (.5 + r() * 1.1) * (old || 1) * SO().grow(p, -1); if (!late && a >= 37) step -= (.05 + .03 * (a - 37)) * (old || 1); if (late && a >= 28 && a <= 33) { const up = .05 + r() * .09; step += up; p.pt += up; }
+  const bu = SO().burst(p, r); if (bu) { step += bu; p.pt += bu; } K.forEach(k => p.r[k] += step + g() * .1 - (k === 's' && a > 29 ? .09 : 0)); if (pit(p) && a >= 33) p.r.st -= .3;
   p.up = Sim.lvl(p) - was; if (a > 28) p.pt = Sim.lvl(p);
 }
 // 팀마다 자리를 다시 짠다. 좋은 선수가 주전이 되고, 모자라면 새 얼굴이 들어온다
@@ -144,7 +146,7 @@ EV.post = {if: s => A().POST.if(s), rep: 1, mk: s => A().POST.mk(s), go: (s, e, 
 // 구단주도 일흔이면 물려준다
 const heir = (s, c) => {
   let o = L.own[c], age = OWNER_AGE[c] + s.y; const f = o.f;
-  for (let g = 1; age >= 70; g++, age -= 33) { const r = rng(s.seed + c.charCodeAt(0) * 77 + (g - 1) * 5003), fem = r() < .5, n = Sim.kname(r, Y0 - 32 + (g - 1) * 33), two = ['지안', '수아', '은서', '나연', '하영', '민서', '다은', '예린'], nm = fem ? pick(r, two) : n.slice(-2); o = {...o, n: o.n[0] + nm, d: `${o.n} 구단주의 뒤를 이은 ${fem ? '딸' : '아들'}`, f: f + 'j' + (g > 1 ? g : '') + (fem ? 'f' : 'm'), ...L.heir[(g - 1 + c.charCodeAt(0)) % L.heir.length]}; } return o;
+  for (let g = 1; age >= 70; g++, age -= 33) { const r = rng(s.seed + c.charCodeAt(0) * 77 + (g - 1) * 5003), fem = r() < .5, n = Sim.kname(r, Y0 - 32 + (g - 1) * 33), two = ['지안', '수아', '은서', '나연', '하영', '민서', '다은', '예린'], nm = fem ? pick(r, two) : n.slice(-2); o = {...o, n: o.n[0] + nm, d: `${o.co} 회장, ${o.n} 전 회장의 ${fem ? '딸' : '아들'}`, f: f + 'j' + (g > 1 ? g : '') + (fem ? 'f' : 'm'), ...L.heir[(g - 1 + c.charCodeAt(0)) % L.heir.length]}; } return o;
 };
 const own = s => heir(s, LG().city(s.G ? s.G.names[0] : '인천')), boss = s => own(s).n;
 function event(s) { const r = R(s, 30 + (s.ev || []).length), k = Object.keys(EV).filter(k => !(s.ev || []).includes(k) && (EV[k].rep || s.cd['ev' + k] === undefined || s.y - s.cd['ev' + k] >= 3) && EV[k].if(s)); if (!k.length) return null; const c = pick(r, k); (s.ev = s.ev || []).push(c); s.cd['ev' + c] = s.y; return {k: c, ...EV[c].mk(s)}; }

@@ -41,8 +41,16 @@ function lineup(G, T, r) {
 // 안타에 주자가 한 베이스 더 가는 비율: 단타에 1루에서 3루, 단타에 2루에서 홈, 2루타에 1루에서 홈. 2사면 공이 맞자마자 뛴다
 const MORE = (n, i, out) => n === 1 ? i === 0 ? .27 : out === 2 ? .82 : .5 : out === 2 ? .53 : .34;
 // ── 피로 ── 던진 공의 수가 쌓이고 날마다 풀린다. 0이면 쌩쌩하고 1이면 쉬어야 한다
-const load = (p, day) => p && p.fl ? p.fl[0] * Math.pow(.6, Math.max(0, day - p.fl[1])) : 0, tired = (p, day) => Math.max(0, Math.min(1, (load(p, day) - 12) / 22));
+const load = (p, day) => p && p.fl ? p.fl[0] * Math.pow(.6, Math.max(0, day - p.fl[1])) : 0, tired = (p, day) => Math.max(0, Math.min(1, (load(p, day) - 12 - 3.5 * stam(p)) / 22));
+// 던지는 손과 치는 쪽: R 오른쪽, L 왼쪽, S 양쪽. 포수와 내야수는 반드시 오른손으로 던진다(기획자). 한 번 정하면 그 사람에게 남는다
+const INF_ = /포수|루수|유격|내야/, hands = p => { const inn = INF_.test(p.np || '') || INF_.test(p.pos || ''); if (p.hd) return p.hd[0] === 'L' && inn ? p.hd = 'RL' : p.hd; let h = 2166136261; for (const c of String(p.n) + 'hand') h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; const u = (h >>> 0) / 4294967296, v = (Math.imul(h, 0xc2b2ae35) >>> 0) / 4294967296; return p.hd = 'st' in (p.r || {}) || /투수/.test(p.pos || '') ? u < .27 ? 'LL' : v < .09 ? 'RL' : 'RR' : !inn && u < .27 ? 'LL' : v < .33 ? 'RL' : v < .345 ? 'RS' : 'RR'; };
+const HAND = {RR: '우투우타', RL: '우투좌타', LL: '좌투좌타', RS: '우투양타'};
+// 손만 보면 같은 손끼리는 투수가, 다른 손이면 타자가 조금 낫다. 하지만 던지는 공에 따라 뒤집히기도 한다(found.js의 split). 모두 더하면 0이다
+const side = (o, p) => { const b = hands(o)[1], t = hands(p)[0], q = FND().split(p); return b === t ? (b === 'L' ? -.17 : -.06) + .003 - q[1] : (b === 'L' ? .09 : .1) + .003 - q[0]; };
+// 스태미너: 사람마다 타고난다(평균 0, 대략 -2에서 2). 선발은 더 오래 던지고, 불펜은 이어 던져도 덜 지친다
+const stams = new WeakMap(), stam = p => { if (!p || !p.r || p.r.st === undefined) return 0; let v = stams.get(p); if (v === undefined) { const u = k => { let h = k * 7919 + 17; for (const c of String(p.n)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); for (const z of p.z || []) h = Math.imul(h ^ Math.round(z * 50), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; }; v = Math.round((u(1) + u(2) + u(3) - 1.5) * 200) / 100; stams.set(p, v); } return v; };
 // ── WPA ── 타석 앞뒤로 이길 확률이 얼마나 바뀌었나. 타자가 얻은 만큼 투수가 잃는다. 실책이면 투수 대신 그 야수가 잃는다
+const FND = () => typeof module !== 'undefined' ? require('./found.js') : globalThis.__found || Found;
 const SHP = () => typeof module !== 'undefined' ? require('./shape.js') : globalThis.__shape;
 const WE = () => typeof module !== 'undefined' ? require('./we.js') : globalThis.__we;
 function credit(G, pb, end) {
@@ -57,7 +65,7 @@ function game(G, h, a, r, opt = {}) {
   const blow = G.world ? 0 : LG().of(G.names[h]).wind || 0, gust = blow ? 1 + blow * (r() * 2 - 1) : 1;
   // 선발은 네 경기를 쉬어야 다시 던진다
   const pick = t => { let s = G.ps[T[t].sp[(opt.sp ? opt.sp[t] : day) % T[t].sp.length]]; if (!opt.sp && !G.world && s.sd !== undefined && day - s.sd < 4) s = T[t].sp.map(i => G.ps[i]).filter(q => q && !q.dl && (q.sd === undefined || day - q.sd >= 4)).sort((a, b) => (a.sd ?? -9) - (b.sd ?? -9))[0] || T[t].rp.map(i => G.ps[i]).filter(q => q && !q.dl && !(q.u >= day - 1)).at(-1) || s; if (!opt.sp && r() < .03 + (s.z || Z0)[2] * .42) { const q = [5, 6, 4].map(i => G.ps[T[t].rp[i]]).find(q => q && !q.dl && !(q.u >= day - 2)); if (q) { q.u2 = q.u; q.u = day; return q; } } return s; };
-  const now = [pick(0), pick(1)], usedP = [[now[0]], [now[1]]], pl = [0, 1].map(t => ({o: 0, r: 0, bf: 0, h: 0, k: 0, goal: (now[t].r.st < 8 ? 12 : now[t].r.st + 1.1 + (T[t].tc || TC).leash) + gauss(r) * 3.2})), lead = {w: null, l: null}; let svOf = null;
+  const now = [pick(0), pick(1)], usedP = [[now[0]], [now[1]]], pl = [0, 1].map(t => ({o: 0, r: 0, bf: 0, h: 0, k: 0, goal: (now[t].r.st < 8 ? 12 : now[t].r.st + 1.1 + 1.4 * stam(now[t]) + (T[t].tc || TC).leash) + gauss(r) * 3.2})), lead = {w: null, l: null}; let svOf = null;
   // 박스스코어: 우리 경기만, 경기 전 기록과 뒤의 기록을 빼서 만든다
   const bx = us < 0 ? null : {b: L.map(l => l.seq.map(q => [q.o, q.pos, {...q.o.x}])), p: now.map(p => [[p, {...p.x}]])};
   const first = [now[0], now[1]], start = [pl[0], pl[1]]; now.forEach(p => { p.x.G++; p.x.GS++; if (!opt.sp && !G.world) p.sd = day; });
@@ -98,7 +106,7 @@ function game(G, h, a, r, opt = {}) {
         }
         open('go', inn, t, out, base, o.id, p.id);
         // 지친 팔: 그날 오래 던졌거나, 며칠 사이에 많이 던졌거나
-        x.PA++; pl[f].bf++; const tire = (pl[f].o > Math.max(Q.st, 9) ? -.25 : 0) - .42 * (pl[f].tw || 0), z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .13 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h] * gust;
+        x.PA++; pl[f].bf++; const tire = (pl[f].o > Math.max(Q.st, 9) ? -.25 : 0) - .42 * (pl[f].tw || 0), z = o.z || Z0, zc = z[0] < 0 ? z[0] * .62 - .1 : z[0], y = p.z || Z0, W = G.env || Z0, cb = T[t].co || NO, cp = T[1 - t].co || NO, cl = SL && (opt.big || late && Math.abs(sc[0] - sc[1]) <= 2), eb = cb.bat + side(o, p) + (cl ? SL.clutch(o) : 0), ep = cp.pit + (cl ? SL.clutch(p) : 0), u = r(), bb = inv(LB + .3 * R.b - .3 * (Q.b + tire) + .3 * (eb - ep) + .17 * z[1] + .26 * y[1] - .045 + (W.bb || 0)), k = inv(LK - .34 * R.k + .32 * (Q.k + tire) - .34 * eb + .32 * ep + .33 * zc + .16 * y[0] + .1 * y[1] + (W.k || 0) - .12), hr = inv(LH - .13 + ceil(.5 * R.p + .78 * z[0]) + .5 * eb - .34 * ep - .34 * (Q.p + tire) + (W.hr || 0)) * G.park[h] * gust;
         const adv = (i, j) => { base[j] = base[i]; base[i] = null; };
         if (u < bb + BASE.hbp) { tag(u < bb ? 'bb' : 'hb'); if (u < bb) { x.BB++; p.x.BB++; } if (full) { score(base[2], bt, 1); base[2] = base[1]; base[1] = base[0]; } else if (base[0] && base[1]) { adv(1, 2); adv(0, 1); } else if (base[0]) adv(0, 1); base[0] = {...bt, p}; if (walkoff) note({t: 'wb', id: o.id, mine: t === us, inn, w: 5}); continue; }
         x.AB++;
@@ -158,6 +166,6 @@ const rank = (G, t = 0) => 1 + div(G, t).findIndex(x => x.i === t);
 // 기록
 const f3 = v => isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-', ip = o => `${Math.floor(o / 3)}${o % 3 ? '.' + o % 3 : ''}`;
 const avg = x => x.H / x.AB, obpOf = x => (x.H + x.BB) / (x.AB + x.BB || 1), slgOf = x => (x.H + x.D + 2 * x.T + 3 * x.HR) / x.AB, ops = x => obpOf(x) + slgOf(x), era = x => x.ER * 27 / x.O, whip = x => (x.H + x.BB) * 3 / x.O;
-return {load, tired, part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
+return {hands, HAND, side, stam, load, tired, part, club, weather, style, game, day, table, div, rank, pct, POS, B, P, zero, f3, ip, avg, ops, obpOf, slgOf, era, whip, gauss, lvl, kname, BORN};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D});
 if (typeof module !== 'undefined') module.exports = Sim;

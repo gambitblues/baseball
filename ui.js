@@ -165,7 +165,7 @@ const V = {
   month: () => {
     const se = s.se, T = s.G.teams[0], k = s.tab || 'now', top = `<h2 tabindex="-1">${Year.MONTH[se.m]}이 끝났어요</h2><p>${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${Lg.NAME[Lg.lg(team())]} ${se.ranks.at(-1)}위</p>` + tabs();
     if (k !== 'now') return top + sheet(k);
-    return top + Stats.month(s, cells) + (se.mv || []).map(x => `<p class="note">감독이 ${Year.jo(x[1], '을', '를')} 1군에 올리고 ${Year.jo(x[2], '을', '를')} 내렸어요.</p>`).join('') + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + ((se.bx || []).length ? btn('pg:box:0', '박스스코어', `최근 ${se.bx.length}경기`) : '') + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
+    return top + Stats.month(s, cells) + (se.mv || []).map(x => `<p class="note">감독이 ${Year.jo(x[1], '을', '를')} 1군에 올리고 ${Year.jo(x[2], '을', '를')} 내렸어요.</p>`).join('') + `<div class="night"><p class="dim">${se.m === 3 ? (Lg.of(team()).dome ? '지붕에 빗소리가 나는 날' : '비 오는 날') : '이달의 장면'}</p><p>${se.scene.t}</p></div>` + papers(se.paper.slice(0, 3)) + (D => D.length ? btn('pg:box', '박스스코어', `올해 ${D.length}경기`) : '')(Year.boxDays(se)) + btn('pg:pr:news', '기사와 팬 반응', `${(s.md || []).filter(x => x.y === s.y && x.m === se.m).length}건`) + (Talk.open(s) ? btn('pg:rm:gm', '단장실에 손님이 와 있어요', Talk.open(s) + '명') : '') + (se.m === 3 && !s.f.visit ? `<p class="q">경기 끝나고 누구를 만날까요?</p>` + s.cast.map(c => s.G.ps[c.id]).filter(p => p && p.t === 0 && !p.farm && !s.mem.some(m => m.k === 'hang' && m.id === p.id)).slice(0, 2).map(p => btn('visit:' + p.id, p.n)).join('') + btn('visit:s', '혼자 있기') : (se.m === 3 ? `<p>${VISIT()}</p>` : '') + btn('card', se.m === 5 ? '신인 지명 회의로' : '이번 달 결정하기', '', 'main'));
   },
   card: () => {
     if (s.se.card.k === 'draft') return Office.draft(s.se.card);
@@ -211,10 +211,20 @@ const move = i => { touched = true; at = Math.max(0, Math.min(143, Math.round(i)
 const point = e => { const g = e.target.closest('#run'); if (!g) return; const r = g.getBoundingClientRect(); move((e.clientX - r.left - 40) / (r.width - 48) * 143); };
 // 화면이 바뀌면 키보드 위치를 새 제목으로 옮긴다. 말을 들었을 때는 그 말만 읽어 준다
 let draft = '';
+// 지나온 화면. 옆으로 밀면 하나 앞으로 돌아간다. 같은 화면 안에서 달이나 경기를 넘긴 것은 쌓지 않는다
+let trail = [];
+const kin = p => /^(box|sched|roster:p|find:\w+)/.exec(p)?.[0] || (/^roster/.test(p) ? 'roster' : p);
+function step5() {
+  const n = trail.length, last = trail[n - 1]; if (!s || scr) { trail = []; return; } if (last && last.p === pg) return;
+  if (pg === 'home' || !pg || !last || s.step !== last.st) { trail = [...(pg && pg !== 'home' ? [{p: canHome() ? 'home' : '', st: s.step}] : []), {p: pg, st: s.step}]; if (last && !last.p && pg && pg !== 'home' && last.st === s.step) trail[0] = last; return; }
+  if (n > 1 && trail[n - 2].p === pg) trail.pop(); else if (kin(last.p) === kin(pg)) last.p = pg; else trail.push({p: pg, st: s.step}); if (trail.length > 30) trail.splice(1, 1);
+}
+const prev5 = () => trail.length > 1 && trail.at(-1).p === pg && !['cut', 'refill'].includes(pg) ? trail.at(-2) : null;
 function draw(top, focus) {
+  if (trail.length) trail.at(-1).y = [scrollY, $('desk').scrollTop];
   if (pg) draft = '';
-  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (pg === 'home' && !canHome()) pg = ''; if (!pg) Office.leave(); bar();
-  Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && /^box/.test(pg) ? Daily.boxes(+pg.split(':')[1] || 0) : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
+  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (pg === 'home' && !canHome()) pg = ''; if (!pg) Office.leave(); step5(); bar();
+  Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && /^box/.test(pg) ? Daily.boxes(pg.split(':')[1], pg.split(':')[2]) : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
   chart(); Live.sync(s, pg || scr);
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
@@ -277,7 +287,7 @@ function act(a) {
   if (k === 'look' || k === 'say' || k === 'im') { const n = document.querySelector('.said .new'); if (n) n.scrollIntoView({block: 'nearest'}); }
 }
 // 밀어서 옆방으로
-Turn.init({at: () => pg, ok: () => canHome() && !scr && !(s.step === 'day' && s.se.watch && !pg) && !(s.step === 'fall' && s.ps && s.ps.watch && !pg), to: (p, done) => { if (p && p !== 'home') Office.via(); pg = p; draw(true, !!done); if (done) say5(); }, say: () => { const h = document.querySelector('#card h2'); if (h) h.focus({preventScroll: true}); say5(); }});
+Turn.init({at: () => pg, ok: () => (canHome() || !!(s && pg)) && !scr && !(s.step === 'day' && s.se.watch && !pg) && !(s.step === 'fall' && s.ps && s.ps.watch && !pg), prev: () => { const q = prev5(); return q ? q.p : null; }, to: (p, done) => { const q = prev5(), y = q && q.p === p && q.y; if (p && p !== 'home' && (pg === 'home' || !pg)) Office.via(); pg = p; draw(true, !!done); if (y) { scrollTo(0, y[0]); $('desk').scrollTop = y[1]; } if (done) say5(); }, say: () => { const h = document.querySelector('#card h2'); if (h) h.focus({preventScroll: true}); say5(); }});
 function say5() { const h = document.querySelector('#card h2'); $('live').textContent = h ? h.textContent : ''; }
 $('again').addEventListener('click', Broadcast.replay);
 // 두 번 눌린 것은 막고, 다른 단추를 빨리 누른 것은 받는다

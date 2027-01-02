@@ -1,4 +1,4 @@
-// 단장실에서 밀어서 옆방으로. 손가락을 따라 종이가 넘어가고, 덜 밀면 되돌아온다. 게임 규칙은 모른다
+// 단장실에서 밀어서 옆방으로, 다른 화면에서 옆으로 밀면 전 단계로. 손가락을 따라 종이가 넘어가고, 덜 밀면 되돌아온다. 게임 규칙은 모른다
 const Turn = (() => {
   const WAY = {l: 'roster:1', r: 'fin', u: 'sched', d: 'org'}, BACK = {l: 'r', r: 'l', u: 'd', d: 'u'}, NAME = {l: '선수단', r: '재정', u: '일정', d: '조직도'};
   // 종이가 붙어 있는 변과 도는 쪽
@@ -6,7 +6,7 @@ const Turn = (() => {
   const $ = id => document.getElementById(id), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const side = pg => Object.keys(WAY).find(k => WAY[k].split(':')[0] === pg.split(':')[0]);
   // 지금 화면에서 그쪽으로 밀면 어디로 가나
-  const dest = (pg, w) => { if (pg === 'home') return WAY[w]; if (pg === '') return w === 'l' || w === 'r' ? WAY[w] : null; const k = side(pg); return k && BACK[k] === w ? 'home' : null; };
+  const dest = (pg, w) => { if (pg === 'home') return WAY[w]; if (pg === '') return w === 'l' || w === 'r' ? WAY[w] : null; const k = /^roster:p/.test(pg) ? null : side(pg); if (k && BACK[k] === w) return 'home'; return (w === 'l' || w === 'r') && go && go.prev ? go.prev() : null; };
   let go = null, sheet = null, G = null;
   const drop = () => { if (sheet) sheet.remove(); sheet = null; };
   // 지금 화면을 한 장 베껴서 위에 덮는다
@@ -22,14 +22,16 @@ const Turn = (() => {
   function play(w, to) { if (!go) return; if (calm()) return go.to(to, true); const leaf = lift(w); pose(leaf, w, 0); go.to(to, true); glide(leaf, w, 0, 1, drop); }
   // ── 손가락 ──
   const atTop = () => scrollY <= 1 && $('desk').scrollTop <= 1, atEnd = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2 && $('desk').scrollTop + $('desk').clientHeight >= $('desk').scrollHeight - 2;
-  const slides = e => { for (let n = e; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
+  // 옆으로 넘겨 보는 표 위에서는 표가 먼저 움직인다. 표가 맨 왼쪽이면 오른쪽으로 미는 것은 돌아가기다
+  const alone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const slides = (e, w) => { for (let n = e; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return w !== 'r' || n.scrollLeft > 1; return false; };
   function down(e) { G = null; if (!go || sheet || e.touches.length > 1 || !go.ok() || e.target.closest('#run,input,textarea')) return; const t = e.touches[0]; G = {x: t.clientX, y: t.clientY, el: e.target, top: atTop(), end: atEnd(), side: t.clientX < 24 || t.clientX > innerWidth - 24, t: e.timeStamp};
     // 넘기는 동안 눌린 자리가 새로 그려지면 창까지 소식이 안 온다. 눌린 것에 직접 건다
     const q = e.target, off = () => { q.removeEventListener('touchmove', drag); q.removeEventListener('touchend', off); q.removeEventListener('touchcancel', off); up(); }; q.addEventListener('touchmove', drag, {passive: false}); q.addEventListener('touchend', off); q.addEventListener('touchcancel', off); }
   function drag(e) {
     if (!G) return; const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
     if (!G.w) { if (Math.hypot(dx, dy) < 12) return; const flat = Math.abs(dx) > Math.abs(dy) * 1.4, tall = Math.abs(dy) > Math.abs(dx) * 1.4, w = flat ? dx < 0 ? 'l' : 'r' : tall ? dy < 0 ? 'u' : 'd' : '', to = w && dest(go.at(), w);
-      if (!to || flat && (G.side || slides(G.el)) || w === 'u' && !G.end || w === 'd' && !G.top || e.touches.length > 1) { G = null; return; }
+      if (to === null || flat && (G.side && !alone() || slides(G.el, w)) || w === 'u' && !G.end || w === 'd' && !G.top || e.touches.length > 1) { G = null; return; }
       G.w = w; G.from = go.at(); G.to = to; G.scroll = [scrollY, $('desk').scrollTop]; if (!calm()) { G.leaf = lift(w); pose(G.leaf, w, 0); go.to(to); } }
     if (e.cancelable) e.preventDefault(); const d = {l: -dx, r: dx, u: -dy, d: dy}[G.w], span = (G.w === 'l' || G.w === 'r' ? innerWidth : innerHeight * .6) * .8; G.p = Math.max(0, Math.min(1, (d - 12) / span)); if (G.leaf) pose(G.leaf, G.w, G.p); G.v = (d - (G.d || 0)) / Math.max(1, e.timeStamp - (G.last || G.t)); G.d = d; G.last = e.timeStamp;
   }

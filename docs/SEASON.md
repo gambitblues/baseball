@@ -25,3 +25,4 @@
 
 ## 고친 뒤
 `node tests/season.cjs`가 글과 경기 장면이 같은 일인지, 승패표가 맞는지를 본다. 리그 기록은 `tests/real.cjs`.
+- 박스스코어는 한 시즌 144경기를 모두 `se.bp`에 줄여 둔다(`keepBox`, `boxAt`, 합쳐서 80KB 안쪽). 새 시즌이 시작되면 비운다. 칸을 더하면 `tests/box.cjs`가 원래 것과 같은지 본다.

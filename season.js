@@ -21,6 +21,19 @@ function out(G, id) {
     const c = T.rp.indexOf(id); if (c >= 0) { T.rp.splice(c, 1); T.rp.push(call(t, '불펜투수')); }
   });
 }
+// ── 박스스코어 보관 ── 한 시즌 전 경기를 글자 한 줄씩으로 줄여 둔다. se.bp[경기 날짜 번호] = 줄, se.bn = ['번호 이름', …]
+// 타자 한 칸: 이름 차례 두 자, 포지션 한 자, 기록 여덟 자(36진수), 타율,시즌 홈런. 투수 한 칸: 이름 두 자, 승패 한 자, 기록 여섯 자, 평균자책
+const SPOT = ['포수', '1루수', '2루수', '3루수', '유격수', '좌익수', '중견수', '우익수', '지명타자', '대타', '대주자'], MARK = ['', '승', '패', '세', '홀'], c36 = v => Math.max(0, Math.min(35, v)).toString(36);
+function keepBox(se, q) {
+  if (se.bx) { const old = se.bx; delete se.bx; old.forEach(x => keepBox(se, x)); } if (!q || !q.box) return; const N = se.bn = se.bn || [], at = (id, n) => { const z = id + ' ' + n; let i = N.indexOf(z); if (i < 0) i = N.push(z) - 1; return i.toString(36).padStart(2, '0'); }, side = (a, f) => a.map(l => l.map(f).join(';')).join('/');
+  (se.bp = se.bp || {})[q.d] = [q.h, q.a, q.us, q.sc.join(), q.line.map(l => l.join()).join('/'), [q.W, q.L, q.SV].join(), side(q.box.b, r => at(r[12], r[0]) + c36(SPOT.indexOf(r[1])) + r.slice(2, 10).map(c36).join('') + String(r[10]).replace(/^\./, '') + ',' + r[11]), side(q.box.p, r => at(r[9], r[0]) + c36(MARK.indexOf(r[1])) + r.slice(2, 8).map(c36).join('') + r[8])].join('|');
+}
+function boxAt(se, d) {
+  if (se && se.bx) keepBox(se); const z = se && se.bp && se.bp[d]; if (!z) return null; const [h, a, us, sc, line, who, b, p] = z.split('|'), num = v => v !== '' && !isNaN(v) ? +v : v, [W, L, SV] = who.split(','), side = (x, f) => x.split('/').map(l => l.split(';').map(f)), N = r => { const v = se.bn[parseInt(r.slice(0, 2), 36)], i = v.indexOf(' '); return [v.slice(i + 1), v.slice(0, i)]; }, n36 = r => [...r].map(c => parseInt(c, 36));
+  const bat = r => { const [n, id] = N(r), [v, hr] = r.slice(11).split(','); return [n, SPOT[parseInt(r[2], 36)], ...n36(r.slice(3, 11)), /^\d{3}$/.test(v) ? '.' + v : v, +hr, id]; }, pit = r => { const [n, id] = N(r); return [n, MARK[+r[2]], ...n36(r.slice(3, 9)), r.slice(9), id]; };
+  return {d: +d, h: +h, a: +a, us: +us, sc: sc.split(',').map(Number), line: line.split('/').map(l => l.split(',').map(num)), W, L, SV, box: {b: side(b, bat), p: side(p, pit)}};
+}
+const boxDays = se => { if (se && se.bx) keepBox(se); return Object.keys((se && se.bp) || {}).map(Number).sort((a, b) => a - b); };
 // ── 명장면 ──
 const CLIP = e => e.t === 'bk' ? 'block-h' : e.t === 'k' || e.t === 'sv' || e.t === 'sp' ? 'k-' + (e.mine ? 'h' : 'a') : e.t === 'hr' ? 'hr-' + (e.mine ? 'a' : 'h') : e.t === 'cs' ? 'steal-' + (e.mine ? 'h' : 'a') : e.t === 'sb' ? 'safe-' + (e.mine ? 'a' : 'h') : e.t === 'e' && e.th && ['유격수', '3루수', '2루수'].includes(e.pos) ? 'err-' + (e.mine ? 'h' : 'a') : e.t === 'dp' && e.pos === '2루수' && e.mine ? 'dp-h' : e.t === 'go' && e.pos === '유격수' ? 'out-' + (e.mine ? 'h' : 'a') : null;
 const HITS = n => ['', '솔로', '투런', '쓰리런', '만루'][n] + ' 홈런';
@@ -102,7 +115,7 @@ function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const s
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); if (se.fog) { const p = G.ps[se.fog.id]; if (!p || p.t !== 0) se.fog = null; else if (p.x.GS >= se.fog.gs) { out(G, p.id); p.dl = 1; (G.inj = G.inj || []).push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.hx.out.push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.fog = null; TD().mend(s); } } if ((!s.as || s.as.y !== s.y) && G.day >= DY().brk(s)) allstar(s); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
-  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.pb = g.pb; se.today.plays = scenes(g); { const best = [...se.today.plays].filter(e => e.t !== 'sp').sort((a, b) => (b.dw || .05) - (a.dw || .05)).slice(0, 2).sort((a, b) => a.i - b.i).map(e => tell(G, e)).filter(Boolean); if (best.length) se.today.t = best; }
+  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; keepBox(se, se.today); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.pb = g.pb; se.today.plays = scenes(g); { const best = [...se.today.plays].filter(e => e.t !== 'sp').sort((a, b) => (b.dw || .05) - (a.dw || .05)).slice(0, 2).sort((a, b) => a.i - b.i).map(e => tell(G, e)).filter(Boolean); if (best.length) se.today.t = best; }
   if (G.day >= ENDS[se.m]) finish(s); return se.today;
 }
 function finish(s) {
@@ -220,6 +233,6 @@ function playoff(s, how) {
   done(s, q, {win: z.over, w: c.w}); p.last = {name: q.name, op: q.op, win: z.over === 0, g: c.g, scene: sc, plays: p.today.plays, n: q.n, hi: q.hi === 0, adv: q.adv}; p.live = null; roll(s); return p.last;
 }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };
-return {month(s) { begin(s); while (s.se.on) step(s); }, reel, begin, step, HURT, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, gap, area, tell, CLIP, MONTH, ENDS, F, STEP, jo};
+return {month(s) { begin(s); while (s.se.on) step(s); }, reel, begin, step, HURT, decide, askList, answer, allstar, derby, vs, autumn, playoff, yearOf, newSe, out, give, track, mgr, pitGrid, batGrid, line, lead, gap, area, tell, boxAt, boxDays, CLIP, MONTH, ENDS, F, STEP, jo};
 })(typeof module !== 'undefined' ? require('./rules.js') : {rng, D, person, ours, remember}, typeof module !== 'undefined' ? require('./sim.js') : Sim);
 if (typeof module !== 'undefined') { module.exports = Year; global.Career = require('./career.js'); }

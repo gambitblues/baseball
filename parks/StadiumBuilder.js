@@ -64,6 +64,11 @@ function release(root){
   root.removeFromParent();
   root.clear();
 }
+// Opened straight from a folder, a photograph may be shown but not copied to the graphics card.
+// The painted sky is used then.
+function readable(img){
+  try{const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.drawImage(img,0,0,1,1);g.getImageData(0,0,1,1);return true}catch{return false}
+}
 export class StadiumBuilder {
   constructor(scene,lightingRig,renderer){
     this.scene=scene; this.lighting=lightingRig;this.renderer=renderer;
@@ -82,10 +87,11 @@ export class StadiumBuilder {
     for(const key of original.backdrops)if(!BACKDROP_MODULES[key])throw Error('Unknown backdrop: '+key);
     this.disposeCurrent();
     const cfg=this.cfg={...original,id,weather,palette:{...original.palette}};
-    if(panorama?.naturalWidth)cfg.panorama=panorama;
+    if(panorama?.naturalWidth){if(readable(panorama))cfg.panorama=panorama}
     else if(panorama){
       panorama.decode().then(()=>{
         if(this.cfg!==cfg||!this.root)return;
+        if(!readable(panorama))return;
         cfg.panorama=panorama;
         for(const [view,sky] of this.skies){
           sky.image=paintSky(cfg,this.seed,view==='pitch');
@@ -228,9 +234,10 @@ export class StadiumBuilder {
     for(const rear of [false,true]){
       const z=rear?21:-d.center-5,dir=rear?1:-1,s=rear?.38:1.04;
       const h=rear?2.5:d.wallHeight;
-      this.box(0,h/2,z,230*s,h,.4,p.wallColor);
+      if(rear||!this.bowl)this.box(0,h/2,z,230*s,h,.4,p.wallColor);
       for(const sign of [-1,1]){
-        for(let r=0;r<9;r++){
+        // The moving broadcast bends its own outfield seats round the fence (Perimeter.js).
+        for(let r=0;r<(this.bowl&&!rear?0:9);r++){
           const y=h+s*(.62+r*.91),Z=z+dir*r*s*1.75;
           this.box(sign*66*s,y-.7*s,Z,110*s,s,1.85*s,'#29496a');
           for(let k=0;k<105;k++){
@@ -241,7 +248,7 @@ places.push(new T.Matrix4().makeScale(1.02*s,.98*s,s).setPosition(x,y+.38*s,Z-di
         }
         // Keep the gate, observation deck, whale and setting sun clear of the truss.
         const span={gate:[56,72],science:[57,83],whale:[72,56],islands:[58,72]}[this.cfg.id];
-        const X=sign*(span?.[sign*dir>0?0:1]??72)*s,Z=z+dir*18*s;
+        const X=sign*(span?.[sign*dir>0?0:1]??72)*s,Z=z+dir*(this.bowl&&!rear?27:18)*s;
         if(this.cfg.type!=='dome'){
           for(const dx of [-1,1]){
             this.box(X+dx*s,20*s,Z,s*.38,40*s,s*.42,'#62758b');

@@ -24,12 +24,15 @@ function atlas(){
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
 // places: matrices whose +Z (or -Z) faces the field, one unit tall and half a unit wide.
+// cheer: 0 still, .12 watching, 1 on their feet. Shared by every stand in the park.
+export const FANS={time:{value:0},cheer:{value:.1}};
 export function seatFans(places,seed=1){
   sheet=atlas();
   const geo=new T.PlaneGeometry(1,2),n=places.length,cell=new Float32Array(n*2);
   const mat=new T.MeshStandardMaterial({map:sheet,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:'#ffffff',emissiveMap:sheet,emissiveIntensity:.16});
   mat.onBeforeCompile=s=>{
-    s.vertexShader='attribute vec2 cell;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vMapUv=(uv+cell)*vec2(.125,.25);\n  #ifdef USE_EMISSIVEMAP\n  vEmissiveMapUv=vMapUv;\n  #endif');
+    s.uniforms.fanTime=FANS.time;s.uniforms.cheer=FANS.cheer;
+    s.vertexShader='attribute vec2 cell;uniform float fanTime,cheer;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  float beat=fanTime*(6.+cell.y*.9)+cell.x*2.1+cell.y*3.7+instanceMatrix[3].x*.9;\n  transformed.y+=cheer*(abs(sin(beat))*.62+.3*max(0.,sin(instanceMatrix[3].x*.16-fanTime*3.4)));\n  transformed.x+=cheer*.16*sin(beat*.5)*(position.y+1.);').replace('#include <uv_vertex>','#include <uv_vertex>\n  vMapUv=(uv+cell)*vec2(.125,.25);\n  #ifdef USE_EMISSIVEMAP\n  vEmissiveMapUv=vMapUv;\n  #endif');
   };
   mat.customProgramCacheKey=()=>'fans';
   const mesh=new T.InstancedMesh(geo,mat,n),tint=new T.Color();let s=seed*7919+13;const rand=()=>(s=s*16807%2147483647)/2147483647;

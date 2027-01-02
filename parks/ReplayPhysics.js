@@ -139,6 +139,7 @@ export function planPlay(m,cfg){
     }
     if(!plan.batted)throw Error('No valid home-run trajectory');
     // Only a ball near the top of the fence is worth a leap. The rest are watched.
+    plan.flip=!!m.off||m.runCount===4||(seed+bat*3+(m.inning||1))%3===0;
     plan.near=plan.batted.fence.point.y<cfg.dimensions.wallHeight+3.2;
     plan.end=hit+plan.batted.fence.time+1.35;
   }else if(m.type==='hit'||m.type==='fly'){
@@ -172,6 +173,11 @@ export function planPlay(m,cfg){
     plan.bag=plan.throwAt+plan.throw.duration;
     // The runner who scores crosses the plate just after the ball has been played.
     plan.scoreAt=m.runCount>0?hit+Math.max(plan.pick.time+(caught?2.5:1.55),caught?0:3.5):0;
+    // A single runner coming home on a hit can be a race with the throw. He wins it by a step.
+    if(!caught&&m.runCount===1&&!m.off&&(seed+bat)%2===0){
+      plan.close=true;plan.throw=aimed(plan.pick.point.clone().setY(1.5),new V(.34,.42,.12),plan.throwSpeed*1.06,{wind});
+      plan.scoreAt=Math.max(plan.scoreAt,plan.throwAt+plan.throw.duration-.13);plan.throwAt=plan.scoreAt+.13-plan.throw.duration;plan.bag=plan.scoreAt+.13;
+    }
     plan.end=(plan.scoreAt||plan.throwAt+.55)+1.15;
   }else if(['dp','go','e','out'].includes(m.type)){
     const pos=defense[m.fieldPos]?m.fieldPos:'유격수',from=defense[pos];
@@ -209,5 +215,9 @@ export function planPlay(m,cfg){
     plan.throw=aimed(new V(0,1.21,.79),bases[2].clone().setY(.66),plan.throwSpeed,{wind});
     plan.bag=plan.throwAt+plan.throw.duration;plan.touch=plan.bag+(m.type==='sb'?-.12:.28)-clamp((plan.runSpeed-8.1)*.05,-.06,.06);plan.end=plan.bag+1.24;
   }else plan.end=hit+1.34;
+  // Walk-offs and titles end with everybody on the field.
+  // A grand slam empties the dugout too, for a moment.
+  const slam=m.type==='hr'&&m.runCount===4;
+  if(m.off||m.title||slam){plan.partyAt=plan.end;plan.party=m.title?new V(0,0,-17.2):new V(.2,0,-1.2);plan.end+=m.title?6.3:m.off?3.4:2.3}
   return plan;
 }

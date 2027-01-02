@@ -1,5 +1,5 @@
 import {ready,pickup,stretchAtFirst,brakeAndTag,strideThroughBag,runOut} from './Footwork.js';
-import {closeBowl} from './Perimeter.js';
+import {closeBowl,surround} from './Perimeter.js';
 export * from './FieldingReplay.js';
 export {windup,swingPose,world,hand} from './DiamondMotion.js';
 export * from './ReplayPhysics.js';
@@ -12,12 +12,14 @@ import {windup,swingPose,slideRoute,runThrough,reach,hand,mitt,world,look,gait,c
 import {leadAndReturn,takeBase,supportAssignments,supportMotion} from './TeamMovement.js';
 import {BroadcastCamera} from './BroadcastCamera.js';
 import {Inertia} from './Inertia.js';
-import {nameCard,pitchTag,call} from './Graphics.js';
+import {nameCard,pitchTag,call,paper,champion,splash} from './Graphics.js';
+import {FANS} from './Crowd.js';
 import {studioLight,finish,softBackground,grade} from './Look.js';
 const V=T.Vector3,SOFT=['hero','dugout'];
 const labels={fourSeam:'포심',twoSeam:'투심',slider:'슬라이더',change:'체인지업',splitter:'스플리터',curve:'커브',cutter:'커터',sweeper:'스위퍼',fork:'포크',sinker:'싱커',knuckle:'너클'};
 const breaking=['slider','curve','sweeper','cutter'];
 const ground=(v,y=0)=>v.clone().setY(y);
+const leftSide=p=>p.role==='pitcher'||p.role==='batter'?1:-1;
 const aim=(p,v)=>p.root.rotation.y=Math.atan2(v.x-p.root.position.x,v.z-p.root.position.z);
 
 // Box panels and trusses share geometry. Batch them once, independent of the replay camera.
@@ -59,9 +61,10 @@ function venue(m,hardwareOnly){
   const {builder,renderer}=cached;
   const weather=m.stadium?.includes('-rain')?'rain':m.night&&!m.dome?'night':'game';
   if(cached.key!==m.look+weather){
-    builder.loadStadium(m.look,weather,m.panorama);
+    builder.bowl=true;builder.loadStadium(m.look,weather,m.panorama);
     batch(builder.root);
     closeBowl(builder);
+    builder.beyond=surround(builder);
     cached.key=m.look+weather;
   }
   const small=innerWidth<700||navigator.hardwareConcurrency<=4;
@@ -145,6 +148,8 @@ export class ReplayDirector{
         const on=(m.onBase||[]).filter(b=>b>0&&b<4).sort((a,b)=>b-a),score=m.runCount||0;
         on.forEach((base,i)=>this.runners.push({base,scores:i<score&&base>1,p:add('runner',true,bases[base],i?{}:m.runPlayer)}));
       }else for(let base=this.runner?2:1;base<=occupied;base++)this.runners.push({base,p:add('runner',true,bases[base])});
+      // Team-mates wait in the dugout until it is over.
+      this.mates=[];if(this.plan.party){const ours=m.title?!!m.titleBat:true;for(let i=0;i<9;i++){const q=add('mate',ours,new V(-15-i*.8,0,6+i*.5),m.mates?.[i]||{no:[7,13,22,31,44,52,63,5,18][i]});q.root.visible=false;this.mates.push(q)}}
       this.inertia=new Inertia();this.builder.board?.userData.write(m);this.frameSun(new V(0,0,-9),24);this.time=-1.12;this.acc=0;this.slow=0;this.shake={x:0,y:0,roll:0};
       this.duration=this.plan.end+1.12+.14+(repeat?.57:0);
       this.position(this.time,this.time);
@@ -185,7 +190,12 @@ export class ReplayDirector{
         }
         const k=clamp((h-.39)/.43);
         bat.position.copy(this.dropStart).add(new V(.56*p.side*k,.31*k,k*.25));bat.position.y=mixHeight(this.dropStart.y,k);
-        bat.quaternion.copy(this.dropRot).slerp(new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,.66,0)),k);
+        if(m.type==='hr'&&p.flip){
+          // Let it go high, turning over twice on the way down.
+          const f=clamp((h-.39)/1.05),out=1.5*p.side;
+          bat.position.copy(this.dropStart).add(new V(out*f,2.5*f*(1-f)*1.55+(.05-this.dropStart.y)*f*f,.55*f));
+          bat.quaternion.copy(this.dropRot).premultiply(new T.Quaternion().setFromAxisAngle(new V(.25,0,1).normalize(),-p.side*f*Math.PI*4.5));
+        }else bat.quaternion.copy(this.dropRot).slerp(new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,.66,0)),k);
         const run=h-.39;
         const start=hitter.root.position.clone();
         const angle=hitter.root.rotation.y;
@@ -219,9 +229,10 @@ export class ReplayDirector{
       slideRoute(runner,Math.max(0,h),touch-p.hit,p.friction,false);
       if(cross(touch-.38))j.triggerSlide(runner,{duration:.7,style:'feet'});
     }
-    if(p.outfield||m.type==='out')for(const r of this.runners)takeBase(r.p,r.base,t,m.type==='fly'?p.hit+p.pick.time-.2:p.hit,r.scores?p.scoreAt:0,p.runSpeed*.79);
+    if(p.outfield||m.type==='out')for(const r of this.runners)takeBase(r.p,r.base,t,m.type==='fly'?p.hit+p.pick.time-.2:p.hit,r.scores?p.scoreAt:0,p.runSpeed*.79,p.close);
     else for(const {base,p:extra} of this.runners)leadAndReturn(extra,base,t,p.hit,m.type==='hr',p.runSpeed*.79);
     supportMotion(this,t);
+    if(p.partyAt&&t>p.partyAt){this.m.title?this.champions(t-p.partyAt):this.celebrate(t,cross);return}
     if(h>0){this.attend(t);this.fenceIn()}
     if(cross(p.end-.68)){
       const star=['hr','hit','walk'].includes(m.type)?hitter:(m.type==='fly'||m.type==='out')&&p.scoreAt?this.runners[0]?.p||hitter:m.type==='sb'?runner:m.type==='cs'?pivot:f||pitcher;
@@ -281,6 +292,52 @@ export class ReplayDirector{
       if(h>.45&&!(p.touch&&t<p.throwAt+.3)){catcher.yaw=catcher.yaw??catcher.root.rotation.y;face(catcher,focus,8)}
     }
   }
+  // The title: a row in front of the camera, everybody closes in, three throws into the air.
+  champions(u){
+    const {plan:p,m}=this,c=p.party,hero=m.titleBat?this.mates[0]:this.pitcher,rest=[...this.mates,...(m.titleBat?[]:[this.catcher,this.first,this.pivot])].filter(q=>q!==hero).slice(0,9);
+    if(!this.cheering){
+      this.cheering=true;this.inertia.forget(this.players);this.ball.visible=false;if(this.dropped)this.dropped.visible=false;
+      for(const q of this.players)q.root.visible=q===hero||rest.includes(q);
+      for(const q of [hero,...rest]){q.resetPose();q.setExpression('happy')}
+      for(const q of this.players)if(!q.root.visible)q.root.position.y=-20;
+    }
+    const row=[[-1.25,.35],[1.25,.3],[-2.4,-.3],[2.45,-.35],[-.72,-1.15],[.8,-1.2],[-3.5,-1.1],[3.5,-1.15],[0,-2]],join=ease((u-1.75)/.75),first=2.75,beat=1.02;
+    const k=u<first?-1:Math.floor((u-first)/beat),f=k<0||k>2?0:((u-first)-k*beat)/beat,air=k<0||k>2?0:4*f*(1-f)*(1.7+.25*k),dip=u<first-.3?0:Math.max(0,Math.cos(f*Math.PI*2))*.16;
+    const set=(q,y,lh,rh,z,lean=0,tilt=0,roll=0)=>{const L=leftSide(q),{leftHand:l,rightHand:r,leftFoot:a,rightFoot:b,torsoGroup:b0,headGroup:h}=q.parts;q.root.position.y=Math.max(0,y);l.position.set(L*lh[0],lh[1],z);r.position.set(-L*rh[0],rh[1],z);a.position.y=.035+Math.min(.16,Math.max(0,y)*.3);b.position.y=.035+Math.min(.12,Math.max(0,y)*.2);b0.rotation.x=lean;h.rotation.x=tilt;h.rotation.z=b0.rotation.z=roll};
+    const jump=i=>Math.abs(Math.sin(u*(5.4+i%3*.5)+i*1.37))**1.25*(.34+.08*(i%3));
+    // hero
+    hero.root.position.set(c.x,0,c.z+.5*(1-join));hero.root.rotation.set(-.34*clamp(air)*join,0,Math.sin(u*3)*.05);
+    if(join<1)set(hero,jump(1)*(1-join),[.5,1.5+.2*Math.sin(u*9)],[.5,1.6-.2*Math.sin(u*9)],.12,0,0,.1*Math.sin(u*5)*(1-join));
+    else set(hero,(k<0||k>2?.12:.42)+air,[.66+.06*Math.sin(u*14),1.18+.3*clamp(air)],[.66+.06*Math.sin(u*14+1),1.18+.3*clamp(air)],.06);
+    rest.forEach((q,i)=>{
+      const s=row[i],a=Math.PI/2+.72+i/Math.max(1,rest.length-1)*(Math.PI*2-1.44),rx=Math.cos(a)*1.42,rz=Math.sin(a)*1.22,x=s[0]+(rx-s[0])*join,z=s[1]+(rz-s[1])*join;
+      const inward=Math.atan2(-rx,-rz),out=-s[0]*.14;let turn=inward-out;turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+      q.root.position.set(c.x+x,0,c.z+z);q.root.rotation.set(0,out+turn*ease((u-1.85)/.5),0);
+      const moving=join>0&&join<1;
+      if(join<1)set(q,jump(i)*(1-join)+(moving?Math.abs(Math.sin(u*13+i))*.09:0),[.5,1.5+.22*Math.sin(u*8+i)],[.5,1.56+.22*Math.cos(u*7+i)],.12,0,0,.11*Math.sin(u*5+i*2)*(1-join));
+      else{
+        // Hands drop with the hero, then follow him up.
+        const up=k<0||k>2?.35:clamp(air/1.1),h=.92+.78*up;
+        set(q,(k<0||k>2)?0:Math.max(0,Math.sin(f*Math.PI))*.1,[.3,h],[.3,h+.05],.42-.1*up,.2-.34*up+dip,-.34*up+.1*dip,.03*Math.sin(u*4+i));
+        q.parts.torsoGroup.position.y-=0;
+      }
+    });
+  }
+  // Out of the dugout, into a ring around the hero, jumping out of time with each other.
+  celebrate(t,cross){
+    const {plan:p,m,hitter,ball}=this,c=p.party,u=t-p.partyAt,hero=m.title?(m.titleBat?this.mates[0]:this.pitcher):hitter,ring=[...this.mates.filter(q=>q!==hero),...(m.title&&!m.titleBat?[this.catcher,this.first,this.pivot].filter(q=>q!==hero):[])];
+    ball.visible=false;
+    if(!this.cheering){this.cheering=true;this.inertia.forget(this.players);for(const q of [...this.runners.map(r=>r.p),this.catcher,...Object.values(this.field)])if(q!==hitter&&q.root.position.distanceTo(c)<7)q.root.position.y=-20;for(const q of this.mates)q.root.visible=true;[hero,...ring].forEach(q=>{q.resetPose();q.setExpression('happy');if(q.parts.torsoGroup)q.parts.torsoGroup.scale.set(1,.9,1)});if(this.dropped)this.dropped.visible=false}
+    const hop=(q,i,base)=>{const w=u*(6.2+i%3*.7)+i*1.9,y=Math.abs(Math.sin(w))**1.3*(.3+.09*(i%3));q.root.position.copy(base);q.root.position.y=y;const {leftHand:l,rightHand:r,leftFoot:a,rightFoot:b,torsoGroup:b0,headGroup:h}=q.parts,s=Math.sin(w*.5+i);
+      const L=leftSide(q);l.position.set(L*(.5+.05*s),1.5+.26*Math.abs(s),.1);r.position.set(-L*(.5-.05*s),1.56+.22*Math.abs(Math.cos(w*.5)),.1);a.position.y=.035+y*.25;b.position.y=.035+y*.18;b0.rotation.z=.1*s;h.rotation.z=.12*s};
+    hop(hero,1,c);hero.root.rotation.y=.3+Math.sin(u*2)*.3;
+    ring.forEach((q,i)=>{
+      // Leave a gap towards the camera so the hero can be seen.
+      const gap=Math.atan2(6.4,2.2),a=gap+1.05+i/Math.max(1,ring.length-1)*(Math.PI*2-2.1),to=new V(c.x+Math.cos(a)*(1.25+.28*(i%2)),0,c.z+Math.sin(a)*(1.15+.28*(i%2))),from=new V(-13-i*.7,0,3+i*.45),late=.05*i,run=.95+.06*i,k=clamp((u-late)/run);
+      if(k<1&&this.mates.includes(q)){chase(q,from,to,Math.max(0,u-late),run,Math.atan2(c.x-to.x,c.z-to.z));gait(q,u+i,8);q.parts.leftHand.position.y+=.5;q.parts.rightHand.position.y+=.5}
+      else{hop(q,i,to);q.root.rotation.y=Math.atan2(c.x-to.x,c.z-to.z)}
+    });
+  }
   // Base hits and caught flies: the outfielder runs the ball down and throws to second.
   outPlay(t,last,cross){
     const {plan:p,primary:f,pivot,first,juice:j,ball}=this;
@@ -301,11 +358,27 @@ export class ReplayDirector{
     reach(f,hand(f),p.throw[0],ease((t-p.throwAt+.15)/.15)*(1-ease((t-p.throwAt)/.13)));
     this.cover(first,bases[1],h,1.5);
     this.cover(pivot,bases[2],h,Math.max(1.6,p.throwAt-p.hit));
+    const taker=p.close?this.catcher:pivot;
     if(t>=p.throwAt){
       if(cross(p.throwAt)){ball.visible=true;j.ballTrail.start()}
       ball.position.copy(sample(p.throw,t-p.throwAt));
-      reach(pivot,mitt(pivot),p.throw.at(-1),ease((t-p.bag+.19)/.19)*(1-ease((t-p.bag)/.18)));
+      const taker=p.close?this.catcher:pivot;
+      reach(taker,mitt(taker),p.throw.at(-1),ease((t-p.bag+.19)/.19)*(1-ease((t-p.bag)/.18)));
       if(cross(p.bag)){ball.visible=false;j.ballTrail.stop()}
+    }
+    if(p.close){
+      const lead=this.runners.find(r=>r.scores)?.p,c=this.catcher,s=p.scoreAt;
+      if(lead){
+        if(cross(s-.42)){lead.resetPose();j.triggerSlide(lead,{duration:.95,style:'feet'})}
+        if(t>s-.42)lead.root.position.y=0;
+      }
+      if(t>s-.9){
+        // Set up beside the plate, take the throw, swipe a moment too late.
+        const set=ease((t-s+.9)/.4),sweep=ease((t-p.bag)/.16),up=ease((t-p.bag-.5)/.3);
+        c.root.position.set(.62*set,0,.3);c.root.rotation.y=-2.25;
+        c.parts.torsoGroup.rotation.x=.18+.5*sweep*(1-up);
+        if(t>p.bag)reach(c,mitt(c),new V(-.1,.2+.5*up,-.25),sweep*(1-up*.6));
+      }
     }
   }
   fieldPlay(t,last,cross){
@@ -469,7 +542,9 @@ export class ReplayDirector{
     if(rig.name==='hero'&&rig.subject)this.frameSun(rig.subject.root.position,4);
     else if(['batter','center','plate','replay','dugout','catcher'].includes(rig.name))this.frameSun(new V(0,0,rig.name==='center'?-10:-3),rig.name==='batter'||rig.name==='center'?15:6);
     else this.frameSun(rig.focus,18);
-    const sky=this.scene.background;
+    // Once the surroundings stand in the scene, the flat picture behind it is only a colour.
+    const beyond=this.builder.beyond?.update();if(beyond)this.scene.background=this.builder.beyond.tone;
+    const sky=beyond?{repeat:{},offset:{}}:this.scene.background;
     sky.repeat.y=rig.name==='tracking'?.54:tight?.85:1;
     // From behind the hitter the stands reach high, so lift the skyline over them.
     sky.offset.y=1-sky.repeat.y-(rig.name==='batter'&&this.builder.cfg.panorama&&this.builder.cfg.type!=='dome'?.1:0);
@@ -485,6 +560,8 @@ export class ReplayDirector{
       p.shadow.position.copy(p.root.position);p.shadow.position.y=.026;
       p.shadow.scale.setScalar(1-.24*clamp(p.parts.torsoGroup.position.y-.56));
     }
+    FANS.time.value=this.time;const loud=p=>p.partyAt&&this.time>p.partyAt?1:this.m.type==='hr'&&this.time>p.hit+.6?.85:['hit','sv'].includes(this.m.type)&&this.time>p.hit+.5?.5:.1;
+    FANS.cheer.value+=(loud(this.plan)-FANS.cheer.value)*.08;
     renderer.render(this.scene,camera);
     if(renderer.getContext().isContextLost())throw Error('Field context lost');
     c.drawImage(renderer.domElement,0,0,960,540);
@@ -511,8 +588,13 @@ export class ReplayDirector{
       nameCard(c,sx,446,{role:'B',tone:'#e08a1a',no:m.batterNo,name:m.batterName,rows:avg||[]});
     }
     if(p.known&&t>=rel&&t<p.hit+.5)pitchTag(c,labels[p.kind],Math.round(p.speed),(t-rel)/.5);
-    const word={k:m.looking?'스트라이크 아웃':'헛스윙 삼진',bk:'헛스윙 삼진',hr:'홈런',walk:'볼넷',sb:'세이프',cs:'아웃'}[m.type],from=m.type==='hr'?p.hit+(p.batted?.fence?.time||1)+.1:p.touch?p.touch+.15:p.hit+.12;
+    const word={k:m.looking?'스트라이크 아웃':'헛스윙 삼진',bk:'헛스윙 삼진',hr:m.runCount===4?'만루홈런':'홈런',walk:'볼넷',sb:'세이프',cs:'아웃'}[m.type],from=m.type==='hr'?p.hit+(p.batted?.fence?.time||1)+.1:p.touch?p.touch+.15:p.hit+.12;
     if(word)call(c,word,(t-from)/1.05);
+    if(m.off&&!m.title&&p.partyAt&&t>p.partyAt+1){
+      const at=(x,y,z)=>{const v=new V(x,y,z).project(this.camera);return {x:(v.x+1)*480,y:(1-v.y)*270}},h=this.hitter.root.position,to=at(h.x,h.y+2,h.z);
+      splash(c,at(h.x+1.5,1.7,h.z-.3),to,(t-p.partyAt-1)/1.15);splash(c,at(h.x-1.6,1.7,h.z-.3),to,(t-p.partyAt-1.65)/1.15);
+    }
+    if(m.title&&p.partyAt&&t>p.partyAt){const u=t-p.partyAt;paper(c,u-.5,m.titleTone);champion(c,m.titleName,(u-1.1)/.35,m.titleTone)}
   }
   // The park once without the players, softened, then the players alone on top.
   closeUp(c){
@@ -539,3 +621,5 @@ export class ReplayDirector{
   }
 }
 function mixHeight(start,k){return .05+(start-.05)*(1-k*k)+.12*Math.sin(Math.PI*k)}
+
+export {Ceremony} from './Ceremony.js';

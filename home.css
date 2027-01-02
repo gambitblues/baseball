@@ -92,3 +92,13 @@ main{touch-action:pan-y pinch-zoom}body[data-page=home] main{touch-action:pinch-
 @media(min-width:860px){.docked main{height:calc(100% - 57px)}.docked #desk::after{height:0}}
 @media(max-width:859px){.docked:is([data-page^=sched],[data-page=org]) #card:has(.cal,.og)>.go.main:last-child{display:none}body.docked:is([data-page^=sched],[data-page=org],[data-page=home]) #desk{padding-bottom:0}}
 html,body{overscroll-behavior-x:none}
+/* 지명과 은퇴 장면 */
+#stage{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;background:radial-gradient(120% 60% at 50% 42%,#16305c,#081226 75%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#stage canvas{width:100vw;height:min(54dvh,110vw);object-fit:cover;display:block}
+#stage p{width:min(100vw - 32px,560px);margin:-24px 0 64px;padding:16px 24px;box-sizing:border-box;border-radius:16px;border-left:12px solid var(--tone);background:#0b1730;color:#fff;box-shadow:0 8px 24px #04102a88;opacity:0;transform:translateX(-24px);transition:opacity .35s ease-out,transform .45s cubic-bezier(.16,1,.3,1)}
+#stage p.on{opacity:1;transform:none}
+#stage p>*{display:block}#stage small{font-size:var(--t2);font-weight:800;color:#ffd65a}#stage b{font-size:var(--t5);line-height:1.3}#stage span{font-size:var(--t2);color:#cfe0f7}
+@media (min-aspect-ratio:1/1){#stage canvas{width:min(100vw,calc(100dvh*16/9));height:auto;aspect-ratio:16/9}#stage p{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:24px;width:360px;margin:0}}
+#stage button{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#eef2f7;color:#0f2c58;font-size:var(--t2);font-weight:800;line-height:1;font-family:inherit}
+#stage button:focus-visible{outline:3px solid #ffd65a;outline-offset:2px}
+

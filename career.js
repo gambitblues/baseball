@@ -144,7 +144,7 @@ EV.post = {if: s => A().POST.if(s), rep: 1, mk: s => A().POST.mk(s), go: (s, e, 
 // 구단주도 일흔이면 물려준다
 const heir = (s, c) => {
   let o = L.own[c], age = OWNER_AGE[c] + s.y; const f = o.f;
-  for (let g = 1; age >= 70; g++, age -= 33) { const r = rng(s.seed + c.charCodeAt(0) * 77 + (g - 1) * 5003), fem = r() < .5, n = Sim.kname(r, Y0 - 32 + (g - 1) * 33), two = ['지안', '수아', '은서', '나연', '하영', '민서', '다은', '예린'], nm = fem ? pick(r, two) : n.slice(-2); o = {...o, n: o.n[0] + nm, d: `${o.n} 구단주의 뒤를 이은 ${fem ? '딸' : '아들'}`, f: f + 'j' + (g > 1 ? g : '') + (fem ? 'f' : 'm'), ...L.heir[(g - 1 + c.charCodeAt(0)) % L.heir.length]}; } return o;
+  for (let g = 1; age >= 70; g++, age -= 33) { const r = rng(s.seed + c.charCodeAt(0) * 77 + (g - 1) * 5003), fem = r() < .5, n = Sim.kname(r, Y0 - 32 + (g - 1) * 33), two = ['지안', '수아', '은서', '나연', '하영', '민서', '다은', '예린'], nm = fem ? pick(r, two) : n.slice(-2); o = {...o, n: o.n[0] + nm, d: `${o.co} 회장, ${o.n} 전 회장의 ${fem ? '딸' : '아들'}`, f: f + 'j' + (g > 1 ? g : '') + (fem ? 'f' : 'm'), ...L.heir[(g - 1 + c.charCodeAt(0)) % L.heir.length]}; } return o;
 };
 const own = s => heir(s, LG().city(s.G ? s.G.names[0] : '인천')), boss = s => own(s).n;
 function event(s) { const r = R(s, 30 + (s.ev || []).length), k = Object.keys(EV).filter(k => !(s.ev || []).includes(k) && (EV[k].rep || s.cd['ev' + k] === undefined || s.y - s.cd['ev' + k] >= 3) && EV[k].if(s)); if (!k.length) return null; const c = pick(r, k); (s.ev = s.ev || []).push(c); s.cd['ev' + c] = s.y; return {k: c, ...EV[c].mk(s)}; }

@@ -28,7 +28,7 @@ function round(s) {
 function scout(s, id) { const se = s.se; if (se.asked.length >= LOOKS || se.asked.includes(id)) return; const p = byId(s, id), good = p.pt > [0, .75, .55, .4, .3, .2, .1, .1, 0, 0, 0, 0][se.rd] ? 2 : 1, k = pit(p) ? 'P' : 'H', t = fresh(s, 'dr' + k + good, L.draft[k]); se.asked.push(id); (se.nt = se.nt || {})[id] = [t[0], t[good]]; }
 function take(s, id) {
   const G = s.G, se = s.se, r = R(s, 410 + se.oi), C = Career(), x = rookie(s, id), p = x.p, o = C.make(s, r, 0, pit(p) ? '선발투수' : x.pos, 19, -1.15 + p.gift * .12, p.pt + Sim.gauss(r) * .25);
-  Object.assign(o, {n: x.n, c: 7, farm: 1, dy: s.y, rd: se.rd, z: p.z, sch: x.sch, hx: [[Y0 + s.y, x.sch, Year().line(p)]], sv: 0}); se.tk.push(id); se.picks.push(o.id); if (se.rd <= 3) Year().track(s, o); remember(s, o.id, 'draft', `${x.sch}에서 ${se.rd}라운드로 뽑음`, 1); return x;
+  Object.assign(o, {n: x.n, c: 7, farm: 1, dy: s.y, rd: se.rd, z: p.z, sch: x.sch, hx: [[Y0 + s.y, x.sch, Year().line(p)]], sv: 0}); se.tk.push(id); se.picks.push(o.id); if (se.rd === 1) (s.sh = s.sh || []).push({k: 'pick', id: o.id, o: se.ol[se.oi][1]}); if (se.rd <= 3) Year().track(s, o); remember(s, o.id, 'draft', `${x.sch}에서 ${se.rd}라운드로 뽑음`, 1); return x;
 }
 function draft(s, k) {
   const se = s.se, C = Career(), all = k === 'all', x = take(s, all ? remain(s)[0] : k), r = R(s, 450 + se.oi);

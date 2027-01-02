@@ -77,7 +77,7 @@ const Broadcast = (() => {
     return {
       topSpeed:thrower?.r && globalThis.__found ? globalThis.__found.topVelo(thrower) : undefined,
       pitchKind:thrower?.r && globalThis.__found ? globalThis.__found.thrown(thrower,Y0+s.y,[s.y,list?e.d??q.d:q?.d,at,type,batter??e.id].join(':'),type==='k') : undefined,
-      gust:day?.gust,runCount:e.n,hitBases:e.h,looking:type==='k' && Number.isInteger(e.i) && !!globalThis.__shape && globalThis.__shape.look((e.d ?? 0)*131 + (home ? 0 : op), e.i),onBase:e.on,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
+      gust:day?.gust,runCount:e.n,hitBases:e.h,mates:(()=>{const own=e.off?offense:s.ps?.champ??offense,T=s.G.teams[own];return T?[...Object.values(T.bat||{}),...(T.bench||[])].filter(i=>i!==batter).map(i=>s.G.ps[i]).filter(Boolean).slice(0,9).map(person):[]})(),off:!!e.off,title:!!(fall && !more && !relay && s.ps.champ!==undefined && s.ps.champ!==null && !s.ps.live && s.ps.last?.name===Year.STEP[2]),titleBat:defense!==s.ps?.champ,titleName:s.ps?.champ!==undefined&&s.ps.champ!==null?s.G.names[s.ps.champ].split(' ').at(-1):'',titleTone:s.ps?.champ!==undefined&&s.ps.champ!==null?'#'+ART.clubs[Face.letter(s.G.names[s.ps.champ])][1]:'',looking:type==='k' && Number.isInteger(e.i) && !!globalThis.__shape && globalThis.__shape.look((e.d ?? 0)*131 + (home ? 0 : op), e.i),onBase:e.on,full:!!e.full,catchPlayer:person(s.G.ps[e.c]),runPlayer:person(baseRunner),
       defender:e.pos&&defender?person(defender):undefined,
       skills:{pitch:thrower?.r?.k,control:thrower?.r?.b,speed:(baseRunner||hitter)?.r?.s,
         defense:defender?.r?.d,arm:defender?.r?.d,experience:((defender?.age||25)-25)/5},

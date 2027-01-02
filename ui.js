@@ -234,6 +234,7 @@ function draw(top, focus) {
   chart(); Live.sync(s, pg || scr);
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
   if (top) { $('desk').scrollTop = 0; scrollTo(0, 0); }
+  Stage.check(s, save);
 }
 // 두 번 일하면, 그리고 다섯 번 일하면 누가 찾아온다
 function after() { const n = (s.ev || []).length; if (used(s) >= [2, 5, 99][n]) { s.now = Career.event(s); if (s.now) s.ring = 'event'; else (s.ev = s.ev || []).push(''); } }

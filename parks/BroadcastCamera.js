@@ -15,7 +15,14 @@ export class BroadcastCamera{
       shot('batter',new V(-.62*p.side,1.5-.08*ease(t),4.55-.25*ease(t)),new V(.16*p.side,.98,-14),33);
     }else if(t<0){
       shot('dugout',new V(-2.9*p.side,1.08- .13*t,-1.55),new V(.45*p.side,.82,.23),31);
-    }else if(t>p.end-.68){
+    }else if(p.partyAt&&t>p.partyAt){
+      // Slow push towards the pile.
+      const u=(t-p.partyAt)/(p.end-p.partyAt),c=p.party;
+      if(m.title){const e=u*u*(3-2*u);shot('party',new V(c.x+.5-.9*e,.95+.45*e,c.z+7.1-1.0*e),new V(c.x,1.28+.5*e,c.z),40)}
+      else shot('party',new V(c.x+2.9-1.5*u,1.35+.2*u,c.z+6.9-1.1*u),new V(c.x,1.3,c.z),38);
+    }else if(p.flip&&m.type==='hr'&&h>=.2&&h<1.32){
+      const r=d.hitter.root.position;shot('flip',new V(1.3,1.05,-5.4),new V(r.x*.62+.35*p.side,1.42,r.z*.5),40);
+    }else if(t>(p.partyAt||p.end)-.68&&!(p.partyAt&&t>p.partyAt)){
       const star=['hr','hit','walk'].includes(m.type)?d.hitter:(m.type==='fly'||m.type==='out')&&p.scoreAt?d.runners[0]?.p||primary:m.type==='sb'?runner:m.type==='cs'?d.pivot:p.pick?primary:d.pitcher;
       this.subject=star;
       const root=star.root,aim=above(root.position,.85);
@@ -46,7 +53,8 @@ export class BroadcastCamera{
     }else if(p.outfield){
       const remaining=p.pick.time-h,lead=d.runners.find(r=>r.scores);
       if(p.scoreAt&&lead&&t>p.scoreAt-.95){
-        shot('home',new V(4.6,1.75,3.9),above(lead.p.root.position,.75).lerp(new V(0,.7,0),.55),35);
+        if(p.close)shot('home',new V(3.7,1.25,-3.9),above(lead.p.root.position,.5).lerp(new V(.2,.55,0),.68),36);
+        else shot('home',new V(4.6,1.75,3.9),above(lead.p.root.position,.75).lerp(new V(0,.7,0),.55),35);
       }else if(remaining<.95){
         const anchor=primary.root.position;
         shot('outfield',above(anchor,2.7).add(new V(3.4,0,8.6)),above(anchor,1.2).lerp(point,ball.visible?.12:0),37);

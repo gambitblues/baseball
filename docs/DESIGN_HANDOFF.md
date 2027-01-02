@@ -194,3 +194,11 @@ node tests/broadcast.cjs
 - 전경·빈 관중석·우천·타석 합성용 그림은 `CHROMIUM=/usr/bin/chromium node parks/renderOverview.cjs`로 만든다. 타석 합성용 그림은 기존 `-turf.webp`의 투명 영역과 하단 그라운드를 보존하므로 원본을 지우지 않는다. 타석과 투수 시점은 구장 번들을 빌드한 뒤 `CHROMIUM=/usr/bin/chromium node parks/renderStadium.cjs`로 만든다. 두 명령 모두 끝에 구장 키를 붙여 일부만 만들 수 있다.
 - `node tests/broadcast.cjs`는 원경 16장의 규격과 중복을 확인한다. `parks/checkReplay.cjs`는 미리 디코딩한 경우와 구장 생성 후 디코딩이 끝나는 경우를 번갈아 검사한다.
 - 돔 다섯 곳(강남, 용산, 인천, 원주, 부산)은 중계 화면에서 지붕과 위층 관중석만 보인다(`closedDome`). 원경 사진은 위에서 본 구장 그림에만 쓴다.
+
+## 1.8에서 생긴 장면 (개발 쪽에서 넣음)
+- 우승: 한국시리즈 마지막 경기의 마지막 장면 뒤에 헹가래(`champions`). 그 경기를 한 구장과 우승한 팀 유니폼이 나온다.
+- 끝내기와 만루홈런: 더그아웃에서 몰려나온다(`celebrate`). 끝내기에는 물세례(`splash`).
+- 홈 접전(`plan.close`), 배트 던지기(`plan.flip`).
+- 1라운드 지명과 영구결번 은퇴식은 `stage.js`와 `parks/Ceremony.js`, 모양은 `home.css`의 `#stage`.
+- 관중은 `FANS.cheer`(0~1)만큼 뛴다.
+- 경기 화면의 구장 밖은 입체다(`parks/Perimeter.js`의 `surround`). 야외는 원경 사진을 둥근 벽에 세우고, 돔은 위층과 지붕을 만든다. 외야 관중석은 담장을 따라 휜다(`outfield`). 사진은 외야 전체(94도)를 덮고 파울 기둥 밖은 뒤집어 잇는다. 해가 있는 사진은 `surround`의 `sun`에 해 자리를 적어야 둘로 보이지 않는다.

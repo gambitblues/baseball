@@ -179,7 +179,7 @@ export function createChibiPlayer(opts={}){
   }else if(runner){
     const mitt=group(leftHand,'slidingMitt');
     oval(mitt,cap,0,0,.07,.14,.13,.23);box(mitt,trim,0,.07,-.05,.236,.075,.06);
-  }else{
+  }else if(role!=='mate'){
     const glove=group(off,catcher?'catchersMitt':'glove',0,0,.095);
     if(catcher){
       oval(glove,'#3b2117',0,0,0,.2,.19,.09);

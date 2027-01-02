@@ -9,10 +9,10 @@ const yaw=v=>Math.atan2(v.x,v.z);
 const PI=Math.PI;
 const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
 // On a hit everyone runs. The scoring runner is timed to touch the plate at `scoreAt`.
-export function takeBase(p,index,t,leave,scoreAt,speed){
+export function takeBase(p,index,t,leave,scoreAt,speed,stop=false){
   const step=(1.3+.22*index)*.9,home=(4-index)*27.432;
   const v=scoreAt?(home-step)/Math.max(.5,scoreAt-leave-.26):speed;
-  leadAndReturn(p,index,t,leave,true,v,scoreAt?home:Math.min(home,27.432+3.2));
+  leadAndReturn(p,index,t,leave,true,v,scoreAt?home-(stop?4:0):Math.min(home,27.432+3.2));
 }
 export function leadAndReturn(p,index,t,hit,homeRun,speed,limit=Infinity){
   const start=bases[index],end=bases[(index+1)%4],dir=unit(start,end);

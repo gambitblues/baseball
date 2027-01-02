@@ -9,7 +9,7 @@ import {createChibiPlayer,BaseballJuiceSystem} from './BaseballPlayerSuite.js';
 import {attachFieldingActions} from './BaseballFieldingAddon.js';
 import {planPlay,bases,B,defense,dt,sample,ease,clamp} from './ReplayPhysics.js';
 import {windup,swingPose,slideRoute,runThrough,reach,hand,mitt,world,look,gait,chase} from './DiamondMotion.js';
-import {leadAndReturn,supportAssignments,supportMotion} from './TeamMovement.js';
+import {leadAndReturn,takeBase,supportAssignments,supportMotion} from './TeamMovement.js';
 import {BroadcastCamera} from './BroadcastCamera.js';
 const V=T.Vector3;
 const labels={fourSeam:'포심',twoSeam:'투심',slider:'슬라이더',change:'체인지업',splitter:'스플리터',curve:'커브',cutter:'커터',sweeper:'스위퍼',fork:'포크',sinker:'싱커',knuckle:'너클'};
@@ -131,7 +131,10 @@ export class ReplayDirector{
         this.runner=add('runner',true,bases[1],m.runPlayer);
       }
       const occupied=m.full?3:m.type==='hr'?clamp((m.runCount||1)-1,0,3):0;
-      for(let base=this.runner?2:1;base<=occupied;base++)this.runners.push({base,p:add('runner',true,bases[base])});
+      if(this.plan.outfield||m.type==='out'){
+        const on=(m.onBase||[]).filter(b=>b>0&&b<4).sort((a,b)=>b-a),score=m.runCount||0;
+        on.forEach((base,i)=>this.runners.push({base,scores:i<score&&base>1,p:add('runner',true,bases[base],i?{}:m.runPlayer)}));
+      }else for(let base=this.runner?2:1;base<=occupied;base++)this.runners.push({base,p:add('runner',true,bases[base])});
       this.time=-1.12;this.acc=0;this.slow=0;this.shake={x:0,y:0,roll:0};
       this.duration=this.plan.end+1.12+.14+(repeat?.57:0);
       this.position(this.time,this.time);
@@ -148,7 +151,7 @@ export class ReplayDirector{
       j.ballTrail.start(breaking.includes(p.kind)?'breaking':p.speed>=150?'power_pitch':'fastball');
       j.vfx.spawnDust(world(m.throwLeft?pitcher.parts.rightFoot:pitcher.parts.leftFoot),{count:4,scale:.48});
     }
-    if(cross(p.hit-.105)&&['hr','go','dp','e','k','bk'].includes(m.type))j.batTrail.start(m.type==='hr');
+    if(cross(p.hit-.105)&&['hr','hit','fly','out','go','dp','e','k','bk'].includes(m.type))j.batTrail.start(m.type==='hr');
     if(cross(p.hit+.13))j.batTrail.stop();
     if(cross(p.hit)){
       if(this.contactPlay){
@@ -163,7 +166,7 @@ export class ReplayDirector{
     }
     if(f&&h<p.reaction)ready(f,h,ball.position);
     if(this.contactPlay&&h>=0){
-      ball.position.copy(sample(p.batted,h));this.fieldPlay(t,last,cross);
+      ball.position.copy(sample(p.batted,h));if(p.outfield)this.outPlay(t,last,cross);else this.fieldPlay(t,last,cross);
       if(h>.39){
         const bat=this.dropped||hand(hitter).getObjectByName('bat');
         if(bat.parent===hand(hitter)){
@@ -176,7 +179,7 @@ export class ReplayDirector{
         const run=h-.39;
         const start=hitter.root.position.clone();
         const angle=hitter.root.rotation.y;
-        const round=m.type==='hr';
+        const round=m.type==='hr'||m.type==='hit'&&m.hitBases>1;
         const distance=runThrough(hitter,run,p.runSpeed,round);
         strideThroughBag(hitter,distance,round);
         if(!round&&distance>27.432)runOut(hitter,distance);
@@ -206,16 +209,84 @@ export class ReplayDirector{
       slideRoute(runner,Math.max(0,h),touch-p.hit,p.friction,false);
       if(cross(touch-.38))j.triggerSlide(runner,{duration:.7,style:'feet'});
     }
-    for(const {base,p:extra} of this.runners)leadAndReturn(extra,base,t,p.hit,m.type==='hr',p.runSpeed*.79);
+    if(p.outfield||m.type==='out')for(const r of this.runners)takeBase(r.p,r.base,t,m.type==='fly'?p.hit+p.pick.time-.2:p.hit,r.scores?p.scoreAt:0,p.runSpeed*.79);
+    else for(const {base,p:extra} of this.runners)leadAndReturn(extra,base,t,p.hit,m.type==='hr',p.runSpeed*.79);
     supportMotion(this,t);
+    if(h>0)this.attend(t);
     if(cross(p.end-.68)){
-      const star=m.type==='hr'?hitter:m.type==='sb'?runner:m.type==='cs'?pivot:f||pitcher;
+      const star=['hr','hit','walk'].includes(m.type)?hitter:(m.type==='fly'||m.type==='out')&&p.scoreAt?this.runners[0]?.p||hitter:m.type==='sb'?runner:m.type==='cs'?pivot:f||pitcher;
       star.setExpression(m.type==='e'?'shocked':m.type==='hr'?'wink':'happy');
       j.ballTrail.stop();
     }
     if(t>=rel&&h<0&&p.spinAxis.lengthSq()){
       ball.setRotationFromAxisAngle(p.spinAxis,(t-rel)*p.rpm*Math.PI/30);
     }else ball.rotation.set(t*p.rpm*Math.PI/30,0,0);
+  }
+  // Everyone watches the play. Receivers square up to the throw, throwers to their target,
+  // and a covered bag keeps its foot while the body turns. checkFacing.cjs measures this.
+  attend(t){
+    const {plan:p,m,ball,primary:f,pivot,first,pitcher,catcher}=this,h=t-p.hit;
+    if(ball.visible)this.focus=ball.position.clone();
+    const focus=this.focus||bases[0],relayEnd=p.relay?p.relayAt+p.relay.duration:0;
+    const receiver=p.touch||p.relay||p.outfield||p.toSecond?pivot:first;
+    const face=(q,to,rate,head=.7)=>{
+      const r=q.root.position,want=Math.atan2(to.x-r.x,to.z-r.z),now=q.yaw??q.root.rotation.y;
+      const gap=Math.atan2(Math.sin(want-now),Math.cos(want-now));
+      q.yaw=now+gap*(1-Math.exp(-dt*rate));q.root.rotation.y=q.yaw;
+      if(q.bag){
+        // Turn about the foot on the bag, not about the middle of the body.
+        const c=Math.cos(q.yaw),s=Math.sin(q.yaw);
+        r.set(q.bag.x+c*q.step,0,q.bag.z-s*q.step);
+      }
+      if(head)look(q,to,head);
+    };
+    for(const q of Object.values(this.field)){
+      const r=q.root.position,ran=q.was&&q.was.distanceTo(r)>.014;
+      q.was=r.clone();
+      if(ran&&!q.atBase){q.yaw=undefined;continue}
+      if(q===f&&p.pos){
+        const at=p.pick?.time??p.batted?.fence?.time??0;
+        if(m.type==='hr'||m.flyError||h<at+(m.type==='go'?.42:.06))continue;
+        if(p.solo&&t>=p.throwAt&&t<p.bag)continue;
+        if(!q.atBase){face(q,t<p.throwAt+.12?p.throw.at(-1):focus,t<p.throwAt+.12?17:8,t<p.throwAt-.16||t>p.throwAt+.3?.7:0);continue}
+      }
+      if(q===receiver&&p.throw&&t<p.bag+.06){face(q,t>p.throwAt-.5?p.throw[0]:focus,15,t<p.bag-.2?.7:.35);continue}
+      if(p.relay&&q===pivot&&t<p.relayAt+.25){face(q,bases[1],19,0);continue}
+      if(p.relay&&q===first){face(q,t>p.throwAt-.3&&t<relayEnd+.06?p.relay[0]:focus,13,t<relayEnd-.2?.7:.35);continue}
+      if(p.touch&&q===pivot&&t<p.touch+.5)continue;
+      face(q,focus,9);
+    }
+    if(this.contactPlay||p.touch){
+      const back=ease((h-.16)/.3);
+      if(back>0){pitcher.yaw=pitcher.yaw??pitcher.root.rotation.y;face(pitcher,focus,10,.8*back)}
+      if(h>.45&&!(p.touch&&t<p.throwAt+.3)){catcher.yaw=catcher.yaw??catcher.root.rotation.y;face(catcher,focus,8)}
+    }
+  }
+  // Base hits and caught flies: the outfielder runs the ball down and throws to second.
+  outPlay(t,last,cross){
+    const {plan:p,primary:f,pivot,first,juice:j,ball}=this;
+    const h=t-p.hit,at=p.pick.time,target=p.pick.point,caught=this.m.type==='fly';
+    const goal=ground(target);goal.z-=.36;
+    const elapsed=h-p.reaction;
+    if(elapsed>0&&h<at){
+      const go=at-p.reaction-.08;
+      chase(f,defense[p.pos],goal,elapsed,go,0);
+      if(elapsed<go)gait(f,elapsed,7);
+      look(f,ball.position,.55);
+    }else if(h>=at&&!this.fielded){this.fielded=true;f.root.position.copy(goal);f.root.rotation.y=0;f.resetPose()}
+    if(!caught&&h-at>=0&&h-at<.17)pickup(f,h-at,false);
+    reach(f,mitt(f),target,ease((h-at+.24)/.24)*(1-ease((h-at-.05)/.2)));
+    if(cross(p.hit+at)){ball.visible=false;j.ballTrail.stop()}
+    if(cross(p.throwAt-.167))j.triggerQuickThrow(f,{duration:.4});
+    reach(f,hand(f),p.throw[0],ease((t-p.throwAt+.15)/.15)*(1-ease((t-p.throwAt)/.13)));
+    this.cover(first,bases[1],h,1.5);
+    this.cover(pivot,bases[2],h,Math.max(1.6,p.throwAt-p.hit));
+    if(t>=p.throwAt){
+      if(cross(p.throwAt)){ball.visible=true;j.ballTrail.start()}
+      ball.position.copy(sample(p.throw,t-p.throwAt));
+      reach(pivot,mitt(pivot),p.throw.at(-1),ease((t-p.bag+.19)/.19)*(1-ease((t-p.bag)/.18)));
+      if(cross(p.bag)){ball.visible=false;j.ballTrail.stop()}
+    }
   }
   fieldPlay(t,last,cross){
     const {plan:p,m,primary:f,pivot,first,juice:j,ball}=this;
@@ -253,22 +324,32 @@ export class ReplayDirector{
       const weight=ease((h-at+.19)/.19)*(1-ease((h-at)/.14));
       reach(f,mitt(f),target,weight);
       if(cross(arrive)){ball.visible=false;j.ballTrail.stop()}
-      if(cross(p.throwAt-.167))j.triggerQuickThrow(f,{duration:.4});
-      reach(f,hand(f),p.throw[0],ease((t-p.throwAt+.15)/.15)*(1-ease((t-p.throwAt)/.13)));
+      if(!p.solo){
+        if(cross(p.throwAt-.167))j.triggerQuickThrow(f,{duration:.4});
+        reach(f,hand(f),p.throw[0],ease((t-p.throwAt+.15)/.15)*(1-ease((t-p.throwAt)/.13)));
+      }
     }
     if(jump)return;
+    if(p.solo){
+      // Unassisted: run to the bag with the ball in the glove.
+      const from=goal,total=p.bag-p.throwAt,u=(t-p.throwAt)/total;
+      if(u>=0&&u<1){chase(f,from,bases[1].clone().add(new V(.3,0,.1)),t-p.throwAt,total,Math.PI*.6);gait(f,t-p.throwAt,6.2)}
+      else if(u>=1&&!f.home){f.home=true;f.resetPose()}
+      if(t>=p.throwAt)ball.position.copy(f.root.position).setY(.8);
+      return;
+    }
     if(first!==f)this.cover(first,bases[1],h,(p.relayAt||p.throwAt)-p.hit);
-    else if(t>=p.throwAt){
+    else if(t>=p.throwAt&&!p.toSecond){
       const u=ease((t-p.throwAt)/Math.max(.08,(p.relayAt||p.bag)-p.throwAt));
       f.root.position.copy(goal).lerp(bases[1],u);
     }
-    if(p.relay)this.cover(pivot,bases[2],h,p.bag-p.hit-.08);
+    if(p.relay||p.toSecond)this.cover(pivot,bases[2],h,p.bag-p.hit-.08);
     if(t>=p.throwAt){
       if(cross(p.throwAt)){ball.visible=true;j.ballTrail.start()}
       ball.position.copy(sample(p.throw,t-p.throwAt));
-      const receiver=p.relay?pivot:first;
+      const receiver=p.relay||p.toSecond?pivot:first;
       if(p.relay&&cross(p.bag-.058))j.triggerDoublePlayPivot(pivot,{duration:.81,pivotDir:p.pos==='2루수'?'left':'right'});
-      if(m.type==='e'&&cross(p.bag-.33))j.triggerJumpCatch(first,{catchSuccess:false});
+      if(m.type==='e'&&cross(p.bag-.33))j.triggerJumpCatch(receiver,{catchSuccess:false});
       if(m.type!=='e'){
         const stretch=ease((t-p.bag+.19)/.19)*(1-ease((t-p.bag)/.18));
         reach(receiver,mitt(receiver),p.throw.at(-1),stretch);
@@ -294,11 +375,10 @@ export class ReplayDirector{
   cover(player,target,t,by){
     const from=defense[Object.keys(this.field).find(key=>this.field[key]===player)];
     const bag=target.clone();
-    if(target===bases[2])bag.x-=.36;
-    else bag.x+=.29;
+    const step=target===bases[2]?-.36:.29;bag.x+=step;
     target=bag;
     if(t<by){chase(player,from,target,t,by,0);gait(player,t,6)}
-    else if(!player.atBase){player.atBase=true;player.root.position.copy(target);player.resetPose()}
+    else if(!player.atBase){player.atBase=true;player.root.position.copy(target);player.resetPose();player.bag=target.clone();player.bag.x-=step;player.step=step}
   }
   steal(t,last,cross){
     const {plan:p,runner,catcher,pivot,juice:j,ball,m}=this;

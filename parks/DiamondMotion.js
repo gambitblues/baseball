@@ -43,7 +43,7 @@ export function windup(p,t,plan){
 export function swingPose(p,t,plan,type){
   const {stance:[yaw,lift,load,angle,spread],side,hit,contact}=plan;
   const d=-side;
-  const swings=['hr','go','dp','e','k','bk'].includes(type);
+  const swings=['hr','hit','fly','out','go','dp','e','k','bk'].includes(type);
   const miss=type==='k'||type==='bk',time=t-hit-(miss?.068:0);
   const {torsoGroup:body,headGroup:head,leftFoot,rightFoot}=p.parts;
   const ready=ease((time+.49)/.25),plant=ease((time+.25)/.14);

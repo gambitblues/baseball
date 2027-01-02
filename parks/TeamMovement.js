@@ -8,7 +8,13 @@ const unit=(a,b)=>b.clone().sub(a).normalize();
 const yaw=v=>Math.atan2(v.x,v.z);
 const PI=Math.PI;
 const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
-export function leadAndReturn(p,index,t,hit,homeRun,speed){
+// On a hit everyone runs. The scoring runner is timed to touch the plate at `scoreAt`.
+export function takeBase(p,index,t,leave,scoreAt,speed){
+  const step=(1.3+.22*index)*.9,home=(4-index)*27.432;
+  const v=scoreAt?(home-step)/Math.max(.5,scoreAt-leave-.26):speed;
+  leadAndReturn(p,index,t,leave,true,v,scoreAt?home:Math.min(home,27.432+3.2));
+}
+export function leadAndReturn(p,index,t,hit,homeRun,speed,limit=Infinity){
   const start=bases[index],end=bases[(index+1)%4],dir=unit(start,end);
   const lead=1.3+.22*index;
   const since=t-hit;
@@ -17,12 +23,13 @@ export function leadAndReturn(p,index,t,hit,homeRun,speed){
   const rounded=clamp((step+advance-25)/4);
   const next=unit(end,bases[(index+2)%4]);
   if(homeRun&&since>.26){
-    const distance=step+advance;
+    const distance=Math.min(step+advance,limit===Infinity?limit:limit+(index===3||limit>40?4:0));
     const past=Math.max(0,distance-27.432);
     p.root.position.copy(start).addScaledVector(dir,Math.min(distance,27.432));
     if(past>0)p.root.position.addScaledVector(next,past);
     p.root.rotation.y=turn(yaw(dir),yaw(next),rounded);
     gait(p,since,speed,.23*Math.sin(rounded*PI));
+    if(index===2&&past>27.432)p.root.position.copy(bases[0]).addScaledVector(next,past-27.432);
     if(index===3&&past>0){p.root.position.copy(end).addScaledVector(dir,past);p.root.rotation.y=yaw(dir)}
     return;
   }

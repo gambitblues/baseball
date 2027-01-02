@@ -1,4 +1,4 @@
-// 캠프와 시범경기. 마무리캠프 3주, 스프링캠프 6주(1월 25일~3월 5일), 시범경기(3월 8일~20일). 명단은 단장이 짠다(docs/CAMP.md)
+// 캠프와 시범경기. 마무리캠프 3주, 스프링캠프 6주(1월 25일~3월 5일), 시범경기(3월 8일~20일). 명단과 훈련은 현장이 정한다(field.js, docs/CAMP.md)
 const Camp = (({rng, remember}, Sim, Soul, World, Days, Club, Year, Trade) => {
 const HK = ['k', 'b', 'p', 'h'], H = World.H, g = Sim.gauss, pit = p => 'st' in p.r, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), jo = (...a) => Year().jo(...a), ours = s => Object.values(s.G.ps).filter(p => p.t === 0);
 const KIND = {f: ['마무리캠프', 3, 28, 12], s: ['스프링캠프', 6, 45, 32]};
@@ -9,8 +9,6 @@ const room = p => Math.max(.1, Math.min(1, (p.pt - Sim.lvl(p)) * 1.1 + .12));
 function suggest(s, k) { const a = ours(s).filter(p => !p.dl), [, , max] = KIND[k]; if (k === 'f') return a.filter(p => p.age <= 29 && !p.fx && !p.aq).sort((x, y) => y.pt * .7 + room(y) - Math.max(0, y.age - 24) * .12 - x.pt * .7 - room(x) + Math.max(0, x.age - 24) * .12).slice(0, max - 2).map(p => p.id); const one = a.filter(p => !p.farm), two = a.filter(p => p.farm).sort((x, y) => y.pt + Sim.lvl(y) * .6 - x.pt - Sim.lvl(x) * .6); return [...one, ...two].slice(0, max - 3).map(p => p.id); }
 function open(s, k) { const [, n] = KIND[k]; s.cw = {k, y: s.y, w: 0, n, in: suggest(s, k), fo: 'basic', star: [], rep: null, all: {}}; }
 const pool = (s, k) => ours(s).filter(p => k === 'f' ? !p.fx && !p.aq : 1);
-function toggle(s, id) { const c = s.cw, i = c.in.indexOf(id); if (i >= 0) { c.in.splice(i, 1); c.star = c.star.filter(x => x !== id); } else if (c.in.length < KIND[c.k][2]) c.in.push(id); }
-function star(s, id) { const c = s.cw, i = c.star.indexOf(id); if (i >= 0) c.star.splice(i, 1); else if (c.star.length < 3 && c.in.includes(id)) c.star.push(id); }
 const SAY = {
   pu: ['직구가 미트에 박히는 소리가 달라졌어요.', '볼넷이 줄었어요. 포수가 안 움직여요.', '새로 배운 변화구가 이제 떨어져요.', '투구 폼이 작아졌는데 공은 더 빨라요.', '공 오십 개를 던지고도 더 던지겠대요.'],
   hu: ['밀어 친 타구가 담장까지 가요.', '떨어지는 공을 참기 시작했어요.', '수비에서 첫발이 반 박자 빨라졌어요.', '배트 나오는 길이 짧아졌어요.', '라이브 배팅에서 제일 많이 넘겼어요.'],
@@ -37,7 +35,7 @@ function exDay(s) {
 // 시범경기에서 눈에 띈 2군 선수
 function rising(s) { const e = s.ex; return Object.entries(e.st).map(([i, x]) => [s.G.ps[i], x]).filter(([p, x]) => p && p.farm && p.t === 0 && !p.dl && (pit(p) ? x.O >= 9 : x.PA >= 7)).map(([p, x]) => [p, x, pit(p) ? 4.5 - Sim.era(x) : (Sim.ops(x) - .73) * 8]).filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 4); }
 function up(s, id) { const G = s.G, T = G.teams[0], p = G.ps[id]; if (!p || !p.farm) return null; let slot; if (pit(p)) { const i = T.rp.map((q, i) => [Sim.lvl(G.ps[q]), i]).filter(x => x[1] > 2).sort((a, b) => a[0] - b[0])[0][1]; slot = ['rp', i]; } else { const c = p.pos === '포수', a = T.bench.map((q, i) => [G.ps[q], i]).filter(([q]) => (q.pos === '포수') === c).sort((x, y) => Sim.lvl(x[0]) - Sim.lvl(y[0])); if (!a.length) return null; slot = ['bench', a[0][1]]; } const out = G.ps[T[slot[0]][slot[1]]]; Club().place(s, slot, id); return out; }
-return {KIND, FOCUS, suggest, open, pool, toggle, star, week, done, exOpen, exDay, rising, up, room};
+return {KIND, FOCUS, suggest, open, pool, week, done, exOpen, exDay, rising, up, room};
 })(...(typeof module !== 'undefined' ? [require('./rules.js'), require('./sim.js'), require('./soul.js'), require('./world.js'), require('./days.js'), () => require('./club.js'), () => require('./season.js'), () => require('./trade.js')] : [{rng, remember}, Sim, Soul, World, Days, () => globalThis.__club, () => Year, () => globalThis.__trade]));
 globalThis.__camp = Camp;
 if (typeof module !== 'undefined') module.exports = Camp;

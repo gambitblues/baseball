@@ -28,7 +28,11 @@ function tell(G, e) {
   const n = i => G.ps[i].n, at = `${G.names[e.op].split(' ')[0]}전 ${e.inn ? e.inn + '회' : ''}`, [a, b] = e.fin, end = `${a}-${b} ${a > b ? '승리' : a < b ? '패배' : '무승부'}.`, o = ['무사', '1사', '2사'][e.out] || '', they = G.names[e.op].split(/\s/)[1] + ' ';
   const T = {
     hr: () => e.mine ? `${at} ${o}, ${n(e.id)}의 ${e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : ''}${HITS(e.n)}! ${end}` : `${at} ${o}, ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 ${e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : ''}${jo(HITS(e.n), '을', '를')} 맞았어요. ${end}`,
-    k: () => e.mine ? `${at} 2사 ${e.men === 3 ? '만루' : '주자 ' + e.men + '명'}. ${jo(n(e.id), '이', '가')} ${jo(n(e.v), '을', '를')} 헛스윙 삼진으로 잡았어요. ${end}` : `${at} 2사 ${e.men === 3 ? '만루' : '주자 ' + e.men + '명'}. ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 삼진을 당했어요. ${end}`,
+    hit: () => { const H = `${e.n ? e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : e.lead ? '앞서 가는 ' : '' : ''}${e.n ? (e.h > 1 ? `적시 ${e.h}루타` : '적시타') : e.h > 1 ? `${e.h}루타` : '안타'}`, N = e.n > 1 ? ` ${e.n}점이 들어왔어요.` : ''; return e.mine ? `${at} ${o}, ${n(e.id)}의 ${H}!${N} ${end}` : `${at} ${o}, ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 ${jo(H, '을', '를')} 맞았어요.${N} ${end}`; },
+    walk: () => { const H = `${e.off ? '끝내기 ' : e.turn ? '역전 ' : e.tie ? '동점 ' : ''}밀어내기 ${e.hb ? '몸에 맞는 공' : '볼넷'}`; return e.mine ? `${at} ${o} 만루, ${jo(n(e.id), '이', '가')} ${H}으로 한 점을 냈어요. ${end}` : `${at} ${o} 만루, ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 ${jo(H, '을', '를')} 내줬어요. ${end}`; },
+    out: () => e.mine ? `${at} ${o}, ${n(e.id)}의 땅볼 때 3루 주자가 들어왔어요. ${end}` : `${at} ${o}, ${they}${n(e.id)}의 땅볼 때 한 점을 내줬어요. ${end}`,
+    fly: () => e.n ? e.mine ? `${at} ${o}, ${n(e.id)}의 ${e.off ? '끝내기 ' : ''}희생플라이로 한 점을 냈어요. ${end}` : `${at} ${o}, ${they}${n(e.id)}에게 희생플라이를 내줬어요. ${end}` : e.mine ? `${at} ${o}, ${n(e.id)}의 큰 타구가 ${e.pos}에게 잡혔어요. ${end}` : `${at} ${o}, ${jo(n(e.v), '이', '가')} ${they}${jo(n(e.id), '을', '를')} ${e.pos} 뜬공으로 막았어요. ${end}`,
+    k: () => e.mine ? `${at} ${o || '2사'} ${e.men === 3 ? '만루' : '주자 ' + e.men + '명'}. ${jo(n(e.id), '이', '가')} ${jo(n(e.v), '을', '를')} 헛스윙 삼진으로 잡았어요. ${end}` : `${at} ${o || '2사'} ${e.men === 3 ? '만루' : '주자 ' + e.men + '명'}. ${jo(n(e.v), '이', '가')} ${they}${n(e.id)}에게 삼진을 당했어요. ${end}`,
     bk: () => `${at} 2사 만루. 땅에 꽂힌 변화구를 ${jo(n(e.c), '이', '가')} 몸으로 막았어요. 다음 공에 ${jo(n(e.id), '이', '가')} 삼진을 잡았고요. ${end}`,
     sv: () => e.mine ? `${at} ${e.n}점 차. ${jo(n(e.id), '이', '가')} ${e.k ? `삼진 ${e.k}개를 잡고 ` : ''}문을 닫았어요. ${end}` : `${at} ${e.n}점 차. ${they}${n(e.id)}에게 막혔어요. ${end}`,
     sp: () => `${at}${n(e.id)}, ${Sim.ip(e.ip)}이닝 ${e.h}피안타 ${e.k}탈삼진 ${e.r ? e.r + '실점' : '무실점'}${e.cg ? ' 완투' : ''}. ${e.mine ? '' : '꽁꽁 묶였어요. '}${end}`,
@@ -42,16 +46,29 @@ function tell(G, e) {
 }
 const known = s => new Set(s.cast.map(p => p.id));
 // Keep only the selected play's broadcast details when the monthly event list is cleared.
-const frame = ({i, t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w}) =>
-  ({i, t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w});
-// 한 경기의 결정적 장면 넷이나 다섯(가을야구는 아홉까지). 이길 확률을 크게 바꾼 것일수록 먼저다. 무게가 큰 것을 고른 뒤 일어난 순서로 늘어놓는다. 같은 종류가 줄줄이 나오지 않게 한다
-const SHOWN = new Set(['hr', 'k', 'bk', 'sv', 'sp', 'cs', 'sb', 'e', 'dp', 'go']), CAP = {k: 2, bk: 1, sp: 1, sv: 1, sb: 1, cs: 1, go: 2, dp: 2, e: 2};
-function scenes(ev, max = 5, pb = []) {
-  const swing = e => { const x = pb[e.i]; if (!x || x.length < 13 || e.t === 'sp' || e.t === 'sv') return 0; let j = e.i - 1; while (j >= 0 && pb[j].length < 13) j--; return Math.abs(x[12] - (j < 0 ? .5 : pb[j][12])); }, big = e => (e.w || 0) + 12 * swing(e);
-  const a = ev.map((e, i) => ({e, i, at: e.inn || Math.ceil((e.ip || 27) / 3)})).filter(x => SHOWN.has(x.e.t)), n = {};
-  const top = [...a].sort((x, y) => big(y.e) - big(x.e) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6) + (max > 6 ? 1 : 0)).slice(0, max).sort((x, y) => x.at - y.at || x.i - y.i);
-  // 선발 호투는 경기가 끝나고 적히므로 그때 점수 대신 바로 앞 장면의 점수를 쓴다
-  let sc = [0, 0]; return top.map(x => { const f = frame(x.e); if (f.t === 'sp') { f.sc = sc; f.inn = x.at; } else sc = f.sc; return f; });
+const frame = ({i, t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w, out, men, k, h, r, ip}) =>
+  ({i, t, d, op, home, fin, id, c, inn, n, off, turn, tie, full, cg, v, p, sec, pos, th, mine, sc, w, out, men, k, h, r, ip});
+// ── 한 경기의 하이라이트 ── 이길 확률이 크게 움직인 타석부터 넷에서 여섯(가을야구는 아홉까지), 일어난 순서로.
+// 점수가 난 타석은 모두 넣고 위기를 막은 장면으로 채운다. 점수가 많이 난 경기는 크게 움직인 것부터(기획자 확정). 접전이면 마지막 세이브를 붙인다
+const SHOWN = new Set(['hr', 'k', 'bk', 'cs', 'sb', 'e', 'dp', 'go', 'hit', 'fly', 'walk', 'out']), CAP = {k: 2, bk: 1, sp: 1, sv: 1, sb: 1, cs: 1, go: 2, dp: 2, e: 2}, BASE = {'1b': 1, '2b': 2, '3b': 3};
+function scenes(g, max = 6) {
+  const pb = g.pb || [], ev = g.ev || [], any = ev[0]; if (!pb.length || !any) return []; const us = any.home, by = {}, all = []; let wp = .5, sa = 0, sh = 0, f = [0, 0];
+  for (const e of ev) if (SHOWN.has(e.t)) { const o = by[e.i]; if (!o || (e.w || 0) > (o.w || 0)) by[e.i] = e; }
+  pb.forEach((x, i) => {
+    if (x.length < 13) return; const [k, inn, t, out, b0, id, v, pos] = x, runs = x[10] + x[11] - sa - sh, dw = x[12] - wp, before = us ? [sh, sa] : [sa, sh]; wp = x[12]; sa = x[10]; sh = x[11]; const sc = us ? [sh, sa] : [sa, sh], mine = t === us, on = (b0 || []).map((b, j) => b ? j + 1 : 0).filter(Boolean);
+    const base = {i, d: any.d, op: any.op, home: us, fin: any.fin, inn, out, mine, sc, on, run: runs}; let e = by[i], m = null;
+    if (BASE[k]) { const d0 = mine ? before[0] - before[1] : before[1] - before[0], d1 = mine ? sc[0] - sc[1] : sc[1] - sc[0]; m = {...base, t: 'hit', id, v, pos, h: BASE[k], n: runs, turn: runs > 0 && d0 <= 0 && d1 > 0 && d0 < 0, lead: runs > 0 && d0 === 0, tie: runs > 0 && d1 === 0, off: runs > 0 && t === 1 && inn >= 9 && d1 > 0 && d0 <= 0}; }
+    else if (k === 'fo' && /익수|견수/.test(pos || '') && (runs || Math.abs(dw) >= .05)) { const d0 = mine ? before[0] - before[1] : before[1] - before[0], d1 = mine ? sc[0] - sc[1] : sc[1] - sc[0]; m = {...base, t: 'fly', id, v, pos, n: runs, lead: runs > 0 && d0 === 0, tie: runs > 0 && d1 === 0, off: runs > 0 && t === 1 && inn >= 9 && d1 > 0 && d0 <= 0}; }
+    else if (e) m = {...frame(e), run: runs, sc, on};
+    else if (runs) { const d0 = mine ? before[0] - before[1] : before[1] - before[0], d1 = mine ? sc[0] - sc[1] : sc[1] - sc[0], walk = k === 'bb' || k === 'hb' || k === 'ibb'; m = {...base, t: walk ? 'walk' : 'out', hb: k === 'hb' ? 1 : 0, full: walk ? 1 : 0, id, v, pos: /^(1루수|2루수|3루수|유격수)$/.test(pos || '') ? pos : '2루수', n: runs, turn: d0 < 0 && d1 > 0, lead: d0 === 0, tie: d1 === 0, off: t === 1 && inn >= 9 && d1 > 0 && d0 <= 0}; }
+    else if (k === 'k' && on.length && Math.abs(dw) >= .04) m = {...base, t: 'k', id: v, v: id, mine: !mine, men: on.length};
+    if (m) { m.dw = Math.round(Math.abs(dw) * 1000) / 1000; m.w = 12 * m.dw + runs * .8 + (m.w || 0) * .3; all.push(m); }
+  });
+  const big = (a, b) => b.dw - a.dw || a.i - b.i, n = {}, ok = e => (n[e.t] = (n[e.t] || 0) + 1) <= (CAP[e.t] || 9) + (max > 6 ? 1 : 0), runs = all.filter(e => e.run > 0), many = runs.length > max - 1, run = many ? [...all].sort((a, b) => b.dw + (b.run ? .03 : 0) - a.dw - (a.run ? .03 : 0) || a.i - b.i).filter(ok).slice(0, max) : runs, got = new Set(run), close = Math.abs(any.fin[0] - any.fin[1]) <= 2, sv = ev.find(e => e.t === 'sv'), rest = all.filter(e => !got.has(e)).sort(big), room = max - (sv && close ? 1 : 0); if (!many) run.forEach(ok);
+  for (const e of rest) { if (got.size >= room) break; if (got.size >= 4 && e.dw < .05) break; if (ok(e)) got.add(e); }
+  const out = [...got].sort((a, b) => a.i - b.i), last = e => ({...frame(e), inn: e.inn || Math.ceil((e.ip || 27) / 3), w: 2}); if (sv && out.length < max && (close || out.length < 4)) out.push(last(sv)); const sp = ev.find(e => e.t === 'sp'); if (sp && out.length < 4) out.push(last(sp));
+  // 세이브와 선발 호투는 경기가 끝나고 적힌다. 그때 점수 대신 바로 앞 장면의 점수를 쓴다
+  out.forEach(e => { if (e.t === 'sp' || e.t === 'sv') { if (e.t === 'sp') e.inn = Math.max(e.inn, out.filter(x => x !== e && x.t !== 'sv').reduce((v, x) => Math.max(v, x.inn), 0)); e.sc = f; } else f = e.sc; }); return out;
 }
 // 여러 날을 한꺼번에 넘겼을 때: 그동안의 장면 가운데 여섯을 골라 날짜 순으로
 function reel(a, max = 6) { const n = {}; return a.map((e, i) => ({e, i})).sort((x, y) => (y.e.w || 0) - (x.e.w || 0) || x.i - y.i).filter(x => (n[x.e.t] = (n[x.e.t] || 0) + 1) <= (CAP[x.e.t] || 6)).slice(0, max).sort((x, y) => x.i - y.i).map(x => x.e); }
@@ -85,13 +102,13 @@ function begin(s) { tick(s); TD().mend(s); globalThis.__folk.numbers(s); const s
 function step(s) {
   const se = s.se, G = s.G, d = G.day; let hurt = null; if ((d - se.from) % 6 === 0) { hurt = injuries(s); se.hx.out.push(...hurt.out.map(x => ({...x}))); se.hx.back.push(...hurt.back.map(p => p.id)); } if (se.back && d === se.back.d) back(s);
   const g = Sim.day(G); if (se.fog) { const p = G.ps[se.fog.id]; if (!p || p.t !== 0) se.fog = null; else if (p.x.GS >= se.fog.gs) { out(G, p.id); p.dl = 1; (G.inj = G.inj || []).push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.hx.out.push({id: p.id, t: 0, d: 999, n: 99, w: '팔꿈치'}); se.fog = null; TD().mend(s); } } if ((!s.as || s.as.y !== s.y) && G.day >= DY().brk(s)) allstar(s); se.evs = se.evs.concat(g.ev).sort((a, b) => b.w - a.w).slice(0, 14); se.evs.forEach(e => { if (e.tx === undefined) e.tx = tell(G, e); }); const us = g.h === 0 ? 1 : 0, top = g.ev.filter(e => e.mine !== undefined).sort((a, b) => b.w - a.w), c = top.map(e => [e, CLIP(e)]).find(x => x[1] && x[0].w >= 4.6), tells = []; for (const e of top) { if (tells.length >= 2) break; const t = tell(G, e); if (t && !tells.includes(t)) tells.push(t); } const nm = i => i && G.ps[i] ? G.ps[i].n : '';
-  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.pb = g.pb; se.today.plays = scenes(g.ev || [], 5, g.pb);
+  se.today = {d, h: g.h, a: g.a, sc: g.sc, line: g.line, gust: g.gust, us, sp: g.sp.map(nm), W: nm(g.W), L: nm(g.L), SV: nm(g.SV), t: tells, clip: c && c[1] !== se.lastc ? c[1] : null, hurt: hurt ? hurt.out.filter(x => x.t === 0).map(x => [x.id, nm(x.id), x.w, x.n]) : [], back: hurt ? hurt.back.map(p => p.n) : []}; se.today.box = g.box; (se.bx = se.bx || []).unshift({d, h: g.h, a: g.a, sc: g.sc, line: g.line, us, W: nm(g.W), L: nm(g.L), SV: nm(g.SV), box: g.box}); se.bx.length = Math.min(se.bx.length, 10); if (se.today.clip) { se.lastc = se.today.clip; se.today.play = frame(c[0]); } se.today.pb = g.pb; se.today.plays = scenes(g); { const best = [...se.today.plays].filter(e => e.t !== 'sp').sort((a, b) => (b.dw || .05) - (a.dw || .05)).slice(0, 2).sort((a, b) => a.i - b.i).map(e => tell(G, e)).filter(Boolean); if (best.length) se.today.t = best; }
   if (G.day >= ENDS[se.m]) finish(s); return se.today;
 }
 function finish(s) {
   const se = s.se, G = s.G, from = se.from, ev = se.evs, hurt_ = {out: se.hx.out, back: se.hx.back.map(i => G.ps[i]).filter(Boolean)}; se.on = 0; se.evs = null;
   se.paper = paper(s, from); se.snap = snap(s); se.ranks.push(Sim.rank(G)); se.scene = pickScene(s, ev)[0]; if (se.m === 3) { const q = s.as && s.as.y === s.y ? s.as : allstar(s), a = (q.mi || []).map(i => G.ps[i]).filter(Boolean); se.paper.push([`올스타전, ${LG().NAME[q.win]} ${Math.max(...q.sc)}-${Math.min(...q.sc)} 승리`, `한국시리즈 일곱 경기 가운데 네 경기를 ${LG().NAME[q.win]} 팀의 구장에서 한다.`], [a.length ? `올스타에 ${a.map(p => p.n).slice(0, 3).join(', ')}${a.length > 3 ? ` 등 ${a.length}명` : ''}` : '올스타에 우리 선수는 없어', '전반기 성적 순서대로 뽑았다.']); } derbyNews(s, from); ejected(s); if (se.m <= 3) se.paper.push(...TD().others(s).slice(0, 1)); se.card = card(s) || card(s, 4); if (s.org && se.m === 2) { const b = require2().discharge(s); if (b.length) se.paper.push([`${b.map(p => p.n).slice(0, 3).join(', ')} 전역`, '열여덟 달 만에 유니폼을 다시 입었다. 2군에서 몸을 만든다.']); }
-  Career.midyear(s); globalThis.__folk.numbers(s); MD().month(s, from, hurt_); Career.tidy(s);
+  Career.midyear(s); se.mv = globalThis.__field ? globalThis.__field.month(s) : []; globalThis.__folk.numbers(s); MD().month(s, from, hurt_); Career.tidy(s);
 }
 function back(s) { const G = s.G, b = s.se.back; s.se.back = null; delete G.ps[b.id].dl; const T = G.teams[0], i = T.bench.indexOf(b.id); if (i >= 0) { T.bench[i] = T.bat[b.pos]; T.bat[b.pos] = b.id; } else if (G.ps[b.id].t === 0 && !Object.values(T.bat).includes(b.id) && T.bat[b.pos]) { const C = b.pos === '포수', j = T.bench.map((q, j) => [G.ps[q], j]).filter(([q, j]) => q && (j === 0) === C).sort((x, y) => Sim.lvl(x[0]) - Sim.lvl(y[0]))[0]; if (j) { j[0].farm = 1; T.bench[j[1]] = T.bat[b.pos]; T.bat[b.pos] = b.id; G.ps[b.id].farm = 0; G.ps[b.id].pos = b.pos; const o = G.ps[T.bench[j[1]]]; if (!C) o.pos = /루수|유격/.test(o.pos) ? '내야수' : '외야수'; } } if (b.r) Object.assign(G.ps[b.id].r, b.r); }
 // ── 부상 ── 팀마다 한 달에 한 명쯤. 열흘짜리부터 시즌 아웃까지. 나으면 제자리를 다시 겨룬다
@@ -199,7 +216,7 @@ function roll(s) { const p = s.ps; while (p.st < 5) { const q = match(s); if (q.
 // 우리 경기는 하루에 하나씩
 function playoff(s, how) {
   const p = s.ps, q = p.now, c = p.live = p.live || {w: [q.adv, 0], k7: 0, g: [], use: {}}, d0 = s.G.day, z = duel(s, q, c, how, rng(s.seed ^ 0x700 + p.st * 13 + c.g.length * 7919)); s.G.day = d0 + 2; const G = s.G, us = z.hm === 0 ? 1 : 0, nm = i => i && G.ps[i] ? G.ps[i].n : ''; s.se.clips = s.se.clips.slice(-2); const sc = pickScene(s, z.g.ev)[0];
-  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length, pb: z.g.pb, plays: scenes(z.g.ev || [], 9, z.g.pb)}; if (z.over < 0) return p.today; G.day = 144;
+  p.today = {h: z.g.h, a: z.g.a, sc: z.g.sc, line: z.g.line, us, sp: z.g.sp.map(nm), W: nm(z.g.W), L: nm(z.g.L), SV: nm(z.g.SV), box: z.g.box, scene: sc, i: c.g.length, pb: z.g.pb, plays: scenes(z.g, 9)}; if (z.over < 0) return p.today; G.day = 144;
   done(s, q, {win: z.over, w: c.w}); p.last = {name: q.name, op: q.op, win: z.over === 0, g: c.g, scene: sc, plays: p.today.plays, n: q.n, hi: q.hi === 0, adv: q.adv}; p.live = null; roll(s); return p.last;
 }
 const yearOf = (s, id) => { const o = s.G.ps[id]; if (!o) return '1군 기록 없음'; return o.x.PA || o.x.O ? line(o) : '1군 기록 없음'; };

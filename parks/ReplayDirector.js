@@ -146,7 +146,7 @@ export class ReplayDirector{
     else ball.position.copy(sample(p.pitch,t-rel));
     if(cross(rel)){
       j.ballTrail.start(breaking.includes(p.kind)?'breaking':p.speed>=150?'power_pitch':'fastball');
-      j.vfx.spawnDust(world(pitcher.parts.leftFoot),{count:4,scale:.48});
+      j.vfx.spawnDust(world(m.throwLeft?pitcher.parts.rightFoot:pitcher.parts.leftFoot),{count:4,scale:.48});
     }
     if(cross(p.hit-.105)&&['hr','go','dp','e','k','bk'].includes(m.type))j.batTrail.start(m.type==='hr');
     if(cross(p.hit+.13))j.batTrail.stop();
@@ -213,7 +213,9 @@ export class ReplayDirector{
       star.setExpression(m.type==='e'?'shocked':m.type==='hr'?'wink':'happy');
       j.ballTrail.stop();
     }
-    ball.rotation.x=t*p.rpm*Math.PI/30;
+    if(t>=rel&&h<0&&p.spinAxis.lengthSq()){
+      ball.setRotationFromAxisAngle(p.spinAxis,(t-rel)*p.rpm*Math.PI/30);
+    }else ball.rotation.set(t*p.rpm*Math.PI/30,0,0);
   }
   fieldPlay(t,last,cross){
     const {plan:p,m,primary:f,pivot,first,juice:j,ball}=this;

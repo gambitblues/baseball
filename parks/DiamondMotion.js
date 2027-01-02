@@ -17,13 +17,13 @@ export function look(p,target,amount=1){
 export function windup(p,t,plan){
   const {form:[height,lateral,lift,stride,tempo],dir:d,release}=plan;
   const {torsoGroup:body,headGroup:head,leftFoot,rightFoot}=p.parts;
-  const foot=d>0?leftFoot:rightFoot,pivot=d>0?rightFoot:leftFoot;
+  const foot=d>0?rightFoot:leftFoot,pivot=d>0?leftFoot:rightFoot;
   const u=t/tempo,k=ease((u-.07)/.4),step=ease((u-.43)/.43),turn=ease((u-.64)/.35);
   const shoulders=ease((u-.76)/.24),follow=ease((t-tempo)/.24),recover=ease((t-tempo-.24)/.49);
   const drive=(1-recover)*step,load=k*(1-step),bend=follow*(1-recover);
   p.root.position.set(0,0,-18.44+stride*.73*drive);
   body.position.set(d*(.13*load-.09*drive),.56+.05*load-.1*drive,0);
-  body.rotation.set(.16*drive+.59*bend,d*(-.85*k+1.46*turn)*(1-recover),d*((1.36-height)*.58*drive+.12*bend));
+  body.rotation.set(.16*drive+.59*bend,d*(.85*k-1.46*turn)*(1-recover),d*((1.36-height)*.58*drive+.12*bend));
   head.position.set(body.position.x,1.12+.05*load-.1*drive-.15*bend,.16*drive+.22*bend);
   head.rotation.set(-.04-.18*bend,-.06*d*load,0);
   // Keep the back cleat planted until the front foot takes the weight.
@@ -50,12 +50,12 @@ export function swingPose(p,t,plan,type){
   const hips=swings?ease((time+.19)/.28):0,cut=swings?ease((time+.13)/.26):0;
   const finish=swings?ease((time-.06)/.29):0,leg=ready*(1-plant);
   p.root.position.set(.96*side,0,.02);p.root.rotation.y=d*PI/2;
-  const front=d>0?rightFoot:leftFoot,back=d>0?leftFoot:rightFoot;
-  front.position.set(d*(spread+.095*plant),.035+lift*leg,yaw*.4);
+  const front=d>0?leftFoot:rightFoot,back=d>0?rightFoot:leftFoot;
+  front.position.set(d*(spread+.095*plant),.035+lift*leg,d*yaw*.4);
   front.rotation.y=.45*d*plant;
-  back.position.set(-d*spread,.035+.033*hips,-yaw*.4);back.rotation.y=.92*d*hips;
+  back.position.set(-d*spread,.035+.033*hips,-d*yaw*.4);back.rotation.y=.92*d*hips;
   body.position.set(d*(-.08*leg+.105*hips),.55-.055*plant,.036);
-  body.rotation.set(.11+(.73-contact.y)*.28, yaw+d*(load*ready-1.18*hips),-.15*d*finish);
+  body.rotation.set(.11+(.73-contact.y)*.28, d*(yaw-load*ready+1.18*hips),-.15*d*finish);
   head.position.set(body.position.x,1.1-.06*plant,.096);
   head.rotation.y=d*(1.05-.55*finish);head.rotation.x=.08*plant;
   // Solve the knob and both grips from the barrel axis, using the mesh's sweet spot.

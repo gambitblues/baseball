@@ -146,3 +146,8 @@ node tests/broadcast.cjs
 - `parks/infield.mjs`에서 홈 기준 좌우·깊이를 미터로 계산한다. 투구판 중심 반경 28.96m의 흙 경계가 1·3루에서 약 11.47m 더 나간 곳에서 파울선과 만난다. 전경은 돔·야외별 기존 베이스 좌표에 투영한다.
 - 전경 43장은 저장소 루트에서 Playwright와 sharp로 `CHROMIUM=/usr/bin/chromium node parks/renderOverview.cjs`를 실행해 만든다. 뒤에 `tower river`처럼 구장 키를 지정하면 일부만 그린다.
 - 공통 경계가 바뀌면 `buildStadium.cjs`와 `buildPlayers.cjs`를 모두 실행하고 위 구장 렌더링 절차로 타석·투수 배경도 갱신한다.
+
+### 좌우 투타 중계
+- 홈에서 중견수를 보면 1루 쪽이 +X다. 우투수 릴리스와 우타석은 −X, 좌투수 릴리스와 좌타석은 +X다. 중견수 카메라는 화면 좌우가 반대로 보인다.
+- `broadcast.js`의 `match`는 장면의 `throwLeft`와 `batLeft`를 먼저 읽는다. 없으면 투수의 `throwLeft` 또는 `throws`, 타자의 `batLeft` 또는 `bats`, 각 선수의 `hand` 순서로 읽는다. 좌우는 L/R 또는 불리언이며 스위치 타자 S는 상대 투수와 반대 타석에 선다. 정보가 없으면 기존 구단·선수 기반 추정값을 쓴다.
+- 실시간 3D, 구형 선수 레이어, 2D 모두 투수와 타자를 따로 설정한다. `node tests/broadcast.cjs`로 네 조합의 투구 손·글러브·앞발·타석·임팩트와 횡변화를 확인한다.

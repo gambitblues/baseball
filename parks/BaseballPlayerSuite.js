@@ -71,10 +71,13 @@ function release(root){
   root.traverse(o=>{if(o.geometry)set.add(o.geometry);if(o.material){set.add(o.material);if(o.material.map)set.add(o.material.map)}});
   set.forEach(o=>o.dispose());root.removeFromParent();root.clear();
 }
+// Pitch and swing poses face +Z, so the player's anatomical right is
+// local -X. Other action clips use their original screen-space convention.
+const leftX=role=>role==='pitcher'||role==='batter'?1:-1;
 export function createChibiPlayer(opts={}){
   const {role='batter',handedness='R',teamPrimary:shirt='#1b263b',teamSecondary:ink='#fff',teamAccent:trim='#facc15',skinHex:skin='#f2c9a5',kit}=opts;
   const root=new T.Group(),bat=role==='batter',runner=role==='runner',catcher=role==='catcher',helmet=bat||runner||catcher;
-  const cap=opts.helmetHex||shirt,dir=handedness==='L'?-1:1;
+  const cap=opts.helmetHex||shirt,dir=leftX(role)*(handedness==='L'?1:-1);
   const torsoGroup=group(root,'torso',0,.56),headGroup=group(root,'head',0,1.12);
   torsoGroup.scale.y=.9;
   const jersey=createUniformTexture({...opts,primaryHex:shirt,secondaryHex:ink,accentHex:trim});
@@ -118,8 +121,8 @@ export function createChibiPlayer(opts={}){
     oval(gear,cap,d*.404,-.064,.035,.062,.144,.112,finish);
     oval(gear,'#191826',d*.463,-.065,.04,.007,.034,.032);
   }
-  const leftHand=group(root,'leftHand',-.34,.6,.12),rightHand=group(root,'rightHand',.34,.6,.12);
-  const main=dir===1?rightHand:leftHand,off=dir===1?leftHand:rightHand;
+  const leftHand=group(root,'leftHand',leftX(role)*.34,.6,.12),rightHand=group(root,'rightHand',-leftX(role)*.34,.6,.12);
+  const main=handedness==='L'?leftHand:rightHand,off=handedness==='L'?rightHand:leftHand;
   for(const h of [leftHand,rightHand])oval(h,bat||runner?'#f6efdf':skin,0,0,0,.121,.12,.122);
   if(bat){
     const profile=[[0,0],[.04,.01],[.04,.035],[.022,.055],[.022,.3],[.033,.52],[.047,.72],[.048,.94],[.041,.96],[0,.97]];
@@ -171,7 +174,7 @@ export function createChibiPlayer(opts={}){
     if(catcher){box(g,cap,0,.16,.113,.17,.2,.11);oval(g,trim,0,.26,.12,.105,.082,.082)}
     return g;
   }
-  const leftFoot=shoe(-1),rightFoot=shoe(1);
+  const leftFoot=shoe(leftX(role)),rightFoot=shoe(-leftX(role));
   const parts={headGroup,torsoGroup,leftHand,rightHand,leftFoot,rightFoot};
   const pose=Object.values(parts).map(o=>[o,o.position.clone(),o.rotation.clone()]);
   let squat=false;
@@ -296,7 +299,8 @@ export class ImpactVFXPool{
 const world=o=>o.getWorldPosition(new V());
 function sides(p,hand=p.handedness){
   const {leftHand:l,rightHand:r,leftFoot:f,rightFoot:b,torsoGroup:body,headGroup:head}=p.parts;
-  return hand==='L'?[-1,l,r,b,f,body,head]:[1,r,l,f,b,body,head];
+  const x=leftX(p.role);
+  return hand==='L'?[x,l,r,b,f,body,head]:[-x,r,l,f,b,body,head];
 }
 export class BaseballMotionController{
   constructor(vfx){this.vfx=vfx;this.jobs=new Map()}
@@ -312,7 +316,7 @@ export class BaseballMotionController{
     const [d,h,g,f,b,body,head]=sides(p,handedness);
     this.play(p,duration,(t,last)=>{
       const wind=sin(PI*clamp(t/.64)),fire=clamp((t-.62)/.14),hold=clamp((1-t)/.24);
-      body.rotation.y=d*(-.7*clamp(t/.45)+1.4*fire)*hold;body.rotation.x=fire*hold*.32;
+      body.rotation.y=d*(.7*clamp(t/.45)-1.4*fire)*hold;body.rotation.x=fire*hold*.32;
       head.position.y=1.12+wind*.05-fire*hold*.09;
       f.position.set(-.18*d,.035+wind*.36,.04+.48*clamp(t/.64)*hold);f.rotation.x=-wind*.54;
       b.position.z=.04-.2*hold*fire;
@@ -442,7 +446,8 @@ export class ReplayPlayers{
     const add=role=>{
       const offense=role==='batter'||role==='runner',team=offense?m.bat:m.field;
       const kit=art.kit(team,team===m.host?m.homeKit:'road');
-      const p=createChibiPlayer({role,kit,seed:offense?m.batSeed:m.fieldSeed,teamPrimary:kit.body,teamSecondary:kit.ink,teamAccent:kit.cuff,
+      const left=role==='pitcher'?m.throwLeft:role==='batter'&&m.batLeft;
+      const p=createChibiPlayer({role,handedness:left?'L':'R',kit,seed:offense?m.batSeed:m.fieldSeed,teamPrimary:kit.body,teamSecondary:kit.ink,teamAccent:kit.cuff,
         monogram:art.monograms[team],helmetHex:kit.base,chestText:kit.name,pinstripe:!!kit.spacing,
         playerName:(offense?m.batterName:role==='pitcher'?m.pitcherName:null)||'',number:(offense?m.batterNo:role==='pitcher'?m.pitcherNo:null)??''});
       this.players.push(p);this.scene.add(p.root);return p;
@@ -512,20 +517,22 @@ export class ReplayPlayers{
       shadow.addColorStop(0,'#160c1abd');shadow.addColorStop(.62,'#210b1666');shadow.addColorStop(1,'#170a1800');
       c.fillStyle=shadow;c.fillRect(-1,-1,2,2);c.restore();
     };
+    const arm=this.m.throwLeft?-1:1,bat=this.m.batLeft?-1:1;
     if(view==='intro'){
-      place(batter,360-16*t,461,355,-.35);place(catcher,730,462,296,-.56);
+      place(batter,360-16*t,461,355,-.35*bat);place(catcher,730,462,296,-.56);
     }else if(view==='pitch'){
-      place(pitcher,226+55*clamp(t/.94),460,288,PI-.48,1);
-      place(batter,579,246,142,-.65);place(catcher,480,239,128,0,-1);
+      place(pitcher,226+55*clamp(t/.94),460,288,PI-.48*arm,1);
+      place(batter,480+99*bat,246,142,-.65*bat);place(catcher,480,239,128,0,-1);
       if(type==='bk')catcher.parts.leftHand.position.set(.27,.5-.38*clamp((t-.94)/.42),.45);
     }else if(view==='bat'){
-      place(pitcher,480,392,99,.05);
-      place(batter,697,494,305,-2.04,1);
+      place(pitcher,480,392,99,.05*arm);
+      place(batter,480-217*bat,494,305,2.04*bat,1);
       const stance=batter.parts;
-      stance.headGroup.rotation.y=-.68;
-      stance.torsoGroup.rotation.y=-.89+.74*clamp((t-1.32)/.31);
-      stance.leftFoot.position.z=-.15;stance.rightFoot.position.z=.23;
-      stance.leftFoot.rotation.y=-.52;stance.rightFoot.rotation.y=-.24;
+      stance.headGroup.rotation.y=.68*bat;
+      stance.torsoGroup.rotation.y=bat*(.89-.74*clamp((t-1.32)/.31));
+      const front=bat>0?stance.leftFoot:stance.rightFoot,back=bat>0?stance.rightFoot:stance.leftFoot;
+      front.position.z=-.15;back.position.z=.23;
+      front.rotation.y=.52*bat;back.rotation.y=.24*bat;
       [fielder,...extras].forEach((p,i)=>place(p,[54,288,606,916][i],[387,373,371,383][i],i===0||i===3?58:49,0,-1));
     }else{
       const u=clamp((t-1.68)/1.32),run=clamp(u/.54),relay=clamp((u-.54)/.46);
@@ -549,7 +556,7 @@ export class ReplayPlayers{
   }
   track(x,y){this.ballPos=pixel(x,y,2)}
   hand(){
-    const pos=world(this.pitcher.parts.rightHand);
+    const pos=world(this.m.throwLeft?this.pitcher.parts.leftHand:this.pitcher.parts.rightHand);
     return {x:480+160*pos.x,y:270-160*pos.y};
   }
   dispose(){

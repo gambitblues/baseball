@@ -41,23 +41,26 @@ const Live = (() => {
   const DIA = '<svg viewBox="0 0 44 34" width="44" height="34" aria-hidden="true">' + [[33, 20], [22, 9], [11, 20]].map(([x, y], i) => `<path data-b="${i}" d="M${x} ${y - 7}l7 7-7 7-7-7Z"/>`).join('') + '</svg>';
   const html = s => { const q = game(s), N = i => `<span class="lt">${Lg.show(Lg.city(s.G.names[i])).split(' ').at(-1)}</span>`;
     return `<h2 tabindex="-1" class="lvh">${s.step === 'fall' ? '가을야구' : Days.say(Days.game(s, q.d))}</h2><div class="lv"><div class="lvb">${N(q.a)}<b id="lva">0</b><span id="lvi">1회초</span><b id="lvh">0</b>${N(q.h)}</div><div class="lvs"><span id="lvo"></span>${DIA}<span id="lvw"></span></div><div id="lvp"></div><div id="lvr"></div></div><div class="tabs">${[['1', '보통'], ['2', '빠르게'], ['0', '멈춤']].map(([k, t]) => `<button type="button" data-lv="${k}" aria-pressed="${String(speed) === k}">${t}</button>`).join('')}</div><button class="go main" data-a="dy:x"><span id="lve">결과 바로 보기</span></button><ol id="lvf" role="log" aria-label="문자중계"></ol>`; };
-  let speed = 1, key = '', pos = 0, timer = 0, L = [], shown = new Set(), S = null, busy = false;
+  let speed = 1, key = '', pos = 0, timer = 0, L = [], shown = new Set(), held = new Set(), S = null, busy = false;
   const $ = id => document.getElementById(id);
   const board = x => { if (!x || !x.sc) return; $('lva').textContent = x.sc[0]; $('lvh').textContent = x.sc[1]; $('lvi').textContent = `${x.n}회${x.h ? '말' : '초'}`; const o = x.o === 3 ? 0 : x.o; $('lvo').textContent = `${o}아웃`; document.querySelectorAll('.lvs [data-b]').forEach((e, i) => e.classList.toggle('on', x.o < 3 && !!(x.b && x.b[i]))); $('lvp').textContent = `투수 ${x.pit}, ${x.np}구`; const e = x.o === 3 ? [0, null] : [x.o, x.b]; $('lvr').textContent = `${x.o === 3 ? '다음 공격' : '이 이닝'} 득점 확률 ${Math.round(__we.score(...e) * 100)}%, 기대 득점 ${__we.runs(...e).toFixed(1)}점`; $('lvw').textContent = `이길 확률 ${Math.round(x.wp * 100)}%`; };
   const item = x => { const li = document.createElement('li'); if (x.head) { li.className = 'hd'; li.innerHTML = `<b>${Lg.show(x.head)}</b>${x.c ? `<em>${x.c}</em>` : ''}`; } else { li.className = (x.big ? x.good ? 'up' : 'dn' : '') + (x.pc ? ' chg' : ''); li.innerHTML = `<span>${Lg.show(x.t)}${x.big ? ` <b class="s">${x.sc[0]}-${x.sc[1]}</b>` : ''}</span>${x.c ? `<em>${x.c}</em>` : ''}`; } return li; };
   const add = x => { const f = $('lvf'); if (!f) return; f.prepend(item(x)); board(x); };
+  const tease = (x, q) => { const f = $('lvf'), r = q.pb[x.i]; if (!f || !r) return; const on = (r[4] || []).map((b, i) => b ? i + 1 : 0).filter(Boolean), li = document.createElement('li'), st = on.length === 3 ? '만루' : on.length ? on.map(b => b + '루').join(', ') : '주자 없음', run = r[0] === 'sb' || r[0] === 'cs'; li.className = 'key'; li.innerHTML = `<b>${r[1]}회${r[2] ? '말' : '초'} ${['무사', '1사', '2사'][r[3]]} ${st}</b><span>${run ? '주자가 리드를 길게 잡아요.' : `타석에 ${nm(S, r[5])}, 마운드에 ${nm(S, r[6])}.`}</span>`; f.prepend(li); };
   const over = () => { const e = $('lve'); if (e) e.textContent = '경기 결과 보기'; $('live').textContent = '경기가 끝났어요.'; };
   function tick() {
     clearTimeout(timer); if (!speed || busy || !S || !$('lvf')) return; const q = game(S), x = L[pos];
     // 이 타석이 큰 장면이면 글보다 화면이 먼저다
-    const end = !x, j = (q.plays || []).findIndex((e, i) => !shown.has(i) && (end || e.i === x.i && !x.head && !['sp', 'sv'].includes(e.t)));
-    if (j >= 0) { shown.add(j); busy = true; if (!Broadcast.solo(S, j, () => { busy = false; tick(); })) busy = false; else return; return tick(); }
+    const P5 = S.step === 'day' ? Year.watched(q) : q.plays || [], end = !x, j = P5.findIndex((e, i) => !shown.has(i) && (end || e.i === x.i && !x.head && !['sp', 'sv'].includes(e.t)));
+    // 누가 나올지만 먼저 알리고 한 박자 쉰다
+    if (j >= 0 && !end && !held.has(j)) { held.add(j); tease(x, q); timer = setTimeout(tick, speed === 2 ? 500 : 1500); return; }
+    if (j >= 0) { const k5 = document.querySelector('#lvf .key'); if (k5) k5.remove(); shown.add(j); busy = true; if (!Broadcast.solo(S, j, () => { busy = false; tick(); })) busy = false; else return; return tick(); }
     if (end) return over(); add(x); pos++; const wait = (x.head ? 900 : 1250) + (x.c ? 900 : 0) + (x.big ? 500 : 0); timer = setTimeout(tick, speed === 2 ? wait * .3 : wait);
   }
   // 화면을 새로 그릴 때마다: 보던 데까지 채우고 이어서 간다
   function sync(s, page) {
     clearTimeout(timer); if (!watching(s) || page || !$('lvf')) { if (busy) { busy = false; Broadcast.solo(null); } S = null; return; }
-    S = s; const q = game(s), k = s.seed + ':' + s.y + ':' + (s.step === 'fall' ? 'f' + s.ps.hist.length + ':' + q.i : q.d); if (k !== key) { key = k; pos = 0; shown = new Set(); L = script(s, q); }
+    S = s; const q = game(s), k = s.seed + ':' + s.y + ':' + (s.step === 'fall' ? 'f' + s.ps.hist.length + ':' + q.i : q.d); if (k !== key) { key = k; pos = 0; shown = new Set(); held = new Set(); L = script(s, q); }
     for (let i = 0; i < pos; i++) add(L[i]); if (busy) { busy = false; } timer = setTimeout(tick, pos ? 300 : 700);
   }
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lv]'); if (!b) return; speed = +b.dataset.lv; document.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); if (speed) tick(); else clearTimeout(timer); });

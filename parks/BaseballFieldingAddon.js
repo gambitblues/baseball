@@ -91,7 +91,7 @@ export function attachFieldingActions(juice){
     if(wall)events.push([.204,()=>{
       const pos=world(pivot);
       shake(.12);
-      vfx.spawnDust(pos,{count:6,color:'#e2e8f0',spread:1,scale:.85});
+      vfx.spawnDust(pos,{count:3,color:'#a5714c',spread:.7,scale:.32});
       opts.onWallKick?.(pos);
     }]);
     events.push([at,()=>receive(player,opts,wall?.38:.22,wall)],[land,()=>{

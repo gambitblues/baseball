@@ -189,7 +189,8 @@ export class StadiumBuilder {
     // Unlit sRGB, no fog, tone mapping, advertisements, particles or bloom in the sightline.
     const eye=new T.MeshBasicMaterial({color:p.batterEyeColor,toneMapped:false,fog:false});
     const height=Math.max(14,wall+9);
-    this.box(0,height/2,-d.center+2,29,height,.48,eye).name='batters-eye';
+    // Behind the fence. In front of it, a centre fielder going back would run through it.
+    this.box(0,height/2,-d.center-1.1,29,height,.48,eye).name='batters-eye';
     this.box(0,2.9,18,10,5.8,.3,eye).name='backstop';
   }
   buildStands(){

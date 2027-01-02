@@ -213,17 +213,23 @@ const point = e => { const g = e.target.closest('#run'); if (!g) return; const r
 let draft = '';
 // 지나온 화면. 옆으로 밀면 하나 앞으로 돌아간다. 같은 화면 안에서 달이나 경기를 넘긴 것은 쌓지 않는다
 let trail = [];
-const kin = p => /^(box|sched|roster:p|find:\w+)/.exec(p)?.[0] || (/^roster/.test(p) ? 'roster' : p);
+const kin = p => /^(box|sched|now|rbp|rbl|roster:p|find:\w+)/.exec(p)?.[0] || (/^roster/.test(p) ? 'roster' : p);
 function step5() {
   const n = trail.length, last = trail[n - 1]; if (!s || scr) { trail = []; return; } if (last && last.p === pg) return;
   if (pg === 'home' || !pg || !last || s.step !== last.st) { trail = [...(pg && pg !== 'home' ? [{p: canHome() ? 'home' : '', st: s.step}] : []), {p: pg, st: s.step}]; if (last && !last.p && pg && pg !== 'home' && last.st === s.step) trail[0] = last; return; }
   if (n > 1 && trail[n - 2].p === pg) trail.pop(); else if (kin(last.p) === kin(pg)) last.p = pg; else trail.push({p: pg, st: s.step}); if (trail.length > 30) trail.splice(1, 1);
 }
+// ── 아래 메뉴 ── 어디서든 한 번에 간다. 경기를 보는 동안과 아직 팀이 꾸려지기 전에는 숨는다
+const DOCK = [['home', '단장실', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', p => p === 'home'], ['roster:1', '선수단', '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3 3 0 010 6M17 14c2.5.5 4 2.5 4 6"/>', p => /^(roster|dep|slot|rec\b)/.test(p)], ['sched', '일정', '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>', p => /^(sched|box)/.test(p)], ['now:rank', '기록', '<path d="M5 20v-7M12 20V4M19 20v-11"/>', p => /^(now|rb|hs|wd|ana)/.test(p)], ['menu', '구단', '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>', p => p && p !== 'home']];
+function dock() {
+  const on = canHome() && !scr && !(s.step === 'day' && s.se.watch) && !(s.step === 'fall' && s.ps && s.ps.watch), d = $('dock'); d.hidden = !on; document.body.classList.toggle('docked', on); if (!on) return; const cur = DOCK.findIndex(x => x[3](pg));
+  d.innerHTML = DOCK.map(([p, n, i], j) => `<button type="button" data-go="${p}"${j === cur ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${i}</svg><span>${n}</span></button>`).join('');
+}
 const prev5 = () => trail.length > 1 && trail.at(-1).p === pg && !['cut', 'refill'].includes(pg) ? trail.at(-2) : null;
 function draw(top, focus) {
   if (trail.length) trail.at(-1).y = [scrollY, $('desk').scrollTop];
   if (pg) draft = '';
-  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (pg === 'home' && !canHome()) pg = ''; if (!pg) Office.leave(); step5(); bar();
+  if (s && s.G) { if (s.ho) pg = 'cut'; else if (s.rf && s.step !== 'card') pg = 'refill'; } if (pg === 'home' && !canHome()) pg = ''; if (!pg) Office.leave(); step5(); bar(); dock();
   Panels.render(s, pg, Lg.show(s && (scr || pg === 'sv') ? shelf() : s && /^box/.test(pg) ? Daily.boxes(pg.split(':')[1], pg.split(':')[2]) : s && pg ? Office.page(pg) : V[s ? s.step : 'title']()));
   chart(); Live.sync(s, pg || scr);
   const f = focus && (sure ? $('ask') : document.querySelector('#card [tabindex="-1"]')); if (f) f.focus({preventScroll: true});
@@ -287,7 +293,7 @@ function act(a) {
   if (k === 'look' || k === 'say' || k === 'im') { const n = document.querySelector('.said .new'); if (n) n.scrollIntoView({block: 'nearest'}); }
 }
 // 밀어서 옆방으로
-Turn.init({at: () => pg, ok: () => (canHome() || !!(s && pg)) && !scr && !(s.step === 'day' && s.se.watch && !pg) && !(s.step === 'fall' && s.ps && s.ps.watch && !pg), prev: () => { const q = prev5(); return q ? q.p : null; }, to: (p, done) => { const q = prev5(), y = q && q.p === p && q.y; if (p && p !== 'home' && (pg === 'home' || !pg)) Office.via(); pg = p; draw(true, !!done); if (y) { scrollTo(0, y[0]); $('desk').scrollTop = y[1]; } if (done) say5(); }, say: () => { const h = document.querySelector('#card h2'); if (h) h.focus({preventScroll: true}); say5(); }});
+Turn.init({at: () => pg, ok: () => (canHome() || !!(s && pg)) && !scr && !(s.step === 'day' && s.se.watch && !pg) && !(s.step === 'fall' && s.ps && s.ps.watch && !pg), home: () => canHome() ? 'home' : null, prev: () => { const q = prev5(); return q ? q.p : null; }, to: (p, done) => { const q = prev5(), y = q && q.p === p && q.y; if (p && p !== 'home' && (pg === 'home' || !pg)) Office.via(); pg = p; draw(true, !!done); if (y) { scrollTo(0, y[0]); $('desk').scrollTop = y[1]; } if (done) say5(); }, say: () => { const h = document.querySelector('#card h2'); if (h) h.focus({preventScroll: true}); say5(); }});
 function say5() { const h = document.querySelector('#card h2'); $('live').textContent = h ? h.textContent : ''; }
 $('again').addEventListener('click', Broadcast.replay);
 // 두 번 눌린 것은 막고, 다른 단추를 빨리 누른 것은 받는다
@@ -296,6 +302,12 @@ $('card').addEventListener('change', e => { const q = e.target.dataset.pick; if 
 $('card').addEventListener('pointerdown', point);
 $('card').addEventListener('pointermove', point);
 $('card').addEventListener('keydown', e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12, Home: -999, End: 999}[e.key]; if (d && e.target.id === 'run') { e.preventDefault(); move(at + d); } });
+// 기기의 뒤로 가기(app.js)가 부른다. 전 단계가 있으면 가고 참을 돌려준다
+globalThis.__back = () => {
+  if (!s) return false; Turn.stop(); const q = prev5(), to = scr ? pg : q ? q.p : pg && pg !== 'home' ? canHome() ? 'home' : '' : !pg && canHome() && !Live.watching(s) ? 'home' : null; if (to === null) return false;
+  const y = q && q.p === to && q.y; scr = ''; pg = to; draw(true, true); if (y) { scrollTo(0, y[0]); $('desk').scrollTop = y[1]; } return true;
+};
+$('dock').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || !s || !canHome()) return; Turn.stop(); scr = ''; Office.via(); pg = b.dataset.go; draw(true); say5(); const n = document.querySelector(`#dock [data-go="${b.dataset.go}"]`); if (n) n.focus({preventScroll: true}); });
 $('bar').addEventListener('click', e => { if (!e.target.closest('[data-club]') || !s) return; scr = ''; const to = clubTo()[0], w = to === 'home' && Turn.side(pg); if (w && Turn.dest(pg, Turn.BACK[w])) return Turn.play(Turn.BACK[w], 'home'); pg = to; draw(true, true); });
 $('spots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && s && s.step === 'market' && !s.ring) { draft = ''; if (b.dataset.p !== sel) s.f.tour = 1; sel = b.dataset.p; s.sel = sel; s.news = []; fresh1 = null; sure = false; save(); draw(); $('desk').scrollTop = 0; const again = document.querySelector(`[data-p="${sel}"]`); if (again) again.focus({preventScroll: true}); $('live').textContent = `${person(s, sel).pos} ${person(s, sel).n}`; } });
 addEventListener('keydown', e => { if (draft && e.key === 'Escape') act('cancel'); });
